@@ -1,0 +1,134 @@
+export type Key        = keyof never;
+export type Id<T>      = {} & { [K in keyof T]: T[K] };
+export type Nullish<T> = T | null | undefined;
+
+export type PartialIn<
+	T extends object,
+	K extends keyof T,
+> = Partial<Pick<T, K>> & Omit<T, K>;
+
+export type PartialExcept<
+	T extends object,
+	K extends keyof T,
+> = Partial<Omit<T, K>> & Pick<T, K>;
+
+export type Undepartial<T extends object> = {
+	[K in keyof T]?: T[K] | undefined;
+};
+
+export type UndepartialIn<
+	T extends object,
+	K extends keyof T,
+> = Undepartial<Pick<T, K>> & Omit<T, K>;
+
+export type UndepartialExcept<
+	T extends object,
+	K extends keyof T,
+> = Undepartial<Omit<T, K>> & Pick<T, K>;
+
+export type PartialRecord<
+	K extends Key,
+	V,
+> = { [_ in K]?: V };
+
+export type UndepartialRecord<
+	K extends Key,
+	V,
+> = Undepartial<PartialRecord<K, V>>;
+
+export type Values<T extends object> = T[keyof T];
+
+export type GetWithFallback<T, K, F> = [K] extends [keyof T] ? T[K] : F;
+
+export type OptionalKeys<T extends object> = Extract<Values<{
+	[K in keyof T]: {} extends Pick<T, K> ? K : never;
+}>, Key>;
+
+export type RequiredKeys<T extends object> = Exclude<
+	keyof T,
+	OptionalKeys<T>
+>;
+
+export type Merge<T extends object, U extends object> = Id<{
+	[K in keyof T]: K extends keyof U ? U[K] : T[K];
+} & U>;
+
+export type Add<
+	T extends object,
+	K extends Key,
+	V,
+> = Merge<T, Record<K, V>>;
+
+export type AddOptional<
+	T extends object,
+	K extends Key,
+	V,
+> = Merge<T, PartialRecord<K, V>>;
+
+export type Replace<
+	T extends object,
+	K extends keyof T,
+	V,
+> = Add<Omit<T, K>, K, V>;
+
+export type ReplaceWithOptional<
+	T extends object,
+	K extends keyof T,
+	V,
+> = AddOptional<Omit<T, K>, K, V>;
+
+export type ReplaceKey<
+	T extends object,
+	K extends keyof T,
+	L extends Key,
+> = Add<Omit<T, K>, L, T[K]>;
+
+export type ReplaceKeys<
+	T extends object,
+	U extends Record<string, keyof T>,
+> = Merge<Omit<T, Values<U>>, { [K in keyof U]: T[U[K]] }>;
+
+export type SomeKeysFrom<K extends Key>  = PartialRecord<K, unknown>;
+export type AllKeysFrom<K extends Key>   = Record<K, unknown>;
+export type SomeKeysOf<T extends object> = SomeKeysFrom<keyof T>;
+export type AllKeysOf<T extends object>  = AllKeysFrom<keyof T>;
+
+export type FunctionOf<T extends unknown[], U> = (...inputs: T) => U;
+
+export type Head<T extends unknown[]> = (
+	( T extends [infer U, ...unknown[]]
+	? U
+	: never )
+);
+
+export type Tail<T extends unknown[]> = (
+	( T extends [unknown, ...infer U]
+	? U
+	: never )
+);
+
+type CreateArrayOfLength<N, A extends unknown[] = []> = (
+	( A["length"] extends N
+	? A
+	: CreateArrayOfLength<N, [void, ...A]> )
+);
+
+type LengthOf<T extends unknown[]> = T["length"];
+type MinusOne<N>                   = LengthOf<Tail<CreateArrayOfLength<N>>>;
+
+export type ReplaceIndex<N, T, A extends unknown[]> = (
+	N extends 0
+	? [T, ...Tail<A>]
+	: [Head<A>, ...ReplaceIndex<MinusOne<N>, T, Tail<A>>]
+);
+
+export type ReplaceParameter<
+	N,
+	T,
+	F extends FunctionOf<never[], unknown>,
+> = FunctionOf<
+	ReplaceIndex<N, T, Parameters<F>>,
+	ReturnType<F>
+>;
+
+export type AssertExtends<T, U extends T> = U;

@@ -1,0 +1,182 @@
+// #region comparison-helpers
+// ==========================
+
+export function compare<T>(a: T, b: T): -1 | 0 | 1 {
+	return a < b ? -1 : a > b ? 1 : 0;
+}
+
+
+export function putFirst<T>(first: T, a: T, b: T): -1 | 0 | 1 {
+	return a === first ? -1 : b === first ? 1 : 0;
+}
+
+
+export function putThisBeforeThat<T>(
+	first:  T,
+	second: T,
+	a:      T,
+	b:      T,
+): -1 | 0 | 1 {
+	return (
+		( a === first && b === second ? -1
+		: b === first && a === second ?  1
+		: 0 )
+	);
+}
+
+// #endregion
+
+
+
+// #region string-helpers
+// ======================
+
+export function demptyOr<T>(
+	fallback:   T,
+	replaceand: string,
+): string | T {
+	return replaceand !== "" ? replaceand : fallback;
+}
+
+
+export function deprefix(prefix: string, from: string): string {
+	return from.startsWith(prefix) ? from.slice(prefix.length) : from;
+}
+
+
+export function desuffix(suffix: string, from: string): string {
+	return from.endsWith(suffix) ? from.slice(0, -suffix.length) : from;
+}
+
+
+export function format(
+	template:     string,
+	replacements: Record<string, string | number>,
+): string {
+	return template.replaceAll(/{{.+?}}/g, match => (
+		String(replacements[deprefix("{{", desuffix("}}", match))] ?? match)
+	));
+}
+
+
+export function remove(from: string, removand: string | RegExp): string {
+	return from.replaceAll(removand, "");
+}
+
+
+export function toKebabCase(input: string): string {
+	return (
+		input
+		.replace(/((?<=[a-z])(?=[A-Z]))|([\s_]+)/g, "-")
+		.toLowerCase()
+	);
+}
+
+// #endregion
+
+
+
+// #region display-helpers
+// =======================
+
+export function display(it: unknown): string {
+	return (
+		( it == null
+		? String(it)
+		: typeof it === "object"
+		? (
+			( Array.isArray(it)
+			? displayArray(it)
+			: displayRecord(it) )
+		)
+		: typeof it === "function"
+		? displayFunction(it)
+		: String(it) )
+	);
+}
+
+
+export function displayArray(items: unknown[] | readonly unknown[]): string {
+	const inner = items.map(it => `\`${it}\``).join(", ");
+	return `[${inner}]`;
+}
+
+
+export function displayFunction(fn: Function): string {
+	const { name, length } = fn;
+	const prefix = name !== "" ? `function ${name}` : "function";
+	const infix  = length === 0 ? "" : `...[${length}]`;
+	return `${prefix}(${infix}) { ... }`;
+}
+
+
+export function displayRecord(items: object): string {
+	const inner = (
+		Object.entries(items)
+		.map(([key, value]) => `\`${key}\`: \`${value}\``)
+		.join(", ")
+	);
+	return `{ ${inner} }`;
+}
+
+// #endregion
+
+
+
+// #region array-record-helpers
+// ============================
+
+export function isEmptyRecord(record: object): boolean {
+	for (const _ in record) {
+		return false;
+	}
+	return true;
+}
+
+// #endregion
+
+
+
+// #region promise-helpers
+// =======================
+
+export function Fail(reason?: unknown): Promise<never> {
+	return Promise.reject(reason);
+}
+
+
+export function Ok<T>(value: T): Promise<T> {
+	return Promise.resolve(value);
+}
+
+
+export async function promiseReduce<T, U>(
+	them:    Iterable<T>,
+	f:       (state: U, it: T) => Promise<U>,
+	initial: Promise<U>,
+): Promise<U> {
+	let state = await initial;
+	for (const it of them) {
+		state = await f(state, it);
+	}
+	return state;
+}
+
+// #endregion
+
+
+
+// #region misc-helpers
+// ====================
+
+export function debug<T>(it: T, ...more: unknown[]): T {
+	console.log(it, ...more);
+	return it;
+}
+
+
+export function never(it: never): never {
+	throw it;
+}
+
+// #endregion

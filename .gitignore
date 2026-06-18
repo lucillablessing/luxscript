@@ -1,0 +1,6 @@
+.vscode
+node_modules
+.DS_Store
+
+# all js files are emitted by typescript, so we dneed to track them for now
+*.js
