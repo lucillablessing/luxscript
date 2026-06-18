@@ -80,8 +80,8 @@ export type LuxDeclareIntrinsicElements<
 
 export type Prop<
 	T extends TagName,
-	K extends keyof LuxIntrinsicElements[T] | undefined,
-> = LuxIntrinsicElements[T][NonNullable<K>];
+	K extends keyof LuxIntrinsicElementsInternal[T] | undefined,
+> = LuxIntrinsicElementsInternal[T][NonNullable<K>];
 
 export type LuxPureProps<
 	P extends Props = Props,

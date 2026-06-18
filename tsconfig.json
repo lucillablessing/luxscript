@@ -3,7 +3,7 @@
 		"allowUnusedLabels": false,
 		"allowUnreachableCode": false,
 		"exactOptionalPropertyTypes": true,
-		"lib": ["esnext"],
+		"lib": ["dom", "esnext"],
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
 		"newLine": "lf",

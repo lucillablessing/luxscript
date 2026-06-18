@@ -1,0 +1,10 @@
+{
+	"name": "luxscript",
+	"description": "possibly the most minimal SSG out there.",
+	"version": "0.0.0",
+	"type": "module",
+	"license": "Unlicense",
+	"dependencies": {
+		"@rgrove/parse-xml": "^4.2.0"
+	}
+}
