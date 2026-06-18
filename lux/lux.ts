@@ -58,10 +58,16 @@ type LuxIntrinsicElementsDefault = Record<(
 	| keyof MathMLElementTagNameMap
 ), Record<string, unknown>>;
 
-type LuxIntrinsicElementsInternal = (
+type AreIntrinsicElementTypingsGiven = (
 	( {} extends LuxIntrinsicElements
-	? LuxIntrinsicElementsDefault
-	: LuxIntrinsicElements )
+	? false
+	: true )
+);
+
+type LuxIntrinsicElementsInternal = (
+	( AreIntrinsicElementTypingsGiven extends true
+	? LuxIntrinsicElements
+	: LuxIntrinsicElementsDefault )
 );
 
 export type TagName = Extract<keyof LuxIntrinsicElementsInternal, string>;
@@ -70,7 +76,11 @@ export type Props = object;
 export type PropsOf<
 	T extends TagName,
 	P extends Props = {},
-> = LuxIntrinsicElementsInternal[T] & LuxPureProps<P>;
+> = (
+	( AreIntrinsicElementTypingsGiven extends true
+	? LuxIntrinsicElementsInternal[T]
+	: {} )
+) & LuxPureProps<P>;
 
 export type LuxDeclareIntrinsicElements<
 	E extends Record<string, Record<string, unknown>>
