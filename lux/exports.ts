@@ -2,6 +2,7 @@ import * as Lux      from "./lux.ts";
 import * as LuxTypes from "./types.ts";
 
 
+export import AnyProps                 = Lux.AnyProps;
 export import Component                = Lux.LuxComponent;
 export import ComponentIn              = Lux.LuxComponentIn;
 export import ComponentOf              = Lux.LuxComponentOf;

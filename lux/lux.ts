@@ -72,7 +72,8 @@ type LuxIntrinsicElementsInternal = (
 
 export type TagName = Extract<keyof LuxIntrinsicElementsInternal, string>;
 
-export type Props = object;
+export type Props    = object;
+export type AnyProps = Record<string, unknown>;
 export type PropsOf<
 	T extends TagName,
 	P extends Props = {},
