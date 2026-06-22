@@ -1,5 +1,5 @@
-import * as Lux            from "../lux/exports.ts";
-import { $, __, Children } from "../lux/exports.ts";
+import * as Lux            from "../../lux/exports.ts";
+import { $, __, Children } from "../../lux/exports.ts";
 import Else                from "./else.ts";
 
 
