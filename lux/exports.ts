@@ -2,6 +2,7 @@ import * as Lux      from "./lux.ts";
 import * as LuxTypes from "./types.ts";
 
 
+
 export import AnyProps                 = Lux.AnyProps;
 export import Component                = Lux.LuxComponent;
 export import ComponentIn              = Lux.LuxComponentIn;
@@ -11,9 +12,10 @@ export import DeclareIntrinsicElements = Lux.LuxDeclareIntrinsicElements;
 export import Directives               = Lux.LuxDirectives;
 export import ForwardPipe              = Lux.LuxForwardPipe;
 export import ForwardPipeIn            = Lux.LuxForwardPipeIn;
+export import ForwardPipeOut           = Lux.LuxForwardPipeOut;
 export import IntrinsicElements        = Lux.LuxIntrinsicElements;
 export import Layout                   = Lux.LuxComponent;
-export import Node                     = Lux.LuxNode;
+export import Node                     = Lux.LuxNodeInterface;
 export import Page                     = Lux.LuxComponent;
 export import Prop                     = Lux.Prop;
 export import Props                    = Lux.Props;
@@ -51,6 +53,15 @@ export namespace Children {
 		flatChildren:          flat,
 		flatDemptyChildren:    flatDempty,
 		joinChildren:          join,
+	} = Lux;
+}
+
+
+export namespace Kernel {
+	export const {
+		blanked,
+		withAnnotation,
+		withAnnotationReplacedBy,
 	} = Lux;
 }
 

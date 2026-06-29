@@ -9,7 +9,7 @@ import { Add,
          FunctionOf,
          Merge,
          Nullish,
-         ReplaceKey,
+         PartialExcept,
          ReplaceParameter,
          Tail,
          Undepartial }      from "./types.ts";
@@ -109,24 +109,24 @@ type LuxComponentIntrinsicProps<
 	C extends LuxRenderable = LuxRenderable,
 > = LuxChildrenAddedTo<PropsOf<T, P>, C>;
 
-type LuxComponentFrameInterface<
+type LuxComponentKernelInterface<
 	C extends LuxRenderable = LuxRenderable,
 > = {
 	__id:       symbol;
-	directives: LuxDirectives;
+	directives: LuxDirectivesLike;
 	children:   LuxChildrenOfShape<C>;
 };
 
 export type LuxComponentIn<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = [LuxComponentProps<P, C>, LuxComponentFrameInterface<C>];
+> = [LuxComponentProps<P, C>, LuxComponentKernel<C>];
 
-type LuxComponentIntrinsicFrom<
+type LuxComponentIntrinsicIn<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = [LuxComponentIntrinsicProps<T, P, C>, LuxComponentFrameInterface<C>];
+> = [LuxComponentIntrinsicProps<T, P, C>, LuxComponentKernel<C>];
 
 export type LuxComponentOut = LuxRenderable | Promise<LuxRenderable>;
 
@@ -139,7 +139,7 @@ export type LuxComponentOf<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = FunctionOf<LuxComponentIntrinsicFrom<T, P, C>, LuxComponentOut>;
+> = FunctionOf<LuxComponentIntrinsicIn<T, P, C>, LuxComponentOut>;
 
 type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<never, never>>;
 type LuxElementType  = string | LuxAnyComponent;
@@ -194,7 +194,7 @@ type LuxNodeKind = (
 	| "virtual"
 );
 
-type LuxNodeInnerExistential<
+type LuxNodeInner<
 	K extends LuxNodeKind = LuxNodeKind,
 > = AssertExtends<AllKeysFrom<LuxNodeKind>, {
 	"doctype":  LuxDoctypeNodeInner;
@@ -204,12 +204,12 @@ type LuxNodeInnerExistential<
 	"virtual":  LuxVirtualNodeInnerExistential;
 }>[K];
 
-export type LuxNode<
+export type LuxNodeInterface<
 	K extends LuxNodeKind = LuxNodeKind,
 > = {
 	[L in LuxNodeKind]: {
 		type:  L;
-		inner: LuxNodeInnerExistential<L>;
+		inner: LuxNodeInner<L>;
 	};
 }[K];
 
@@ -217,20 +217,27 @@ export type LuxRenderable = (
 	| Undefullean
 	| Stringish
 	| Function
-	| LuxNode
+	| LuxNodeInterface
 );
 
 export type LuxForwardPipeIn<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = LuxDirectivesAddedTo<LuxComponentIntrinsicProps<T, P, C>>;
+> = LuxComponentIntrinsicIn<T, P, C>;
+
+export type LuxForwardPipeOut<
+	T extends TagName       = TagName,
+	C extends LuxRenderable = LuxRenderable,
+> = LuxComponentIntrinsicIn<T, {}, C>;
 
 export type LuxForwardPipe<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = (props: LuxForwardPipeIn<T, P, C>) => LuxForwardPipeIn<T, {}, C>;
+> = (
+	...inputs: LuxForwardPipeIn<T, P, C>
+) => LuxForwardPipeOut<T, C>;
 
 type LuxCreateElementAtomicInputs<
 	T extends TagName       = TagName,
@@ -296,20 +303,27 @@ export function forward<
 	P extends Props,
 	C extends LuxRenderable,
 >(
-	[props, lux]: LuxComponentIntrinsicFrom<T, P, C>,
+	[props, lux]: LuxComponentIntrinsicIn<T, P, C>,
 	f?:           Nullish<LuxForwardPipe<T, P, C>>,
 ): Tail<LuxCreateElementAtomicInputs<T, C>> {
-	const propsAndDirectives = { ...props, ...lux.directives };
-	const { $$, ...restProps } = f?.(propsAndDirectives) ?? propsAndDirectives;
-	// merge with directives is necessary for typescript fsr
-	return [{ ...lux.directives, ...restProps }, $$];
+	const forwarded = f?.(props, lux) ?? [props, lux];
+	const [{ $$, ...newProps }, newLux] = forwarded;
+	// if f returns different children in props vs in the
+	// component kernel, we prefer the props.
+	// otherwise we'd need a .withChildren() method on the
+	// component kernel, and that makes it invariant instead
+	// of covariant, which breaks the definition of the type
+	// LuxAnyComponent meant to be the supertype of all
+	// component types, and makes it inexpressible without
+	// using `any`.
+	return [{ ...newLux.directives, ...newProps }, $$];
 }
 
 
 export function createElement<
 	P extends Props,
 	C extends LuxRenderable,
->(...inputs: LuxCreateElementInputs<P, C>): LuxNode {
+>(...inputs: LuxCreateElementInputs<P, C>): LuxNodeInterface {
 	const [tag0, props0, ...childrenren]                          = inputs;
 	const [tag1, props1]: LuxCreateElementInputsOpaqueProps<P, C> = inputs;
 	const directives = isolateDirectives(props0);
@@ -349,7 +363,7 @@ export function createElement<
 }
 
 
-class LuxDoctypeNode implements LuxNode<"doctype"> {
+class LuxDoctypeNode implements LuxNodeInterface<"doctype"> {
 	readonly type = "doctype";
 	readonly inner: LuxDoctypeNodeInner;
 
@@ -359,7 +373,7 @@ class LuxDoctypeNode implements LuxNode<"doctype"> {
 }
 
 
-class LuxAtomicNode implements LuxNode<"atomic"> {
+class LuxAtomicNode implements LuxNodeInterface<"atomic"> {
 	readonly type = "atomic";
 	readonly inner: LuxAtomicNodeInner;
 
@@ -369,7 +383,7 @@ class LuxAtomicNode implements LuxNode<"atomic"> {
 }
 
 
-class LuxContextNode<M> implements LuxNode<"context"> {
+class LuxContextNode<M> implements LuxNodeInterface<"context"> {
 	readonly type = "context";
 	readonly inner: LuxContextNodeInnerExistential;
 
@@ -379,7 +393,7 @@ class LuxContextNode<M> implements LuxNode<"context"> {
 }
 
 
-class LuxFragmentNode implements LuxNode<"fragment"> {
+class LuxFragmentNode implements LuxNodeInterface<"fragment"> {
 	readonly type = "fragment";
 	readonly inner: LuxFragmentNodeInner;
 
@@ -392,31 +406,12 @@ class LuxFragmentNode implements LuxNode<"fragment"> {
 class LuxVirtualNode<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> implements LuxNode<"virtual"> {
+> implements LuxNodeInterface<"virtual"> {
 	readonly type = "virtual";
 	readonly inner: LuxVirtualNodeInnerExistential;
 
 	constructor(inner: LuxVirtualNodeInner<P, C>) {
 		this.inner = resolver => resolver(inner);
-	}
-}
-
-
-class LuxComponentFrame<
-	C extends LuxRenderable = LuxRenderable,
-> implements LuxComponentFrameInterface<C> {
-	readonly __id:       symbol;
-	readonly directives: LuxDirectives;
-	readonly children:   LuxChildrenOfShape<C>;
-
-	constructor({
-		id,
-		directives,
-		children,
-	}: ReplaceKey<LuxComponentFrameInterface<C>, "__id", "id">) {
-		this.__id       = id;
-		this.directives = directives;
-		this.children   = children;
 	}
 }
 
@@ -460,7 +455,7 @@ export namespace LuxInnateComponents {
 
 
 export namespace JSX {
-	export type Element                  = LuxNode;
+	export type Element                  = LuxNodeInterface;
 	export type ElementChildrenAttribute = LuxChildrenProp;
 	export type ElementType              = LuxElementType;
 	export type IntrinsicAttributes      = LuxDirectivesLike;
@@ -739,10 +734,8 @@ function isolateDirectives(
 async function unpackDirectives(
 	directives: LuxDirectivesLike,
 ): Promise<LuxUnpackedDirectives> {
-	const {
-		"_":          rawAnnotation,
-		"class:list": rawClasses,
-	} = directives ?? {};
+	const rawAnnotation = directives?.["_"];
+	const rawClasses    = directives?.["class:list"];
 	const annotation = await parseAnnotation(rawAnnotation);
 	const classes    = classesFrom([
 		...annotation.classes,
@@ -964,6 +957,79 @@ export function joinChildren<C extends LuxRenderable>(
 
 
 
+// #region Kernel
+// ==============
+
+class LuxComponentKernel<
+	C extends LuxRenderable,
+> implements LuxComponentKernelInterface<C> {
+	readonly __id:       symbol;
+	readonly directives: LuxDirectivesLike;
+	readonly children:   LuxChildrenOfShape<C>;
+
+	constructor({
+		__id,
+		directives,
+		children,
+	}: PartialExcept<LuxComponentKernelInterface<C>, "__id">) {
+		this.__id       = __id;
+		this.directives = directives;
+		this.children   = children;
+	}
+
+
+	blanked: FunctionOf<[], LuxComponentKernel<C>>
+	= function(this: LuxComponentKernel<C>) { return blanked(this); }
+
+
+	withAnnotation: FunctionOf<[LuxAnnotationLike], LuxComponentKernel<C>>
+	= newAnnotation => withAnnotation(this, newAnnotation);
+
+
+	withAnnotationReplacedBy: FunctionOf<[LuxAnnotationLike], LuxComponentKernel<C>>
+	= newAnnotation => withAnnotationReplacedBy(this, newAnnotation);
+}
+
+
+export function blanked<C extends LuxRenderable>(
+	lux: LuxComponentKernelInterface<C>,
+): LuxComponentKernel<C> {
+	return new LuxComponentKernel({ __id: lux.__id });
+}
+
+
+export function withAnnotation<C extends LuxRenderable>(
+	lux:           LuxComponentKernelInterface<C>,
+	newAnnotation: LuxAnnotationLike,
+): LuxComponentKernel<C> {
+	const annotation = lux.directives?.["_"];
+	return new LuxComponentKernel({
+		...lux,
+		directives: {
+			...lux.directives,
+			"_": [annotation, newAnnotation],
+		},
+	});
+}
+
+
+export function withAnnotationReplacedBy<C extends LuxRenderable>(
+	lux:           LuxComponentKernelInterface<C>,
+	newAnnotation: LuxAnnotationLike,
+): LuxComponentKernel<C> {
+	return new LuxComponentKernel({
+		...lux,
+		directives: {
+			...lux.directives,
+			"_": newAnnotation,
+		},
+	});
+}
+
+// #endregion
+
+
+
 // #region Context
 // ===============
 
@@ -972,7 +1038,7 @@ type LuxContextPopper      = (id: symbol)           => void;
 type LuxContextPeeker<M>   = (id: symbol)           => Promise<M>;
 
 type LuxContextAccessor<M> = (
-	lux: Pick<LuxComponentFrameInterface, "__id">,
+	lux: Pick<LuxComponentKernelInterface, "__id">,
 ) => Promise<M>;
 
 type LuxContextAbstractInterface<M> = {
@@ -1197,15 +1263,13 @@ async function runVirtualNode<
 	children,
 	directives,
 }: LuxVirtualNodeInner<P, C>): Promise<LuxRenderable> {
-	const componentFrame = new LuxComponentFrame({
-		id:          id,
-		children:    children,
-		directives:  isolateDirectives(directives),
+	const extendedProps = { ...props, $$: children };
+	const lux = new LuxComponentKernel({
+		__id:       id,
+		children:   children,
+		directives: isolateDirectives(directives),
 	});
-	return tag({
-		...props,
-		$$: children,
-	}, componentFrame);
+	return tag(extendedProps, lux);
 }
 
 
@@ -1273,13 +1337,13 @@ export abstract class LuxTraverser<T> {
 	);
 
 
-	#asyncDoDoctype: AsyncAction<LuxNode<"doctype">>
+	#asyncDoDoctype: AsyncAction<LuxNodeInterface<"doctype">>
 	= async ({ inner: { doctype: it } }) => {
 		await this.#asyncDoRunCallback({ ...$atDoctype, it });
 	}
 
 
-	#asyncDoFragment: AsyncAction<LuxNode<"fragment">>
+	#asyncDoFragment: AsyncAction<LuxNodeInterface<"fragment">>
 	= async ({ inner: it }) => {
 		await this.#asyncDoRunCallback({ ...$beforeFragment, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...$amidstFragment, it });
@@ -1287,7 +1351,7 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoContext: AsyncAction<LuxNode<"context">>
+	#asyncDoContext: AsyncAction<LuxNodeInterface<"context">>
 	= ({ inner: resolve }) => resolve(async ({ context, ...it }) => {
 		this.#doContextPush(context);
 		await this.#asyncDoRunCallback({ ...$beforeContext, it });
@@ -1297,7 +1361,7 @@ export abstract class LuxTraverser<T> {
 	})
 
 
-	#asyncDoAtomic: AsyncAction<LuxNode<"atomic">>
+	#asyncDoAtomic: AsyncAction<LuxNodeInterface<"atomic">>
 	= async ({ inner: it }) => {
 		await this.#asyncDoRunCallback({ ...$beforeAtomic, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...$amidstAtomic, it });
@@ -1305,7 +1369,7 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoVirtual: AsyncAction<LuxNode<"virtual">>
+	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">>
 	= ({ inner: resolve }) => resolve(async it => {
 		await this.#asyncDoRunCallback({ ...$beforeVirtual, it });
 		await this.#asyncDoNode(await runVirtualNode(this.id, it));
@@ -1718,7 +1782,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doAtEnd: () => void = () => {
+	#doAtEnd: SyncAction<void> = () => {
 		if (this.#settings.finalNewline) {
 			this.#setStateToWriteNewline();
 		}
@@ -1883,7 +1947,7 @@ const $asymmetricContexts = (
 
 const $childrenInVoid = (
 	( "children of length {{length}} were found in the void element "
-	+ "{{tag}} (annotated with the `$` flag).\n"
+	+ "{{tag}} (annotated with the `/` flag).\n"
 	+ "the following children would have been rendered:\n"
 	+ "<>\n"
 	+ "{{children}}\n"
