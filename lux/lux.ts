@@ -1733,11 +1733,14 @@ class LuxRenderer extends LuxTraverser<string> {
 	#resolve: (node: LuxNodeInterface) => Promise<LuxResolvedNodeData>
 	= async node => {
 		// getOrInsertComputed dworks here because of coloring
-		return this.#resolvedNodeMap.get(node) ?? await resolveNode({
-			node:        node,
-			parentChain: this.#parentChain,
-			settings:    this.#settings,
-		});
+		return (
+			(  this.#resolvedNodeMap.get(node)
+			?? this.#resolvedNodeMap.getOrInsert(node, await resolveNode({
+				node:        node,
+				parentChain: this.#parentChain,
+				settings:    this.#settings,
+			})) )
+		);
 	}
 
 
