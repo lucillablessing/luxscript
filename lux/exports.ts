@@ -9,7 +9,6 @@ export import ComponentIn              = Lux.LuxComponentIn;
 export import ComponentOf              = Lux.LuxComponentOf;
 export import ComponentOut             = Lux.LuxComponentOut;
 export import DeclareIntrinsicElements = Lux.LuxDeclareIntrinsicElements;
-export import Directives               = Lux.LuxDirectives;
 export import ForwardPipe              = Lux.LuxForwardPipe;
 export import ForwardPipeIn            = Lux.LuxForwardPipeIn;
 export import ForwardPipeOut           = Lux.LuxForwardPipeOut;
@@ -57,9 +56,8 @@ export namespace Children {
 }
 
 
-export namespace Kernel {
+export namespace Directives {
 	export const {
-		blanked,
 		withAnnotation,
 		withAnnotationReplacedBy,
 	} = Lux;

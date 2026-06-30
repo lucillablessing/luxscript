@@ -76,23 +76,12 @@ export type Props    = object;
 export type AnyProps = Record<string, unknown>;
 export type PropsOf<
 	T extends TagName,
-	P extends Props = {},
+	P extends Props = Props,
 > = (
 	( AreIntrinsicElementTypingsGiven extends true
 	? LuxIntrinsicElementsInternal[T]
 	: {} )
 ) & LuxPureProps<P>;
-
-export type LuxDeclareIntrinsicElements<
-	E extends Record<string, Record<string, unknown>>
-> = {
-	[T in keyof E]: Merge<Undepartial<E[T]>, LuxDirectivesAndChildren>;
-};
-
-export type Prop<
-	T extends TagName,
-	K extends keyof LuxIntrinsicElementsInternal[T] | undefined,
-> = LuxIntrinsicElementsInternal[T][NonNullable<K>];
 
 export type LuxPureProps<
 	P extends Props = Props,
@@ -103,19 +92,26 @@ type LuxComponentProps<
 	C extends LuxRenderable = LuxRenderable,
 > = LuxChildrenAddedTo<LuxPureProps<P>, C>;
 
+type LuxEnrichedProps<
+	P extends Props = Props,
+> = Merge<P, LuxDirectivesAndChildren>;
+
+export type LuxDeclareIntrinsicElements<
+	E extends Record<string, Record<string, unknown>>
+> = {
+	[T in keyof E]: LuxEnrichedProps<Undepartial<E[T]>>;
+};
+
+export type Prop<
+	T extends TagName,
+	K extends keyof LuxIntrinsicElementsInternal[T] | undefined,
+> = LuxIntrinsicElementsInternal[T][NonNullable<K>];
+
 type LuxComponentIntrinsicProps<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
 > = LuxChildrenAddedTo<PropsOf<T, P>, C>;
-
-type LuxComponentKernelInterface<
-	C extends LuxRenderable = LuxRenderable,
-> = {
-	__id:       symbol;
-	directives: LuxDirectivesLike;
-	children:   LuxChildrenOfShape<C>;
-};
 
 export type LuxComponentIn<
 	P extends Props         = Props,
@@ -220,25 +216,6 @@ export type LuxRenderable = (
 	| LuxNodeInterface
 );
 
-export type LuxForwardPipeIn<
-	T extends TagName       = TagName,
-	P extends Props         = Props,
-	C extends LuxRenderable = LuxRenderable,
-> = LuxComponentIntrinsicIn<T, P, C>;
-
-export type LuxForwardPipeOut<
-	T extends TagName       = TagName,
-	C extends LuxRenderable = LuxRenderable,
-> = LuxComponentIntrinsicIn<T, {}, C>;
-
-export type LuxForwardPipe<
-	T extends TagName       = TagName,
-	P extends Props         = Props,
-	C extends LuxRenderable = LuxRenderable,
-> = (
-	...inputs: LuxForwardPipeIn<T, P, C>
-) => LuxForwardPipeOut<T, C>;
-
 type LuxCreateElementAtomicInputs<
 	T extends TagName       = TagName,
 	C extends LuxRenderable = LuxRenderable,
@@ -296,28 +273,6 @@ type LuxCreateElementInputsOpaqueProps<
 	| LuxCreateElementVirtualInputsNullProps<C>
 	| LuxCreateElementVirtualInputsOpaqueProps<P, C>
 );
-
-
-export function forward<
-	T extends TagName,
-	P extends Props,
-	C extends LuxRenderable,
->(
-	[props, lux]: LuxComponentIntrinsicIn<T, P, C>,
-	f?:           Nullish<LuxForwardPipe<T, P, C>>,
-): Tail<LuxCreateElementAtomicInputs<T, C>> {
-	const forwarded = f?.(props, lux) ?? [props, lux];
-	const [{ $$, ...newProps }, newLux] = forwarded;
-	// if f returns different children in props vs in the
-	// component kernel, we prefer the props.
-	// otherwise we'd need a .withChildren() method on the
-	// component kernel, and that makes it invariant instead
-	// of covariant, which breaks the definition of the type
-	// LuxAnyComponent meant to be the supertype of all
-	// component types, and makes it inexpressible without
-	// using `any`.
-	return [{ ...newLux.directives, ...newProps }, $$];
-}
 
 
 export function createElement<
@@ -686,11 +641,15 @@ function parseAnnotation(
 // #region Directives
 // ==================
 
-type LuxDirectivesKeys = "_" | "class:list";
+const $annotation = "_";
+const $classList  = "class:list";
+
+
+type LuxDirectivesKeys = typeof $annotation | typeof $classList;
 
 type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
-	"_":          LuxAnnotationLike,
-	"class:list": LuxClassesLike,
+	[$annotation]: LuxAnnotationLike,
+	[$classList]:  LuxClassesLike,
 }>;
 
 export type LuxDirectives = Undepartial<LuxFullDirectives>;
@@ -709,12 +668,29 @@ type LuxDirectivesRemovedFrom<
 > = Omit<P, LuxDirectivesKeys>;
 
 
+export function withAnnotation(
+	directives:    LuxDirectivesLike,
+	newAnnotation: LuxAnnotationLike,
+): LuxDirectives {
+	const annotation = directives?.[$annotation];
+	return { ...directives, [$annotation]: [annotation, newAnnotation] };
+}
+
+
+export function withAnnotationReplacedBy(
+	directives:    LuxDirectivesLike,
+	newAnnotation: LuxAnnotationLike,
+): LuxDirectives {
+	return { ...directives, [$annotation]: newAnnotation };
+}
+
+
 function cleanseDirectives<P extends Props>(
 	props: LuxDirectivesAddedTo<P>,
 ): LuxPureProps<P> {
 	const {
-		"_":          _,
-		"class:list": classList,
+		[$annotation]: _0,
+		[$classList]:  _1,
 		...rest
 	} = props;
 	return rest;
@@ -725,8 +701,8 @@ function isolateDirectives(
 	directives: LuxDirectivesLike,
 ): LuxDirectives {
 	return {
-		"_":          directives?.["_"],
-		"class:list": directives?.["class:list"],
+		[$annotation]: directives?.[$annotation],
+		[$classList]:  directives?.[$classList],
 	};
 }
 
@@ -734,8 +710,8 @@ function isolateDirectives(
 async function unpackDirectives(
 	directives: LuxDirectivesLike,
 ): Promise<LuxUnpackedDirectives> {
-	const rawAnnotation = directives?.["_"];
-	const rawClasses    = directives?.["class:list"];
+	const rawAnnotation = directives?.[$annotation];
+	const rawClasses    = directives?.[$classList];
 	const annotation = await parseAnnotation(rawAnnotation);
 	const classes    = classesFrom([
 		...annotation.classes,
@@ -845,7 +821,7 @@ async function resolveDirectives({
 // #region Children
 // ================
 
-type LuxChildrenKeys = "$$";
+type LuxChildrenKeys = typeof $children;
 
 type LuxChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
@@ -875,6 +851,9 @@ type LuxChildrenAfter<
 	...T,
 	...LuxChildrenOfShape<C>[],
 ];
+
+
+const $children = "$$";
 
 
 export function childIsEmpty(it: LuxRenderable): boolean {
@@ -960,6 +939,51 @@ export function joinChildren<C extends LuxRenderable>(
 // #region Kernel
 // ==============
 
+type LuxComponentKernelInterface<
+	C extends LuxRenderable = LuxRenderable,
+> = {
+	__id:       symbol;
+	directives: LuxDirectivesLike;
+	children:   LuxChildrenOfShape<C>;
+};
+
+export type LuxForwardPipeIn<
+	T extends TagName       = TagName,
+	P extends Props         = Props,
+	C extends LuxRenderable = LuxRenderable,
+> = [
+	LuxComponentIntrinsicProps<T, P, C>,
+	Pick<LuxComponentKernelInterface, "directives">,
+];
+
+export type LuxForwardPipeOut<
+	T extends TagName       = TagName,
+	C extends LuxRenderable = LuxRenderable,
+> = LuxForwardPipeIn<T, {}, C>;
+
+export type LuxForwardPipe<
+	T extends TagName       = TagName,
+	P extends Props         = Props,
+	C extends LuxRenderable = LuxRenderable,
+> = (
+	...inputs: LuxForwardPipeIn<T, P, C>
+) => LuxForwardPipeOut<T, C>;
+
+
+export function forward<
+	T extends TagName,
+	P extends Props,
+	C extends LuxRenderable,
+>(
+	[props, lux]: LuxComponentIntrinsicIn<T, P, C>,
+	f?:           Nullish<LuxForwardPipe<T, P, C>>,
+): Tail<LuxCreateElementAtomicInputs<T, C>> {
+	const forwarded = f?.(props, { directives: lux.directives }) ?? [props, lux];
+	const [{ [$children]: children, ...newProps }, newLux] = forwarded;
+	return [{ ...newLux.directives, ...newProps }, children];
+}
+
+
 class LuxComponentKernel<
 	C extends LuxRenderable,
 > implements LuxComponentKernelInterface<C> {
@@ -976,54 +1000,6 @@ class LuxComponentKernel<
 		this.directives = directives;
 		this.children   = children;
 	}
-
-
-	blanked: FunctionOf<[], LuxComponentKernel<C>>
-	= function(this: LuxComponentKernel<C>) { return blanked(this); }
-
-
-	withAnnotation: FunctionOf<[LuxAnnotationLike], LuxComponentKernel<C>>
-	= newAnnotation => withAnnotation(this, newAnnotation);
-
-
-	withAnnotationReplacedBy: FunctionOf<[LuxAnnotationLike], LuxComponentKernel<C>>
-	= newAnnotation => withAnnotationReplacedBy(this, newAnnotation);
-}
-
-
-export function blanked<C extends LuxRenderable>(
-	lux: LuxComponentKernelInterface<C>,
-): LuxComponentKernel<C> {
-	return new LuxComponentKernel({ __id: lux.__id });
-}
-
-
-export function withAnnotation<C extends LuxRenderable>(
-	lux:           LuxComponentKernelInterface<C>,
-	newAnnotation: LuxAnnotationLike,
-): LuxComponentKernel<C> {
-	const annotation = lux.directives?.["_"];
-	return new LuxComponentKernel({
-		...lux,
-		directives: {
-			...lux.directives,
-			"_": [annotation, newAnnotation],
-		},
-	});
-}
-
-
-export function withAnnotationReplacedBy<C extends LuxRenderable>(
-	lux:           LuxComponentKernelInterface<C>,
-	newAnnotation: LuxAnnotationLike,
-): LuxComponentKernel<C> {
-	return new LuxComponentKernel({
-		...lux,
-		directives: {
-			...lux.directives,
-			"_": newAnnotation,
-		},
-	});
 }
 
 // #endregion
@@ -1263,7 +1239,7 @@ async function runVirtualNode<
 	children,
 	directives,
 }: LuxVirtualNodeInner<P, C>): Promise<LuxRenderable> {
-	const extendedProps = { ...props, $$: children };
+	const extendedProps = { ...props, [$children]: children };
 	const lux = new LuxComponentKernel({
 		__id:       id,
 		children:   children,
