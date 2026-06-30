@@ -33,19 +33,6 @@ import { Fail,
 
 
 
-// #region globals
-// ===============
-
-type Stringish   = string | number;
-type Undefullean = undefined | null | boolean;
-
-type SyncAction<T>  = (input: T) => void;
-type AsyncAction<T> = (input: T) => Promise<void>;
-
-// #endregion
-
-
-
 // #region Core
 // ============
 
@@ -210,8 +197,8 @@ export type LuxNodeInterface<
 }[K];
 
 export type LuxRenderable = (
-	| Undefullean
-	| Stringish
+	| undefined | null | boolean
+	| string | number
 	| Function
 	| LuxNodeInterface
 );
@@ -421,11 +408,88 @@ export namespace JSX {
 
 
 
+// #region Node
+// ============
+
+function getTag(node: LuxNodeInterface): string {
+	return (
+		( node.type === "atomic"
+		? node.inner.tag
+		: node.type === "virtual"
+		? node.inner(it => it.tag.name)
+		: "" )
+	);
+}
+
+
+function getProps(node: LuxNodeInterface): Nullish<object> {
+	return (
+		( node.type === "atomic"
+		? node.inner.props
+		: node.type === "virtual"
+		? node.inner(it => it.props)
+		: undefined )
+	);
+}
+
+
+function getDirectives(node: LuxNodeInterface): LuxDirectivesLike {
+	return (
+		( node.type === "fragment" || node.type === "atomic"
+		? node.inner.directives
+		: node.type === "context"
+		? node.inner(it => it.directives)
+		: node.type === "virtual"
+		? node.inner(it => it.directives)
+		: undefined )
+	);
+}
+
+
+function getChildren(node: LuxNodeInterface): LuxRenderable[] | undefined {
+	return (
+		( node.type === "fragment" || node.type === "atomic"
+		? node.inner.children
+		: node.type === "context"
+		? node.inner(it => it.children)
+		: node.type === "virtual"
+		? node.inner(it => it.children)
+		: undefined )
+	);
+}
+
+
+function run(
+	id:   symbol,
+	node: LuxNodeInterface,
+): Promise<LuxRenderable> {
+	return (
+		( node.type !== "virtual"
+		? Ok(node)
+		: node.inner(async ({ tag, props, directives, children }) => {
+			const extendedProps = {
+				...props,
+				[$children]: children,
+			};
+			const lux = new LuxComponentKernel({
+				__id:       id,
+				children:   children,
+				directives: isolateDirectives(directives),
+			});
+			return await tag(extendedProps, lux);
+		}) )
+	);
+}
+
+// #endregion
+
+
+
 // #region Classes
 // ===============
 
 type LuxClassesLike = (
-	| Undefullean
+	| undefined | null | boolean
 	| string
 	| Record<string, unknown>
 	| Iterable<LuxClassesLike>
@@ -484,7 +548,7 @@ function classesToString(
 type LuxAnnotationSigil = "~" | "=" | "|" | "<" | ">" | "$" | "/";
 
 type LuxAnnotationLike = (
-	| Undefullean
+	| undefined | null | boolean
 	| string
 	| Iterable<LuxAnnotationLike>
 );
@@ -1166,10 +1230,11 @@ export function picoparserFrom(
 // #region Traverser
 // =================
 
-type LuxTraverserCallbackFrame<
-	P extends Props         = Props,
-	C extends LuxRenderable = LuxRenderable,
-> = (
+type SyncAction<T>  = (input: T) => void;
+type AsyncAction<T> = (input: T) => Promise<void>;
+type Action<T>      = (input: T) => void | Promise<void>;
+
+type LuxTraverserCallbackFrame = (
 	| {
 		at:    "text";
 		when?: never;
@@ -1183,22 +1248,22 @@ type LuxTraverserCallbackFrame<
 	| {
 		at:    "fragment";
 		when:  "before" | "amidst" | "after";
-		it:    LuxFragmentNodeInner;
+		it:    LuxNodeInterface<"fragment">;
 	}
 	| {
 		at:    "context";
 		when:  "before" | "amidst" | "after";
-		it:    Omit<LuxContextNodeInner<unknown>, "context">;
+		it:    LuxNodeInterface<"context">;
 	}
 	| {
 		at:    "atomic";
 		when:  "before" | "amidst" | "after";
-		it:    LuxAtomicNodeInner;
+		it:    LuxNodeInterface<"atomic">;
 	}
 	| {
 		at:    "virtual";
 		when:  "before" | "after";
-		it:    LuxVirtualNodeInner<P, C>;
+		it:    LuxNodeInterface<"virtual">;
 	}
 	| {
 		at:    "start" | "end";
@@ -1207,10 +1272,7 @@ type LuxTraverserCallbackFrame<
 	}
 );
 
-type LuxTraverserCallback = <
-	P extends Props         = Props,
-	C extends LuxRenderable = LuxRenderable,
->(frame: LuxTraverserCallbackFrame<P, C>) => void | Promise<void>;
+type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
 
 const $atText         = { at: "text" }                     as const;
@@ -1230,30 +1292,11 @@ const $beforeVirtual  = { at: "virtual",  when: "before" } as const;
 const $afterVirtual   = { at: "virtual",  when: "after"  } as const;
 
 
-async function runVirtualNode<
-	P extends Props,
-	C extends LuxRenderable,
->(id: symbol, {
-	tag,
-	props,
-	children,
-	directives,
-}: LuxVirtualNodeInner<P, C>): Promise<LuxRenderable> {
-	const extendedProps = { ...props, [$children]: children };
-	const lux = new LuxComponentKernel({
-		__id:       id,
-		children:   children,
-		directives: isolateDirectives(directives),
-	});
-	return tag(extendedProps, lux);
-}
-
-
 export abstract class LuxTraverser<T> {
-	abstract  readonly run:   LuxTraverserCallback;
-	protected readonly id:    symbol;
-	protected          error: unknown;
-	protected          state: T;
+	abstract readonly run: LuxTraverserCallback;
+	protected readonly id: symbol;
+	protected error:       unknown;
+	protected state:       T;
 
 	constructor(initialState: T) {
 		this.id    = Symbol();
@@ -1276,23 +1319,25 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoRunCallback: <P extends Props, C extends LuxRenderable>(
-		frame: LuxTraverserCallbackFrame<P, C>,
+	#asyncDoRunCallback: (
+		frame: LuxTraverserCallbackFrame,
 	) => Promise<void> = async frame => {
+		// this.run(frame) updates the internal state.
+		// to signal an error during traversal, either .run() can return
+		// a failed promise or set the .error property to something other
+		// than `undefined`.
 		await this.run(frame);
 		return this.error === undefined ? undefined : Fail(this.error);
 	}
 
 
-	#asyncDoRunCallbackOnChildren: <P extends Props, C extends LuxRenderable>(
-		frame: Extract<
-			LuxTraverserCallbackFrame<P, C>,
-			{ at: "fragment" | "context" | "atomic" }
-		>,
-	) => Promise<void> = async frame => {
-		const it = frame.it;
-		if (it.children) {
-			const demptyChildren = it.children.filter(childIsDempty);
+	#asyncDoRunCallbackOnChildren: (frame: Extract<
+		LuxTraverserCallbackFrame,
+		{ at: "fragment" | "context" | "atomic" }
+	>) => Promise<void> = async frame => {
+		const children = getChildren(frame.it);
+		if (children != null) {
+			const demptyChildren = children.filter(childIsDempty);
 			for (const [index, entry] of demptyChildren.entries()) {
 				if (index > 0) {
 					await this.#asyncDoRunCallback(frame);
@@ -1308,19 +1353,19 @@ export abstract class LuxTraverser<T> {
 	);
 
 
-	#asyncDoText: AsyncAction<Stringish> = text => (
+	#asyncDoText: AsyncAction<string | number> = text => (
 		this.#asyncDoRunCallback({ ...$atText, it: String(text) })
 	);
 
 
 	#asyncDoDoctype: AsyncAction<LuxNodeInterface<"doctype">>
-	= async ({ inner: { doctype: it } }) => {
-		await this.#asyncDoRunCallback({ ...$atDoctype, it });
+	= async ({ inner: { doctype } }) => {
+		await this.#asyncDoRunCallback({ ...$atDoctype, it: doctype });
 	}
 
 
 	#asyncDoFragment: AsyncAction<LuxNodeInterface<"fragment">>
-	= async ({ inner: it }) => {
+	= async it => {
 		await this.#asyncDoRunCallback({ ...$beforeFragment, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...$amidstFragment, it });
 		await this.#asyncDoRunCallback({ ...$afterFragment, it });
@@ -1328,7 +1373,7 @@ export abstract class LuxTraverser<T> {
 
 
 	#asyncDoContext: AsyncAction<LuxNodeInterface<"context">>
-	= ({ inner: resolve }) => resolve(async ({ context, ...it }) => {
+	= it => it.inner(async ({ context }) => {
 		this.#doContextPush(context);
 		await this.#asyncDoRunCallback({ ...$beforeContext, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...$amidstContext, it });
@@ -1338,7 +1383,7 @@ export abstract class LuxTraverser<T> {
 
 
 	#asyncDoAtomic: AsyncAction<LuxNodeInterface<"atomic">>
-	= async ({ inner: it }) => {
+	= async it => {
 		await this.#asyncDoRunCallback({ ...$beforeAtomic, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...$amidstAtomic, it });
 		await this.#asyncDoRunCallback({ ...$afterAtomic, it });
@@ -1346,11 +1391,11 @@ export abstract class LuxTraverser<T> {
 
 
 	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">>
-	= ({ inner: resolve }) => resolve(async it => {
+	= async it => {
 		await this.#asyncDoRunCallback({ ...$beforeVirtual, it });
-		await this.#asyncDoNode(await runVirtualNode(this.id, it));
+		await this.#asyncDoNode(await run(this.id, it));
 		await this.#asyncDoRunCallback({ ...$afterVirtual, it });
-	})
+	}
 
 
 	#asyncDoNode: AsyncAction<LuxRenderable> = async it => {
@@ -1410,26 +1455,10 @@ type LuxNodeMetadata = {
 	void:    boolean;
 };
 
-type LuxLeafNodeInner = Merge<LuxNodeInnerCommonKeys, Undepartial<{
-	tag:   LuxElementType;
-	props: Nullish<Props>;
-}>>;
-
-type LuxResolvedNodeData = Merge<LuxLeafNodeInner, {
-	tag:      string;
+type LuxResolvedNodeData = {
+	props:    Nullish<object>;
 	metadata: LuxNodeMetadata;
-}>;
-
-type SyncActionOfLuxVirtualNodeInner = <
-	P extends Props,
-	C extends LuxRenderable,
->(it: LuxVirtualNodeInner<P, C>) => void;
-
-// export declaration so it's not unüsed
-export type AsyncActionOfLuxVirtualNodeInner = <
-	P extends Props,
-	C extends LuxRenderable,
->(it: LuxVirtualNodeInner<P, C>) => Promise<void>;
+};
 
 type LuxRendererPageRecord = Record<string, LuxComponent<{}, undefined>>;
 
@@ -1489,21 +1518,22 @@ const $startingTagShapes = {
 } as const satisfies AllKeysFrom<LuxRendererSettings["trailingSlash"]>;
 
 
-async function resolveNode({
-	tag,
-	props      = {},
-	directives = {},
-	children   = [],
+function resolveNode({
+	node,
 	parentChain,
 	settings,
-}: Merge<Partial<LuxLeafNodeInner>, {
+}: {
+	node:        LuxNodeInterface;
 	parentChain: string[];
 	settings:    LuxRendererSettings;
-}>): Promise<LuxResolvedNodeData> {
-	const stringTag     = stringifyTag(tag);
+}): Promise<LuxResolvedNodeData> {
+	const tag           = getTag(node);
+	const props         = getProps(node);
+	const directives    = getDirectives(node);
+	const children      = getChildren(node);
 	const hasOnlyText   = childrenAllPrimitive(children);
 	const defaultLayout = (
-		( tag == null                               ? "fragment"
+		( tag == ""                                 ? "fragment"
 		: hasOnlyText                               ? "inline"
 		: !settings.indentHtmlTag && tag === "html" ? "stacked"
 		: "block" )
@@ -1515,28 +1545,13 @@ async function resolveNode({
 		newline: false,
 		void:    false,
 	} as const;
-	const {
-		props:    resolvedProps,
-		metadata: resolvedMetadata,
-	} = await resolveDirectives({
+	return resolveDirectives({
 		directives:  directives,
 		props:       props ?? {},
 		metadata:    defaultMetadata,
 		parentChain: parentChain.filter(it => it !== ""),
-		tag:         stringTag,
+		tag:         tag,
 	});
-	return {
-		tag:        stringTag,
-		props:      resolvedProps,
-		directives: directives,
-		children:   children,
-		metadata:   resolvedMetadata,
-	};
-}
-
-
-function stringifyTag(tag: Nullish<LuxElementType>): string {
-	return tag == null ? "" : typeof tag === "string" ? tag : tag.name;
 }
 
 
@@ -1671,9 +1686,7 @@ async function drawStartingTag({
 }
 
 
-function drawEndingTag({
-	tag,
-}: Pick<LuxResolvedNodeData, "tag">): string {
+function drawEndingTag({ tag }: { tag: string }): string {
 	return `</${tag}>`;
 }
 
@@ -1706,40 +1719,56 @@ class LuxRenderer extends LuxTraverser<string> {
 	readonly #settings: LuxRendererSettings;
 	#indentation:       number;
 	#parentChain:       string[];
+	#resolvedNodeMap:   WeakMap<LuxNodeInterface, LuxResolvedNodeData>;
 
 	constructor(settings?: Partial<LuxRendererSettings>) {
 		super("");
-		this.#settings    = { ...$defaultSettings, ...settings };
-		this.#indentation = 0;
-		this.#parentChain = [];
+		this.#settings        = { ...$defaultSettings, ...settings };
+		this.#indentation     = 0;
+		this.#parentChain     = [];
+		this.#resolvedNodeMap = new WeakMap();
 	}
 
 
-	#setParentChainToPush: <P extends Props, C extends LuxRenderable>(
-		it: LuxAtomicNodeInner | LuxVirtualNodeInner<P, C>,
-	) => void = ({ tag }) => {
-		const stringTag = stringifyTag(tag);
-		this.#parentChain = [stringTag, ...this.#parentChain];
+	#resolve: (node: LuxNodeInterface) => Promise<LuxResolvedNodeData>
+	= async node => {
+		// getOrInsertComputed dworks here because of coloring
+		return this.#resolvedNodeMap.get(node) ?? await resolveNode({
+			node:        node,
+			parentChain: this.#parentChain,
+			settings:    this.#settings,
+		});
 	}
 
 
-	#setParentChainToPop: () => void = () => {
-		const [, ...parentChain] = this.#parentChain;
-		this.#parentChain = parentChain;
+	#setParentChainToPush: SyncAction<LuxNodeInterface> = node => {
+		const stringTag = getTag(node);
+		if (stringTag !== "") {
+			this.#parentChain = [stringTag, ...this.#parentChain];
+		}
 	}
 
 
-	#setIndentationToHigher: () => void = () => {
+	#setParentChainToPop: SyncAction<LuxNodeInterface> = node => {
+		const stringTag = getTag(node);
+		if (stringTag !== "") {
+			const [, ...parentChainTail] = this.#parentChain;
+			this.#parentChain = parentChainTail;
+		}
+	}
+
+
+	#setIndentationToHigher: SyncAction<void> = () => {
 		this.#indentation++;
 	}
 
 
-	#setIndentationToLower: () => void = () => {
+	#setIndentationToLower: SyncAction<void> = () => {
 		this.#indentation = Math.max(0, this.#indentation - 1);
 	}
 
 
-	#setStateToWriteNewline: () => void = () => {
+	#setStateToWriteNewline: SyncAction<void> = () => {
 		this.state = (
 			this.state.trimEnd() +
 			this.#settings.newlineString +
@@ -1748,12 +1777,12 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#setStateToWriteSpace: () => void = () => {
+	#setStateToWriteSpace: SyncAction<void> = () => {
 		this.state += " ";
 	}
 
 
-	#setStateToWriteText: SyncAction<Stringish> = text => {
+	#setStateToWriteText: SyncAction<string | number> = text => {
 		this.state += String(text);
 	}
 
@@ -1765,7 +1794,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doAtText: SyncAction<Stringish> = text => {
+	#doAtText: SyncAction<string | number> = text => {
 		this.#setStateToWriteText(text);
 	}
 
@@ -1778,78 +1807,64 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doBeforeVirtual: SyncActionOfLuxVirtualNodeInner = it => {
-		this.#setParentChainToPush(it);
+	#doBeforeVirtual: SyncAction<LuxNodeInterface> = node => {
+		this.#setParentChainToPush(node);
 	}
 
 
-	#doAfterVirtual: SyncActionOfLuxVirtualNodeInner = () => {
-		this.#setParentChainToPop();
+	#doAfterVirtual: SyncAction<LuxNodeInterface> = node => {
+		this.#setParentChainToPop(node);
 	}
 
 
-	#asyncDoBeforeLeaf: AsyncAction<LuxLeafNodeInner> = async it => {
-		const resolvedNode = await resolveNode({
-			...it,
-			parentChain: this.#parentChain,
-			settings:    this.#settings,
-		});
+	#asyncDoBeforeLeaf: AsyncAction<LuxNodeInterface> = async node => {
+		const tag           = getTag(node);
+		const children      = getChildren(node);
+		const childrenExist = children != null && children.length > 0;
+		const resolvedNode  = await this.#resolve(node);
 		const {
-			tag,
-			children,
-			metadata: { left, void: isVoid, layout },
+			metadata: { left, void: Void, layout },
 		} = resolvedNode;
-		if (left) {
-			this.#setStateToWriteSpace();
-		}
-		if (tag) {
-			const startingTag = await drawStartingTag({
-				...resolvedNode,
-				tag,
-				settings: this.#settings,
-			});
-			this.#setStateToWriteText(startingTag);
-		}
-		if (children && children.length > 0) {
-			if (isVoid) {
-				return LuxError.childrenInVoid({
+		if (childrenExist && Void) {
+			return LuxError.childrenInVoid({ tag, children });
+		} else {
+			if (left) {
+				this.#setStateToWriteSpace();
+			}
+			if (tag !== "") {
+				this.#setStateToWriteText(await drawStartingTag({
+					...resolvedNode,
 					tag,
-					children,
-				});
+					settings: this.#settings,
+				}));
 			}
-			if ($whenToIndentChildren[layout]) {
-				this.#setIndentationToHigher();
-			}
-			if ($whenToNewlineAroundChildren[layout]) {
-				this.#setStateToWriteNewline();
+			if (childrenExist) {
+				if ($whenToIndentChildren[layout]) {
+					this.#setIndentationToHigher();
+				}
+				if ($whenToNewlineAroundChildren[layout]) {
+					this.#setStateToWriteNewline();
+				}
 			}
 		}
 	}
 
 
-	#asyncDoAmidstLeaf: AsyncAction<LuxLeafNodeInner> = async it => {
-		const { metadata: { layout } } = await resolveNode({
-			...it,
-			parentChain: this.#parentChain,
-			settings:    this.#settings,
-		});
+	#asyncDoAmidstLeaf: AsyncAction<LuxNodeInterface> = async node => {
+		const { metadata: { layout } } = await this.#resolve(node);
 		if ($whenToNewlineBetweenChildren[layout]) {
 			this.#setStateToWriteNewline();
 		}
 	}
 
 
-	#asyncDoAfterLeaf: AsyncAction<LuxLeafNodeInner> = async it => {
+	#asyncDoAfterLeaf: AsyncAction<LuxNodeInterface> = async node => {
+		const tag      = getTag(node);
+		const children = getChildren(node);
 		const {
-			tag,
-			children,
-			metadata: { right, void: isVoid, layout, newline },
-		} = await resolveNode({
-			...it,
-			parentChain: this.#parentChain,
-			settings:    this.#settings,
-		});
-		if (children && children.length > 0) {
+			metadata: { right, void: Void, layout, newline },
+		} = await this.#resolve(node);
+		if (children != null && children.length > 0) {
 			if ($whenToIndentChildren[layout]) {
 				this.#setIndentationToLower();
 			}
@@ -1857,7 +1872,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				this.#setStateToWriteNewline();
 			}
 		}
-		if (tag && !isVoid) {
+		if (tag !== "" && !Void) {
 			this.#setStateToWriteText(drawEndingTag({ tag }));
 		}
 		if (newline) {
@@ -1913,7 +1928,7 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 
-// #region errors
+// #region Errors
 // ==============
 
 const $asymmetricContexts = (
@@ -1984,7 +1999,7 @@ const $primitivePropWrongType = (
 
 function luxError(
 	message?:      string,
-	replacements?: Record<string, Stringish>,
+	replacements?: Record<string, string | number>,
 ): Promise<never> {
 	return Fail(new LuxError(
 		( message != null && replacements != null
@@ -1996,7 +2011,7 @@ function luxError(
 
 function luxParadox(
 	message?:      string,
-	replacements?: Record<string, Stringish>,
+	replacements?: Record<string, string | number>,
 ): never {
 	throw new LuxParadox(
 		( message != null && replacements != null
