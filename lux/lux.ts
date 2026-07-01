@@ -18,6 +18,7 @@ import { Add,
 import { Fail,
          Ok,
          compare,
+         deduplicate,
          demptyOr,
          deprefix,
          desuffix,
@@ -529,12 +530,14 @@ function classesToString(
 	classes: LuxClassesIntermediate,
 ): string | undefined {
 	const trimmedClasses = (
-		classes.map(it => it.trim()).filter(it => it !== "")
+		classes
+		.map(it => it.trim())
+		.filter(it => it !== "")
 	);
 	return (
 		trimmedClasses.length === 0
 		? undefined
-		: [...new Set(trimmedClasses)].toSorted().join(" ")
+		: deduplicate(trimmedClasses).toSorted().join(" ")
 	);
 }
 
@@ -557,13 +560,13 @@ type LuxAnnotationIntermediate = string[];
 
 type LuxDesigiledAnnotation = {
 	annotation: string;
-	metadata:   Partial<LuxNodeMetadata>;
+	metadata?:  Nullish<Partial<LuxNodeMetadata>>;
 };
 
 type LuxParsedAnnotation = {
-	id?:      Nullish<string>;
-	classes:  string[];
-	metadata: Partial<LuxNodeMetadata>;
+	id?:       Nullish<string>;
+	classes:   string[];
+	metadata?: Nullish<Partial<LuxNodeMetadata>>;
 };
 
 
@@ -608,10 +611,7 @@ function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
 				}
 				: state )
 			);
-		}, {
-			annotation: annotation,
-			metadata:   {},
-		})
+		}, { annotation })
 	);
 }
 
@@ -620,10 +620,7 @@ function parseAnnotationSegments(
 	annotation: string,
 ): Promise<Omit<LuxParsedAnnotation, "metadata">> {
 	if (annotation === "") {
-		return Ok({
-			id:      undefined,
-			classes: [],
-		});
+		return Ok({ classes: [] });
 	} else {
 		const segments = annotation.split(/(?<!^)(?=[#.])/);
 		return promiseReduce<string, Omit<LuxParsedAnnotation, "metadata">>(
@@ -654,10 +651,7 @@ function parseAnnotationSegments(
 					})
 				)
 			},
-			Ok({
-				id:      undefined,
-				classes: [],
-			}),
+			Ok({ classes: [] }),
 		);
 	}
 }
@@ -690,11 +684,7 @@ function parseAnnotation(
 				metadata: { ...state.metadata, ...next.metadata },
 			};
 		},
-		Ok({
-			id:       undefined,
-			classes:  [],
-			metadata: {},
-		}),
+		Ok({ classes: [] }),
 	);
 }
 
@@ -840,7 +830,7 @@ async function resolveDirectives({
 	parentChain,
 	tag,
 }: {
-	props:       Props;
+	props:       Nullish<Props>;
 	metadata:    LuxNodeMetadata;
 	directives:  LuxDirectivesLike;
 	parentChain: string[];
@@ -849,31 +839,42 @@ async function resolveDirectives({
 	props:    Props & Undepartial<{ id: string, class: string }>,
 	metadata: LuxNodeMetadata,
 }> {
-	const propsId    = "id"    in props ? props["id"]    : undefined;
-	const propsClass = "class" in props ? props["class"] : undefined;
+	const propsId    = props != null && "id"    in props ? props["id"]    : undefined;
+	const propsClass = props != null && "class" in props ? props["class"] : undefined;
 	const {
 		id:       directivesId,
 		classes:  directivesClasses,
 		metadata: directivesMetadata,
 	} = await unpackDirectives(directives);
-	const resolveId = () => (
-		( directivesId == null
-		? Ok(undefined)
-		: resolveName({ name: directivesId, parentChain, tag }) )
+	const resolvedId = (
+		( propsId != null
+		? String(propsId)
+		: directivesId == null
+		? undefined
+		: await resolveName({ name: directivesId, parentChain, tag }) )
 	);
-	const resolveClasses = async () => (
-		classesToString(await Promise.all(
-			directivesClasses.map(it => (
-				resolveName({ name: it, parentChain, tag })
-			))
-		))
+	const resolvedClasses = (
+		( propsClass != null
+		? String(propsClass)
+		: classesToString(await Promise.all(
+			directivesClasses.map(it => resolveName({ name: it, parentChain, tag }))
+		)) )
 	);
 	return {
 		metadata: { ...metadata, ...directivesMetadata },
 		props:    {
 			...props,
-			"id":    propsId?.toString()    ?? await resolveId(),
-			"class": propsClass?.toString() ?? await resolveClasses(),
+			// avoid adding undefined to the props
+			...(
+				( resolvedId != null
+				? { "id": resolvedId }
+				: undefined )
+			),
+			...(
+				( resolvedClasses != null
+				? { "class": resolvedClasses }
+				: undefined )
+			),
 		},
 	};
 }
@@ -1120,7 +1121,7 @@ class LuxContext<M> implements LuxContextAbstractInterface<M> {
 
 
 	#getStack: (id: symbol) => M[] = id => {
-		return this.#values.get(id) ?? [];
+		return this.#values.getOrInsertComputed(id, () => []);
 	}
 
 
@@ -1549,7 +1550,7 @@ function resolveNode({
 	} as const;
 	return resolveDirectives({
 		directives:  directives,
-		props:       props ?? {},
+		props:       props,
 		metadata:    defaultMetadata,
 		parentChain: parentChain,
 		tag:         tag,

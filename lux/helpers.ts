@@ -148,6 +148,11 @@ export function displaySet(set: Set<unknown>): string {
 // #region array-record-helpers
 // ============================
 
+export function deduplicate<T>(items: Iterable<T>): T[] {
+	return [...new Set(items)];
+}
+
+
 export function isEmptyRecord(record: object): boolean {
 	for (const _ in record) {
 		return false;
