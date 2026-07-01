@@ -1549,7 +1549,7 @@ function resolveNode({
 		directives:  directives,
 		props:       props ?? {},
 		metadata:    defaultMetadata,
-		parentChain: parentChain.filter(it => it !== ""),
+		parentChain: parentChain,
 		tag:         tag,
 	});
 }
