@@ -785,7 +785,7 @@ async function resolveName({
 	tag,
 }: {
 	name:        string;
-	parentChain: string[];
+	parentChain: LuxParentChain;
 	tag:         string;
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
@@ -796,12 +796,15 @@ async function resolveName({
 			return parentNode == null ? (
 				LuxError.notEnoughParents({
 					name:           name,
-					parentChain:    parentChain,
+					parentNames:    parentChain.map(getTag),
 					requiredLength: index + 1,
 					tag:            tag,
 				})
 			) : (
-				Ok(new Map([...state, [match, toKebabCase(parentNode)]]))
+				Ok(new Map([
+					...state,
+					[match, toKebabCase(getTag(parentNode))],
+				]))
 			)
 		},
 		Ok(new Map()),
@@ -812,11 +815,11 @@ async function resolveName({
 	return (
 		( invalidIdOrClass(resolvedName) && name !== ""
 		? LuxError.invalidResolvedName({
-			name,
-			parentChain,
-			replacements,
-			resolvedName,
-			tag,
+			name:         name,
+			parentNames:  parentChain.map(getTag),
+			replacements: replacements,
+			resolvedName: resolvedName,
+			tag:          tag,
 		})
 		: resolvedName )
 	);
@@ -833,7 +836,7 @@ async function resolveDirectives({
 	props:       Nullish<Props>;
 	metadata:    LuxNodeMetadata;
 	directives:  LuxDirectivesLike;
-	parentChain: string[];
+	parentChain: LuxParentChain;
 	tag:         string;
 }): Promise<{
 	props:    Props & Undepartial<{ id: string, class: string }>,
@@ -1442,6 +1445,8 @@ export abstract class LuxTraverser<T> {
 // #region Renderer
 // ================
 
+type LuxParentChain = LuxNodeInterface[];
+
 type LuxNodeLayout = (
 	| "block"
 	| "inline"
@@ -1527,7 +1532,7 @@ function resolveNode({
 	settings,
 }: {
 	node:        LuxNodeInterface;
-	parentChain: string[];
+	parentChain: LuxParentChain;
 	settings:    LuxRendererSettings;
 }): Promise<LuxResolvedNodeData> {
 	const tag           = getTag(node);
@@ -1721,7 +1726,7 @@ export async function renderSite(
 class LuxRenderer extends LuxTraverser<string> {
 	readonly #settings: LuxRendererSettings;
 	#indentation:       number;
-	#parentChain:       string[];
+	#parentChain:       LuxParentChain;
 	#resolvedNodeMap:   WeakMap<LuxNodeInterface, LuxResolvedNodeData>;
 
 	constructor(settings?: Partial<LuxRendererSettings>) {
@@ -1750,7 +1755,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	#setParentChainToPush: SyncAction<LuxNodeInterface> = node => {
 		const stringTag = getTag(node);
 		if (stringTag !== "") {
-			this.#parentChain = [stringTag, ...this.#parentChain];
+			this.#parentChain = [node, ...this.#parentChain];
 		}
 	}
 
@@ -1978,7 +1983,7 @@ const $invalidResolvedName = (
 	+ "on the element {{tag}} after resolving placeholders "
 	+ "(original string with placeholders was {{name}}; "
 	+ "list of replacements detected was {{replacements}}; "
-	+ "the parent chain was {{parentChain}})" )
+	+ "the parent chain was {{parentNames}})" )
 );
 
 const $multipleIds = (
@@ -1992,7 +1997,7 @@ const $notEnoughParents = (
 	+ "{{tag}} when resolving name `{{name}}`; "
 	+ "required parent chain length {{requiredLength}}; "
 	+ "found actual parent chain length {{length}}).\n"
-	+ "the parent chain was {{parentChain}}" )
+	+ "the parent chain was {{parentNames}}" )
 );
 
 const $primitivePropWrongType = (
@@ -2072,19 +2077,19 @@ namespace LuxError {
 
 	export const invalidResolvedName = ({
 		name,
-		parentChain,
+		parentNames,
 		replacements,
 		resolvedName,
 		tag,
 	}: {
 		name:         string;
-		parentChain:  string[];
+		parentNames:  string[];
 		replacements: Map<string, string>;
 		resolvedName: string;
 		tag:          string;
 	}) => luxError($invalidResolvedName, {
 		name:         name,
-		parentChain:  displayArray(parentChain),
+		parentNames:  displayArray(parentNames),
 		resolvedName: resolvedName,
 		replacements: displayMap(replacements),
 		tag:          tag,
@@ -2105,18 +2110,18 @@ namespace LuxError {
 
 	export const notEnoughParents = async ({
 		name,
-		parentChain,
+		parentNames,
 		requiredLength,
 		tag,
 	}: {
 		name:           string;
-		parentChain:    string[];
+		parentNames:    string[];
 		requiredLength: number;
 		tag:            string;
 	}) => luxError($notEnoughParents, {
-		length:         parentChain.length,
+		length:         parentNames.length,
 		name:           name,
-		parentChain:    displayArray(parentChain),
+		parentNames:    displayArray(parentNames),
 		requiredLength: requiredLength,
 		tag:            await drawStartingTag({ tag }),
 	});
