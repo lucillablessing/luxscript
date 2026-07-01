@@ -5,7 +5,9 @@ import { parseXml,
          XmlText }          from '@rgrove/parse-xml';
 import { Add,
          AllKeysFrom,
+         AnyObject,
          AssertExtends,
+         BottomObject,
          FunctionOf,
          Merge,
          Nullish,
@@ -22,7 +24,7 @@ import { Fail,
          display,
          displayArray,
          displayFunction,
-         displayRecord,
+         displayMap,
          format,
          isEmptyRecord,
          never,
@@ -43,7 +45,7 @@ type LuxIntrinsicElementsDefault = Record<(
 	| keyof HTMLElementDeprecatedTagNameMap
 	| keyof SVGElementTagNameMap
 	| keyof MathMLElementTagNameMap
-), Record<string, unknown>>;
+), AnyObject>;
 
 type AreIntrinsicElementTypingsGiven = (
 	( {} extends LuxIntrinsicElements
@@ -60,7 +62,7 @@ type LuxIntrinsicElementsInternal = (
 export type TagName = Extract<keyof LuxIntrinsicElementsInternal, string>;
 
 export type Props    = object;
-export type AnyProps = Record<string, unknown>;
+export type AnyProps = AnyObject;
 export type PropsOf<
 	T extends TagName,
 	P extends Props = Props,
@@ -84,7 +86,7 @@ type LuxEnrichedProps<
 > = Merge<P, LuxDirectivesAndChildren>;
 
 export type LuxDeclareIntrinsicElements<
-	E extends Record<string, Record<string, unknown>>
+	E extends Record<string, AnyObject>
 > = {
 	[T in keyof E]: LuxEnrichedProps<Undepartial<E[T]>>;
 };
@@ -124,7 +126,7 @@ export type LuxComponentOf<
 	C extends LuxRenderable = LuxRenderable,
 > = FunctionOf<LuxComponentIntrinsicIn<T, P, C>, LuxComponentOut>;
 
-type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<never, never>>;
+type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<BottomObject, never>>;
 type LuxElementType  = string | LuxAnyComponent;
 
 type LuxNodeInnerCommonKeys<
@@ -491,16 +493,14 @@ function run(
 type LuxClassesLike = (
 	| undefined | null | boolean
 	| string
-	| Record<string, unknown>
+	| object
 	| Iterable<LuxClassesLike>
 );
 
 type LuxClassesIntermediate = string[];
 
 
-function classesFromObject(
-	source: Record<string, unknown>,
-): LuxClassesIntermediate {
+function classesFromObject(source: object): LuxClassesIntermediate {
 	return (
 		Object.entries(source)
 		.filter(([, value]) => Boolean(value))
@@ -575,7 +575,7 @@ const $sigilMeanings = {
 	">": { right: true },
 	"$": { newline: true },
 	"/": { void: true },
-} as const satisfies Record<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
+} as const satisfies AllKeysFrom<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
 
 
 function annotationFrom(
@@ -798,7 +798,7 @@ async function resolveName({
 	parentChain: string[];
 	tag:         string;
 }): Promise<string> {
-	const replacements = await promiseReduce<string, Record<string, string>>(
+	const replacements = await promiseReduce<string, Map<string, string>>(
 		name.matchAll(/&\+*/g).map(it => it[0]),
 		(state, match) => {
 			const index      = match.length - 1;
@@ -811,13 +811,13 @@ async function resolveName({
 					tag:            tag,
 				})
 			) : (
-				Ok({ ...state, [match]: toKebabCase(parentNode) })
+				Ok(new Map([...state, [match, toKebabCase(parentNode)]]))
 			)
 		},
-		Ok({}),
+		Ok(new Map()),
 	);
 	const resolvedName = name.replace(/&\+*/g, match => (
-		replacements[match] ?? ""
+		replacements.get(match) ?? match
 	));
 	return (
 		( invalidIdOrClass(resolvedName) && name !== ""
@@ -895,7 +895,9 @@ type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
 
 type LuxChildrenPropOfShape<
 	C extends LuxRenderable = LuxRenderable,
-> = Record<LuxChildrenKeys, LuxChildrenOfShape<C>>;
+> = {
+	[$children]: LuxChildrenOfShape<C>;
+};
 
 type LuxChildrenProp = LuxChildrenPropOfShape<LuxRenderable>;
 
@@ -1157,11 +1159,10 @@ class LuxContext<M> implements LuxContextAbstractInterface<M> {
 // #region Picoparser
 // ==================
 
-export type LuxPicoparserProps = Record<string, string>;
-
-export type LuxPicoparserComponentRecord = (
-	Record<string, LuxComponent<LuxPicoparserProps>>
-);
+type LuxPicoparserComponentRecord = Record<
+	string,
+	LuxComponent<Record<string, string>, LuxRenderable>
+>;
 
 
 async function picoparse(input: string): Promise<XmlDocument> {
@@ -1175,7 +1176,11 @@ function convertToLux(
 ): Promise<LuxRenderable[]> {
 	return Promise.all(nodes.map(async token => {
 		if (token instanceof XmlElement) {
-			const tag = components[token.name];
+			const tag = (
+				( token.name === "_"
+				? LuxInnateComponents.Fragment
+				: components[token.name] )
+			);
 			return (
 				( tag === undefined
 				? luxError("invalid tag")
@@ -1204,10 +1209,7 @@ async function picoparseAndConvert({
 	components: LuxPicoparserComponentRecord,
 }): Promise<LuxRenderable> {
 	const document = await picoparse(`<_ ${rootProps ?? ""}>${input}</_>`);
-	const lux      = await convertToLux(document.children, {
-		...components,
-		"_": LuxInnateComponents.Fragment,
-	});
+	const lux      = await convertToLux(document.children, components);
 	return lux[0];
 }
 
@@ -1483,7 +1485,7 @@ const $whenToIndentChildren = {
 	"inline-block": true,
 	"fragment":     false,
 	"stacked":      false,
-} as const satisfies Record<LuxNodeLayout, boolean>;
+} as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const $whenToNewlineAroundChildren = {
 	"block":        true,
@@ -1491,7 +1493,7 @@ const $whenToNewlineAroundChildren = {
 	"inline-block": true,
 	"fragment":     false,
 	"stacked":      true,
-} as const satisfies Record<LuxNodeLayout, boolean>;
+} as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const $whenToNewlineBetweenChildren = {
 	"block":        true,
@@ -1499,7 +1501,7 @@ const $whenToNewlineBetweenChildren = {
 	"inline-block": false,
 	"fragment":     true,
 	"stacked":      true,
-} as const satisfies Record<LuxNodeLayout, boolean>;
+} as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const $defaultSettings = {
 	allCapsDoctype:    false,
@@ -1533,7 +1535,7 @@ function resolveNode({
 	const children      = getChildren(node);
 	const hasOnlyText   = childrenAllPrimitive(children);
 	const defaultLayout = (
-		( tag == ""                                 ? "fragment"
+		( tag === ""                                ? "fragment"
 		: hasOnlyText                               ? "inline"
 		: !settings.indentHtmlTag && tag === "html" ? "stacked"
 		: "block" )
@@ -2076,14 +2078,14 @@ namespace LuxError {
 	}: {
 		name:         string;
 		parentChain:  string[];
-		replacements: Record<string, string>;
+		replacements: Map<string, string>;
 		resolvedName: string;
 		tag:          string;
 	}) => luxError($invalidResolvedName, {
 		name:         name,
 		parentChain:  displayArray(parentChain),
 		resolvedName: resolvedName,
-		replacements: displayRecord(replacements),
+		replacements: displayMap(replacements),
 		tag:          tag,
 	});
 

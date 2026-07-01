@@ -1,6 +1,7 @@
-export type Key        = keyof never;
-export type Id<T>      = {} & { [K in keyof T]: T[K] };
-export type Nullish<T> = T | null | undefined;
+export type AnyObject    = Record<string, unknown>;
+export type BottomObject = Record<string, never>;
+export type Key          = keyof never;
+export type Nullish<T>   = T | null | undefined;
 
 export type PartialIn<
 	T extends object,
@@ -88,10 +89,10 @@ export type ReplaceKeys<
 	U extends Record<string, keyof T>,
 > = Merge<Omit<T, Values<U>>, { [K in keyof U]: T[U[K]] }>;
 
-export type SomeKeysFrom<K extends Key>  = PartialRecord<K, unknown>;
-export type AllKeysFrom<K extends Key>   = Record<K, unknown>;
-export type SomeKeysOf<T extends object> = SomeKeysFrom<keyof T>;
-export type AllKeysOf<T extends object>  = AllKeysFrom<keyof T>;
+export type SomeKeysFrom<K extends Key, V = unknown>  = PartialRecord<K, V>;
+export type AllKeysFrom<K extends Key, V = unknown>   = Record<K, V>;
+export type SomeKeysOf<T extends object, V = unknown> = SomeKeysFrom<keyof T, V>;
+export type AllKeysOf<T extends object, V = unknown>  = AllKeysFrom<keyof T, V>;
 
 export type FunctionOf<T extends unknown[], U> = (...inputs: T) => U;
 
@@ -130,5 +131,9 @@ export type ReplaceParameter<
 	ReplaceIndex<N, T, Parameters<F>>,
 	ReturnType<F>
 >;
+
+export type Id<T> = {} & {
+	[K in keyof T]: T[K];
+};
 
 export type AssertExtends<T, U extends T> = U;

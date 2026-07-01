@@ -53,8 +53,8 @@ export function format(
 	template:     string,
 	replacements: Record<string, string | number>,
 ): string {
-	return template.replaceAll(/{{.+?}}/g, match => (
-		String(replacements[deprefix("{{", desuffix("}}", match))] ?? match)
+	return template.replaceAll(/(?<={{).+?(?=}})/g, match => (
+		match in replacements ? String(replacements[match]) : match
 	));
 }
 
@@ -83,10 +83,16 @@ export function display(it: unknown): string {
 	return (
 		( it == null
 		? String(it)
+		: typeof it === "string"
+		? `"${it}"`
 		: typeof it === "object"
 		? (
 			( Array.isArray(it)
 			? displayArray(it)
+			: it instanceof Set
+			? displaySet(it)
+			: it instanceof Map
+			? displayMap(it)
 			: displayRecord(it) )
 		)
 		: typeof it === "function"
@@ -97,7 +103,7 @@ export function display(it: unknown): string {
 
 
 export function displayArray(items: unknown[] | readonly unknown[]): string {
-	const inner = items.map(it => `\`${it}\``).join(", ");
+	const inner = items.map(it => `${display(it)}`).join(", ");
 	return `[${inner}]`;
 }
 
@@ -110,13 +116,29 @@ export function displayFunction(fn: Function): string {
 }
 
 
+export function displayMap(map: Map<unknown, unknown>): string {
+	const inner = (
+		map.entries()
+		.map(([key, value]) => `${display(key)}: ${display(value)}`)
+		.toArray().join(", ")
+	);
+	return `Map{ ${inner} }`;
+}
+
+
 export function displayRecord(items: object): string {
 	const inner = (
 		Object.entries(items)
-		.map(([key, value]) => `\`${key}\`: \`${value}\``)
+		.map(([key, value]) => `${display(key)}: ${display(value)}`)
 		.join(", ")
 	);
 	return `{ ${inner} }`;
+}
+
+
+export function displaySet(set: Set<unknown>): string {
+	const inner = set.values().map(display).toArray().join(", ");
+	return `Set{ ${inner} }`;
 }
 
 // #endregion
