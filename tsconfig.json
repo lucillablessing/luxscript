@@ -17,7 +17,7 @@
 		"removeComments": true,
 		"rewriteRelativeImportExtensions": true,
 		"rootDir": ".",
-		"skipLibCheck": true,
+		"skipLibCheck": false,
 		"strict": true,
 		"target": "esnext"
 	}

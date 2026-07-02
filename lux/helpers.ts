@@ -41,16 +41,6 @@ export function desuffix(suffix: string, from: string): string {
 }
 
 
-export function format(
-	template:     string,
-	replacements: Record<string, string | number>,
-): string {
-	return template.replaceAll(/(?<={{).+?(?=}})/g, match => (
-		match in replacements ? String(replacements[match]) : match
-	));
-}
-
-
 export function remove(from: string, removand: string | RegExp): string {
 	return from.replaceAll(removand, "");
 }
@@ -76,7 +66,9 @@ export function display(it: unknown): string {
 		( it == null
 		? String(it)
 		: typeof it === "string"
-		? `"${it}"`
+		? `\`${it}\``
+		: typeof it === "function"
+		? displayFunction(it)
 		: typeof it === "object"
 		? (
 			( Array.isArray(it)
@@ -87,8 +79,6 @@ export function display(it: unknown): string {
 			? displayMap(it)
 			: displayRecord(it) )
 		)
-		: typeof it === "function"
-		? displayFunction(it)
 		: String(it) )
 	);
 }
@@ -131,6 +121,25 @@ export function displayRecord(items: object): string {
 export function displaySet(set: Set<unknown>): string {
 	const inner = set.values().map(display).toArray().join(", ");
 	return `Set{ ${inner} }`;
+}
+
+
+export function format(
+	template:      string,
+	replacements?: Record<string, unknown>,
+): string {
+	return replacements == null ? template : template.replaceAll(
+		/(?<={{)([^|}]+?)(?:\|([ds]))?(?=}})/g,
+		(_, $1: string | undefined, $2: string | undefined) => (
+			( $1 == null
+			? ""
+			: !($1 in replacements)
+			? $1
+			: $2 === "d"
+			? display(replacements[$1])
+			: String(replacements[$1]) )
+		),
+	);
 }
 
 // #endregion
@@ -216,6 +225,19 @@ export function debug<T>(it: T, ...more: unknown[]): T {
 
 export function never(it: never): never {
 	throw it;
+}
+
+
+export function typeOf(it: unknown): string {
+	return (
+		( it === null
+		? "null"
+		: Array.isArray(it)
+		? "array"
+		: typeof it === "object" && Object.getPrototypeOf(it) != null
+		? Object.getPrototypeOf(it).constructor.name
+		: typeof it )
+	);
 }
 
 // #endregion

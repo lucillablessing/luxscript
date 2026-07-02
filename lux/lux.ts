@@ -22,17 +22,15 @@ import { Fail,
          deduplicate,
          deprefix,
          desuffix,
-         display,
-         displayArray,
          displayFunction,
-         displayMap,
          format,
          isEmptyRecord,
          never,
          promiseReduce,
          putFirst,
          putThisBeforeThat,
-         toKebabCase }      from "./helpers.ts";
+         toKebabCase,
+         typeOf }           from "./helpers.ts";
 
 
 
@@ -283,7 +281,7 @@ export function createElement<
 			});
 		}
 		case (typeof tag0 === "string" || typeof tag1 === "string"): {
-			luxParadox();
+			LuxParadox.createElementStringIsntString();
 		}
 		case (props0 == null && props1 == null): {
 			return new LuxVirtualNode({
@@ -294,7 +292,7 @@ export function createElement<
 			});
 		}
 		case (props0 == null || props1 == null): {
-			luxParadox();
+			LuxParadox.createElementNullPropsArentNullProps();
 		}
 		default: {
 			return new LuxVirtualNode({
@@ -795,10 +793,11 @@ async function resolveName({
 			const parentNode = parentChain[index];
 			return parentNode == null ? (
 				LuxError.notEnoughParents({
+					length:         parentChain.length,
 					name:           name,
 					parentNames:    parentChain.map(getTag),
 					requiredLength: index + 1,
-					tag:            tag,
+					tag:            drawStartingTagSafe({ tag }),
 				})
 			) : (
 				Ok(new Map([
@@ -1627,7 +1626,12 @@ function drawPropValue({
 			typeof value === "function" ||
 			typeof value === "symbol"
 		)
-		? LuxError.primitivePropWrongType({ name, tag, value })
+		? LuxError.primitivePropWrongType({
+			name:  name,
+			tag:   tag,
+			type:  typeOf(value),
+			value: value,
+		})
 		: Ok(String(value)) )
 	);
 }
@@ -1738,12 +1742,15 @@ function drawChildShallowly(child: LuxRenderable): string {
 
 
 function drawChildrenShallowly(children: LuxRenderable[]): string {
-	return (
+	const inner = (
 		children
 		.map(drawChildShallowly)
+		.map(it => it.trim())
 		.filter(it => it !== "")
-		.join("")
+		.map(it => `\t${it}`)
+		.join("\n")
 	);
+	return `<>\n${inner}\n</>`;
 }
 
 
@@ -1877,7 +1884,11 @@ class LuxRenderer extends LuxTraverser<string> {
 			metadata: { left, void: Void, layout },
 		} = resolvedNode;
 		if (childrenExist && Void) {
-			return LuxError.childrenInVoid({ tag, children });
+			return LuxError.childrenInVoid({
+				length:          children.length,
+				shallowChildren: drawChildrenShallowly(children),
+				tag:             tag,
+			});
 		} else {
 			if (left) {
 				this.#setStateToWriteSpace();
@@ -1982,93 +1993,25 @@ class LuxRenderer extends LuxTraverser<string> {
 // #region Errors
 // ==============
 
-const $asymmetricContexts = (
-	( "something is wrong with contexts internally - "
-	+ "a context was popped more often than it was pushed." )
-);
-
-const $childrenInVoid = (
-	( "children of length {{length}} were found in the void element "
-	+ "{{tag}} (annotated with the `/` flag).\n"
-	+ "the following children would have been rendered:\n"
-	+ "<>\n"
-	+ "{{children}}\n"
-	+ "</>" )
-);
-
-const $contextNotProvided = (
-	"using context `{{contextName}}` outside of provider"
-);
-
-const $functionOutsideVirtualChildren = (
-	( "a function `{{fn}}` was found on the surface level of the node tree. "
-	+ "functions are only allowed as children of custom components that "
-	+ "consume them, and may not leak to the top level.\n"
-	+ "source code of the function:\n"
-	+ "```\n"
-	+ "{{sourceCode}}\n"
-	+ "```" )
-);
-
-const $invalidClassName = (
-	"invalid class name `{{className}}` was found on an element"
-);
-
-const $invalidId = (
-	"invalid ID `{{id}}` was found on an element"
-);
-
-const $invalidResolvedName = (
-	( "invalid ID or class name `{{resolvedName}}` was found "
-	+ "on the element {{tag}} after resolving placeholders "
-	+ "(original string with placeholders was {{name}}; "
-	+ "list of replacements detected was {{replacements}}; "
-	+ "the parent chain was {{parentNames}})" )
-);
-
-const $multipleIds = (
-	( "multiple IDs were found inside of "
-	+ "annotation `{{annotation}}`: {{ids}}.\n"
-	+ "an annotation may only have at most 1 ID" )
-);
-
-const $notEnoughParents = (
-	( "parent chain too short in the element "
-	+ "{{tag}} when resolving name `{{name}}`; "
-	+ "required parent chain length {{requiredLength}}; "
-	+ "found actual parent chain length {{length}}).\n"
-	+ "the parent chain was {{parentNames}}" )
-);
-
-const $primitivePropWrongType = (
-	( "attempt to print a primitive attribute of type '{{type}}' "
-	+ "when rendering element {{tag}} "
-	+ "(prop name was {{name}}, value was {{value}}). "
-	+ "primitive attributes may not be objects or functions" )
-);
+type ErrorOf<T>   = (inputs?: T) => Promise<never>;
+type ParadoxOf<T> = (inputs?: T) => never;
 
 
-function luxError(
-	message?:      string,
-	replacements?: Record<string, string | number>,
-): Promise<never> {
-	return Fail(new LuxError(
-		( message != null && replacements != null
-		? format(message, replacements)
-		: message )
-	));
+function luxError(message: string): (
+	replacements?: AnyObject | void,
+) => Promise<never> {
+	return replacements => (
+		Fail(new LuxError(format(message, replacements ?? undefined)))
+	);
 }
 
 
-function luxParadox(
-	message?:      string,
-	replacements?: Record<string, string | number>,
-): never {
-	throw new LuxParadox(
-		( message != null && replacements != null
-		? format(message, replacements)
-		: message )
-	);
+function luxParadox(message: string): (
+	replacements?: AnyObject | void,
+) => never {
+	return replacements => {
+		throw new LuxParadox(format(message, replacements ?? undefined));
+	};
 }
 
 
@@ -2077,115 +2020,166 @@ class LuxParadox extends Error {}
 
 
 namespace LuxError {
-	export const childrenInVoid = ({
-		tag,
-		children,
-	}: {
-		tag:      string,
-		children: LuxRenderable[],
-	}) => luxError($childrenInVoid, {
-		children: drawChildrenShallowly(children),
-		length:   children.length,
-		tag:      drawStartingTagSafe({ tag }),
-	});
+	const $childrenInVoid = (
+		( "children of length {{length}} were found in the void element "
+		+ "{{tag}} (annotated with the `/` flag).\n"
+		+ "the following children would have been rendered:\n"
+		+ "{{shallowChildren}}" )
+	);
 
 
-	export const contextNotProvided = (frame: {
+	export const childrenInVoid: ErrorOf<{
+		length:          number,
+		shallowChildren: string,
+		tag:             string,
+	}> = luxError($childrenInVoid);
+
+
+	const $contextNotProvided = (
+		( "context `{{contextName}}` was accessed in a component that "
+		+ "wasn't located inside a provider for the context" )
+	);
+
+
+	export const contextNotProvided: ErrorOf<{
 		contextName: string;
-	}) => luxError($contextNotProvided, frame);
+	}> = luxError($contextNotProvided);
 
 
-	export const functionOutsideVirtualChildren = ({
-		fn,
-	}: {
+	const $functionOutsideVirtualChildren = (
+		( "a function `{{fn|d}}` was found on the surface level of the "
+		+ "node tree. functions are only allowed as children of "
+		+ "custom components that consume them, and may not leak "
+		+ "to the top level.\n"
+		+ "source code of the function:\n"
+		+ "```\n"
+		+ "{{fn|s}}\n"
+		+ "```" )
+	);
+
+
+	export const functionOutsideVirtualChildren: ErrorOf<{
 		fn: Function;
-	}) => luxError($functionOutsideVirtualChildren, {
-		fn:         displayFunction(fn),
-		sourceCode: fn.toString(),
-	});
+	}> = luxError($functionOutsideVirtualChildren);
 
 
-	export const invalidId = (frame: {
-		id: string;
-	}) => luxError($invalidId, frame);
+	const $invalidClassName = (
+		"invalid class name `{{className}}` was found on an element"
+	);
 
 
-	export const invalidClassName = (frame: {
+	export const invalidClassName: ErrorOf<{
 		className: string;
-	}) => luxError($invalidClassName, frame);
+	}> = luxError($invalidClassName);
 
 
-	export const invalidResolvedName = ({
-		name,
-		parentNames,
-		replacements,
-		resolvedName,
-		tag,
-	}: {
+	const $invalidId = (
+		"invalid ID `{{id}}` was found on an element"
+	);
+
+
+	export const invalidId: ErrorOf<{
+		id: string;
+	}> = luxError($invalidId);
+
+
+	const $invalidResolvedName = (
+		( "invalid ID or class name `{{resolvedName}}` was found "
+		+ "on the element {{tag}} after resolving placeholders "
+		+ "(original string with placeholders was {{name}}; "
+		+ "list of replacements detected was {{replacements|d}}; "
+		+ "the parent chain was {{parentNames|d}})" )
+	);
+
+
+	export const invalidResolvedName: ErrorOf<{
 		name:         string;
 		parentNames:  string[];
 		replacements: Map<string, string>;
 		resolvedName: string;
 		tag:          string;
-	}) => luxError($invalidResolvedName, {
-		name:         name,
-		parentNames:  displayArray(parentNames),
-		resolvedName: resolvedName,
-		replacements: displayMap(replacements),
-		tag:          tag,
-	});
+	}> = luxError($invalidResolvedName);
 
 
-	export const multipleIds = ({
-		annotation,
-		ids,
-	}: {
+	const $multipleIds = (
+		( "multiple IDs were found inside of "
+		+ "annotation `{{annotation}}`: {{ids|d}}.\n"
+		+ "an annotation may only have at most 1 ID" )
+	);
+
+
+	export const multipleIds: ErrorOf<{
 		annotation: string;
 		ids:        string[];
-	}) => luxError($multipleIds, {
-		annotation: annotation,
-		ids:        displayArray(ids),
-	});
+	}> = luxError($multipleIds);
 
 
-	export const notEnoughParents = ({
-		name,
-		parentNames,
-		requiredLength,
-		tag,
-	}: {
+	const $notEnoughParents = (
+		( "parent chain too short in the element "
+		+ "{{tag}} when resolving name `{{name}}`; "
+		+ "required parent chain length {{requiredLength}}; "
+		+ "found actual parent chain length {{length}}).\n"
+		+ "the parent chain was {{parentNames|d}}" )
+	);
+
+
+	export const notEnoughParents: ErrorOf<{
+		length:         number;
 		name:           string;
 		parentNames:    string[];
 		requiredLength: number;
 		tag:            string;
-	}) => luxError($notEnoughParents, {
-		length:         parentNames.length,
-		name:           name,
-		parentNames:    displayArray(parentNames),
-		requiredLength: requiredLength,
-		tag:            drawStartingTagSafe({ tag }),
-	});
+	}> = luxError($notEnoughParents);
 
 
-	export const primitivePropWrongType = ({
-		name,
-		tag,
-		value,
-	}: {
-		name:  string,
-		tag:   string,
-		value: unknown,
-	}) => luxError($primitivePropWrongType, {
-		name:  name,
-		tag:   tag,
-		type:  typeof value,
-		value: display(value),
-	});
+	const $primitivePropWrongType = (
+		( "attempt to print a primitive attribute of type '{{type}}' "
+		+ "when rendering element {{tag}} "
+		+ "(prop name was {{name}}, value was {{value|d}}). "
+		+ "primitive attributes may not be objects or functions" )
+	);
+
+
+	export const primitivePropWrongType: ErrorOf<{
+		name:  string;
+		tag:   string;
+		type:  string;
+		value: unknown;
+	}> = luxError($primitivePropWrongType);
 }
 
 
 namespace LuxParadox {
-	export const asymmetricContexts = () => luxParadox($asymmetricContexts);
+	const $asymmetricContexts = (
+		( "something is wrong with contexts internally! "
+		+ "a context was popped more often than it was pushed." )
+	);
+
+
+	export const asymmetricContexts: ParadoxOf<void>
+	= luxParadox($asymmetricContexts);
+
+
+	const $createElementNullPropsArentNullProps = (
+		( "something is wrong with the element factory internally! "
+		+ "one of two equal copies of the second argument is allegedly "
+		+ "nullish, while the other isn't." )
+	);
+
+
+	export const createElementNullPropsArentNullProps: ParadoxOf<void>
+	= luxParadox($createElementNullPropsArentNullProps);
+
+
+	const $createElementStringIsntString = (
+		( "something is wrong with the element factory internally! "
+		+ "one of two equal copies of the first argument is allegedly "
+		+ "a string, while the other isn't." )
+	);
+
+
+	export const createElementStringIsntString: ParadoxOf<void>
+	= luxParadox($createElementStringIsntString);
 }
 
 // #endregion
