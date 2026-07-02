@@ -31,14 +31,6 @@ export function putThisBeforeThat<T>(
 // #region string-helpers
 // ======================
 
-export function demptyOr<T>(
-	fallback:   T,
-	replaceand: string,
-): string | T {
-	return replaceand !== "" ? replaceand : fallback;
-}
-
-
 export function deprefix(prefix: string, from: string): string {
 	return from.startsWith(prefix) ? from.slice(prefix.length) : from;
 }
@@ -195,6 +187,26 @@ export async function promiseReduce<T, U>(
 
 // #region misc-helpers
 // ====================
+
+export function cache<T extends WeakKey, U>(f: (it: T) => U): (it: T) => U {
+	const cache = new WeakMap<T, U>();
+	return it => {
+		if (cache.has(it)) {
+			// this should really just be `return cache.get(it)`,
+			// but typescript isn't smart enough to reason that if
+			// cache.has(it) then cache.get(it) won't be undefined
+			// this has the unfortunate consequence of po a real
+			// `undefined` will never be cached
+			const result = cache.get(it);
+			return result !== undefined ? result : f(it);
+		} else {
+			const result = f(it);
+			cache.set(it, result);
+			return result;
+		}
+	};
+}
+
 
 export function debug<T>(it: T, ...more: unknown[]): T {
 	console.log(it, ...more);

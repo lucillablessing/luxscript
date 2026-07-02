@@ -17,9 +17,9 @@ import { Add,
          Undepartial }      from "./types.ts";
 import { Fail,
          Ok,
+         cache,
          compare,
          deduplicate,
-         demptyOr,
          deprefix,
          desuffix,
          display,
@@ -638,7 +638,7 @@ function parseAnnotationSegments(
 					) : (
 						Ok({
 							...state,
-							id: demptyOr("&", deprefix("#", segment)),
+							id: deprefix("#", segment) || "&",
 						})
 					)
 				) : (
@@ -646,7 +646,7 @@ function parseAnnotationSegments(
 						...state,
 						classes: [
 							...classes,
-							demptyOr("&", deprefix(".", segment)),
+							deprefix(".", segment) || "&",
 						],
 					})
 				)
@@ -1727,27 +1727,19 @@ class LuxRenderer extends LuxTraverser<string> {
 	readonly #settings: LuxRendererSettings;
 	#indentation:       number;
 	#parentChain:       LuxParentChain;
-	#resolvedNodeMap:   WeakMap<LuxNodeInterface, LuxResolvedNodeData>;
+	#resolve:           (node: LuxNodeInterface) => Promise<LuxResolvedNodeData>;
 
 	constructor(settings?: Partial<LuxRendererSettings>) {
 		super("");
 		this.#settings        = { ...$defaultSettings, ...settings };
 		this.#indentation     = 0;
 		this.#parentChain     = [];
-		this.#resolvedNodeMap = new WeakMap();
-	}
-
-
-	#resolve: (node: LuxNodeInterface) => Promise<LuxResolvedNodeData>
-	= async node => {
-		// getOrInsertComputed dworks here because of coloring
-		return (
-			(  this.#resolvedNodeMap.get(node)
-			?? this.#resolvedNodeMap.getOrInsert(node, await resolveNode({
+		this.#resolve         = cache(
+			node => resolveNode({
 				node:        node,
 				parentChain: this.#parentChain,
 				settings:    this.#settings,
-			})) )
+			})
 		);
 	}
 
