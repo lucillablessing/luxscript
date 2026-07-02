@@ -1694,8 +1694,56 @@ async function drawStartingTag({
 }
 
 
+function drawStartingTagSafe({ tag }: { tag: string }): string {
+	return $startingTagShapes["none"][0].replace("tag", tag);
+}
+
+
 function drawEndingTag({ tag }: { tag: string }): string {
 	return `</${tag}>`;
+}
+
+
+function drawNodeShallowly(node: LuxNodeInterface): string {
+	return (
+		(  node.type === "doctype"
+		|| node.type === "context"
+		?  `<[${node.type} node] />`
+		:  node.type === "fragment"
+		|| node.type === "atomic"
+		|| node.type === "virtual"
+		? (
+			( drawStartingTagSafe({ tag: getTag(node) })
+			+ "..."
+			+ drawEndingTag({ tag: getTag(node) }) )
+		)
+		: never(node))
+	);
+}
+
+
+function drawChildShallowly(child: LuxRenderable): string {
+	return (
+		( child == null || typeof child === "boolean"
+		? ""
+		: typeof child === "string"
+		? child
+		: typeof child === "number"
+		? String(child)
+		: typeof child === "function"
+		? displayFunction(child)
+		: drawNodeShallowly(child) )
+	);
+}
+
+
+function drawChildrenShallowly(children: LuxRenderable[]): string {
+	return (
+		children
+		.map(drawChildShallowly)
+		.filter(it => it !== "")
+		.join("")
+	);
 }
 
 
@@ -1731,16 +1779,16 @@ class LuxRenderer extends LuxTraverser<string> {
 
 	constructor(settings?: Partial<LuxRendererSettings>) {
 		super("");
-		this.#settings        = { ...$defaultSettings, ...settings };
-		this.#indentation     = 0;
-		this.#parentChain     = [];
-		this.#resolve         = cache(
-			node => resolveNode({
+		this.#settings    = { ...$defaultSettings, ...settings };
+		this.#indentation = 0;
+		this.#parentChain = [];
+		this.#resolve     = cache(node => (
+			resolveNode({
 				node:        node,
 				parentChain: this.#parentChain,
 				settings:    this.#settings,
 			})
-		);
+		));
 	}
 
 
@@ -2029,16 +2077,16 @@ class LuxParadox extends Error {}
 
 
 namespace LuxError {
-	export const childrenInVoid = async ({
+	export const childrenInVoid = ({
 		tag,
 		children,
 	}: {
 		tag:      string,
 		children: LuxRenderable[],
 	}) => luxError($childrenInVoid, {
-		children: await render(children),
+		children: drawChildrenShallowly(children),
 		length:   children.length,
-		tag:      await drawStartingTag({ tag, metadata: { void: true } }),
+		tag:      drawStartingTagSafe({ tag }),
 	});
 
 
@@ -2100,7 +2148,7 @@ namespace LuxError {
 	});
 
 
-	export const notEnoughParents = async ({
+	export const notEnoughParents = ({
 		name,
 		parentNames,
 		requiredLength,
@@ -2115,7 +2163,7 @@ namespace LuxError {
 		name:           name,
 		parentNames:    displayArray(parentNames),
 		requiredLength: requiredLength,
-		tag:            await drawStartingTag({ tag }),
+		tag:            drawStartingTagSafe({ tag }),
 	});
 
 
