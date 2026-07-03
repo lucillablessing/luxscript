@@ -1173,30 +1173,41 @@ async function picoparse(input: string): Promise<XmlDocument> {
 }
 
 
-function convertToLux(
-	nodes:      XmlNode[],
-	components: LuxPicoparserComponentRecord,
-): Promise<LuxRenderable[]> {
+function convertToLux({
+	components,
+	input,
+	nodes,
+}: {
+	components: LuxPicoparserComponentRecord;
+	input:      string;
+	nodes:      XmlNode[];
+}): Promise<LuxRenderable[]> {
 	return Promise.all(nodes.map(async token => {
 		if (token instanceof XmlElement) {
-			const tag = (
-				( token.name === "_"
-				? LuxInnateComponents.Fragment
-				: components[token.name] )
-			);
+			const tag = components[token.name];
 			return (
 				( tag === undefined
-				? luxError("invalid tag")
+				? LuxError.picoparserDidntFindTag({
+					componentSet: new Set(Object.keys(components)),
+					tag:          token.name,
+				})
 				: createElement(
 					tag,
 					token.attributes,
-					...await convertToLux(token.children, components),
+					...await convertToLux({
+						components: components,
+						input:      input,
+						nodes:      token.children,
+					}),
 				) )
 			);
 		} else if (token instanceof XmlText) {
 			return token.text;
 		} else {
-			return luxError("invalid kind of node");
+			return LuxError.picoparserEncounteredWrongNode({
+				nodeType: token.type,
+				snippet:  input,
+			})
 		}
 	}))
 }
@@ -1204,27 +1215,26 @@ function convertToLux(
 
 async function picoparseAndConvert({
 	input,
-	rootProps,
 	components,
 }: {
 	input:      string,
-	rootProps?: Nullish<string>,
 	components: LuxPicoparserComponentRecord,
-}): Promise<LuxRenderable> {
-	const document = await picoparse(`<_ ${rootProps ?? ""}>${input}</_>`);
-	const lux      = await convertToLux(document.children, components);
-	return lux[0];
+}): Promise<LuxRenderable[]> {
+	const document = await picoparse(input);
+	const lux      = await convertToLux({
+		components: components,
+		input:      input,
+		nodes:      document.children,
+	});
+	return lux;
 }
 
 
 export function picoparserFrom(
 	components: LuxPicoparserComponentRecord,
-): (
-	input:      string,
-	rootProps?: string,
-) => Promise<LuxRenderable> {
-	return function(input, rootProps) {
-		return picoparseAndConvert({ input, components, rootProps });
+): (input: string) => Promise<LuxRenderable[]> {
+	return function(input) {
+		return picoparseAndConvert({ input, components });
 	}
 }
 
@@ -2130,6 +2140,36 @@ namespace LuxError {
 		requiredLength: number;
 		tag:            string;
 	}> = luxError($notEnoughParents);
+
+
+	const $picoparserDidntFindTag = (
+		( "Picoparser encountered a tag named {{tag}} "
+		+ "that was not found in the component record.\n"
+		+ "the set of components was {{componentSet|d}}" )
+	);
+
+
+	export const picoparserDidntFindTag: ErrorOf<{
+		componentSet: Set<string>;
+		tag:          string;
+	}> = luxError($picoparserDidntFindTag);
+
+
+	const $picoparserEncounteredWrongNode = (
+		( "Picoparser encountered an invalid type of XML node "
+		+ "({{nodeType}}). Picoparser snippets only support "
+		+ "XML elements (like `<div>...</div>`) and plain text.\n"
+		+ "the following snippet was passed:\n"
+		+ "```\n"
+		+ "{{snippet}}\n"
+		+ "```" )
+	);
+
+
+	export const picoparserEncounteredWrongNode: ErrorOf<{
+		nodeType: string;
+		snippet:  string;
+	}> = luxError($picoparserEncounteredWrongNode);
 
 
 	const $primitivePropWrongType = (
