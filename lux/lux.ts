@@ -1207,7 +1207,7 @@ function convertToLux({
 			return LuxError.picoparserEncounteredWrongNode({
 				nodeType: token.type,
 				snippet:  input,
-			})
+			});
 		}
 	}))
 }
@@ -1477,12 +1477,8 @@ type LuxResolvedNodeData = {
 	metadata: LuxNodeMetadata;
 };
 
-type LuxRendererPageRecord = Record<string, LuxComponent<{}, undefined>>;
-
-type LuxRendererWriteFileCallback = (
-	fileName:     string,
-	fileContents: string,
-) => Promise<void>;
+type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
+type LuxRendererCookedPageRecord = Record<string, string>;
 
 type LuxRendererSettings = {
 	allCapsDoctype:    boolean;
@@ -1773,18 +1769,18 @@ export function render(
 
 
 export async function renderSite(
-	pages:    LuxRendererPageRecord,
-	settings: Add<
-		Partial<LuxRendererSettings>,
-		"writeFile",
-		LuxRendererWriteFileCallback
-	>,
-): Promise<void> {
-	await Promise.all(Object.entries(pages).map(async ([fileName, page]) => {
-		const node = createElement(page, null);
-		const renderedPage = await render(node, settings);
-		await settings.writeFile(`${fileName}.html`, renderedPage);
-	}));
+	pages:     LuxRendererPageRecord,
+	settings?: Partial<LuxRendererSettings>,
+): Promise<LuxRendererCookedPageRecord> {
+	return Object.fromEntries(
+		await Promise.all(
+			Object.entries(pages).map(async ([fileName, page]) => {
+				const document     = createElement(page, null);
+				const renderedPage = await render(document, settings);
+				return [fileName, renderedPage];
+			}),
+		),
+	);
 }
 
 
