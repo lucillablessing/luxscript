@@ -41,6 +41,23 @@ export function desuffix(suffix: string, from: string): string {
 }
 
 
+export function isAllWhitespace(input: string): boolean {
+	return typeof input === "string" && /^\s*$/.test(input);
+}
+
+
+export function replaceBy(
+	input:        string,
+	replacements: Record<string, string>,
+): string {
+	let result = input;
+	for (const key in replacements) {
+		result = result.replaceAll(key, replacements[key] ?? key);
+	}
+	return result;
+}
+
+
 export function remove(from: string, removand: string | RegExp): string {
 	return from.replaceAll(removand, "");
 }
@@ -49,9 +66,15 @@ export function remove(from: string, removand: string | RegExp): string {
 export function toKebabCase(input: string): string {
 	return (
 		input
+		.trim()
 		.replace(/((?<=[a-z])(?=[A-Z]))|([\s_]+)/g, "-")
 		.toLowerCase()
 	);
+}
+
+
+export function unicodeLength(input: string): number {
+	return [...input].length;
 }
 
 // #endregion
@@ -66,7 +89,7 @@ export function display(it: unknown): string {
 		( it == null
 		? String(it)
 		: typeof it === "string"
-		? `\`${it}\``
+		? JSON.stringify(it)
 		: typeof it === "function"
 		? displayFunction(it)
 		: typeof it === "object"
@@ -128,16 +151,27 @@ export function format(
 	template:      string,
 	replacements?: Record<string, unknown>,
 ): string {
+	const x = JSON.stringify;
+	const d = display;
+	const s = (it: unknown) => String(it);
+	const D = (it: unknown) => d(it).replaceAll("\n", "\n\t");
+	const S = (it: unknown) => s(it).replaceAll("\n", "\n\t");
 	return replacements == null ? template : template.replaceAll(
-		/(?<={{)([^|}]+?)(?:\|([ds]))?(?=}})/g,
-		(_, $1: string | undefined, $2: string | undefined) => (
+		/{{([^|}]+?)(?:\|([dsDSx]))?}}/g,
+		(match, $1: string | undefined, $2: string | undefined) => (
 			( $1 == null
-			? ""
+			? match
 			: !($1 in replacements)
-			? $1
+			? match
+			: $2 === "x"
+			? x(replacements[$1])
+			: $2 === "D"
+			? D(replacements[$1])
 			: $2 === "d"
-			? display(replacements[$1])
-			: String(replacements[$1]) )
+			? d(replacements[$1])
+			: $2 === "S"
+			? S(replacements[$1])
+			: s(replacements[$1]) )
 		),
 	);
 }
@@ -159,6 +193,21 @@ export function isEmptyRecord(record: object): boolean {
 		return false;
 	}
 	return true;
+}
+
+
+export function isRecord(object: object): boolean {
+	if (typeof object !== "object" || object === null) {
+		return false;
+	} else {
+		const prototype = safePrototype(object);
+		return prototype === Object.prototype || prototype == null;
+	}
+}
+
+
+export function safePrototype(object: object): unknown {
+	return Object.getPrototypeOf(object);
 }
 
 // #endregion
@@ -224,7 +273,12 @@ export function debug<T>(it: T, ...more: unknown[]): T {
 
 
 export function never(it: never): never {
-	throw it;
+	return it;
+}
+
+
+export function nop<T>(): T | void {
+	return undefined;
 }
 
 
@@ -232,10 +286,8 @@ export function typeOf(it: unknown): string {
 	return (
 		( it === null
 		? "null"
-		: Array.isArray(it)
-		? "array"
-		: typeof it === "object" && Object.getPrototypeOf(it) != null
-		? Object.getPrototypeOf(it).constructor.name
+		: typeof it === "object" && !isRecord(it)
+		? safePrototype(it)?.constructor.name ?? "object"
 		: typeof it )
 	);
 }

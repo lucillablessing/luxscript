@@ -60,6 +60,10 @@ export namespace Directives {
 	export const {
 		withAnnotation,
 		withAnnotationReplacedBy,
+		withClasses,
+		withClassesReplacedBy,
+		withStyles,
+		withStylesReplacedBy,
 	} = Lux;
 }
 
@@ -89,7 +93,6 @@ export namespace Types {
 	export import GetWithFallback     = LuxTypes.GetWithFallback;
 	export import Head                = LuxTypes.Head;
 	export import Id                  = LuxTypes.Id;
-	export import Key                 = LuxTypes.Key;
 	export import Merge               = LuxTypes.Merge;
 	export import Nullish             = LuxTypes.Nullish;
 	export import OptionalKeys        = LuxTypes.OptionalKeys;
