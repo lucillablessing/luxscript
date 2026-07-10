@@ -144,6 +144,8 @@ type LuxDoctypeNodeInner = Undepartial<{
 	doctype: string;
 }>;
 
+type LuxCommentNodeInner = LuxNodeInnerCommonKeys<string>;
+
 type LuxFragmentNodeInner = LuxNodeInnerCommonKeys;
 
 type LuxContextNodeInner<M> = Merge<LuxNodeInnerCommonKeys, {
@@ -177,6 +179,7 @@ type LuxVirtualNodeInnerExistential = <R>(
 
 type LuxNodeKind = (
 	| "doctype"
+	| "comment"
 	| "fragment"
 	| "context"
 	| "atomic"
@@ -187,6 +190,7 @@ type LuxNodeInner<
 	K extends LuxNodeKind = LuxNodeKind,
 > = AssertExtends<AllKeysFrom<LuxNodeKind>, {
 	"doctype":  LuxDoctypeNodeInner;
+	"comment":  LuxCommentNodeInner;
 	"fragment": LuxFragmentNodeInner;
 	"context":  LuxContextNodeInnerExistential;
 	"atomic":   LuxAtomicNodeInner;
@@ -321,6 +325,16 @@ class LuxDoctypeNode implements LuxNodeInterface<"doctype"> {
 }
 
 
+class LuxCommentNode implements LuxNodeInterface<"comment"> {
+	readonly type = "comment";
+	readonly inner: LuxCommentNodeInner;
+
+	constructor(inner: LuxCommentNodeInner) {
+		this.inner = inner;
+	}
+}
+
+
 class LuxAtomicNode implements LuxNodeInterface<"atomic"> {
 	readonly type = "atomic";
 	readonly inner: LuxAtomicNodeInner;
@@ -372,6 +386,16 @@ export namespace LuxInnateComponents {
 			})
 		)
 	);
+
+
+	export const Comment: LuxComponent<{}, string> = (
+		(_, lux) => (
+			new LuxCommentNode({
+				directives: lux.directives,
+				children:   childrenToArray(lux.children),
+			})
+		)
+	)
 
 
 	export const Fragment: LuxComponent = (
@@ -441,26 +465,30 @@ function getProps(node: LuxNodeInterface): Nullish<object> {
 
 function getDirectives(node: LuxNodeInterface): LuxDirectivesLike {
 	return (
-		( node.type === "fragment" || node.type === "atomic"
-		? node.inner.directives
-		: node.type === "context"
-		? node.inner(it => it.directives)
-		: node.type === "virtual"
-		? node.inner(it => it.directives)
-		: undefined )
+		(  node.type === "fragment"
+		|| node.type === "atomic"
+		|| node.type === "comment"
+		?  node.inner.directives
+		:  node.type === "context"
+		?  node.inner(it => it.directives)
+		:  node.type === "virtual"
+		?  node.inner(it => it.directives)
+		:  undefined )
 	);
 }
 
 
 function getChildren(node: LuxNodeInterface): LuxRenderable[] | undefined {
 	return (
-		( node.type === "fragment" || node.type === "atomic"
-		? node.inner.children
-		: node.type === "context"
-		? node.inner(it => it.children)
-		: node.type === "virtual"
-		? node.inner(it => it.children)
-		: undefined )
+		(  node.type === "fragment"
+		|| node.type === "atomic"
+		|| node.type === "comment"
+		?  node.inner.children
+		:  node.type === "context"
+		?  node.inner(it => it.children)
+		:  node.type === "virtual"
+		?  node.inner(it => it.children)
+		:  undefined )
 	);
 }
 
@@ -802,12 +830,12 @@ async function styleObjectToString({
 			// string-likes get preserved.
 			(  value == null
 			|| typeof value === "boolean"
-			?  undefined
+			?  Ok(undefined)
 			:  typeof value === "string"
 			|| typeof value === "number"
 			|| typeof value === "bigint"
-			? Ok([key, String(value)] as const)
-			: LuxError.styleHasNonString({
+			?  Ok([key, String(value)] as const)
+			:  LuxError.styleHasNonString({
 				key:   key,
 				tag:   tag,
 				type:  typeOf(value),
@@ -1404,6 +1432,11 @@ type LuxTraverserCallbackFrame = (
 		it:    string | undefined;
 	}
 	| {
+		at:    "comment";
+		when?: never;
+		it:    LuxNodeInterface<"comment">;
+	}
+	| {
 		at:    "fragment";
 		when:  "before" | "amidst" | "after";
 		it:    LuxNodeInterface<"fragment">;
@@ -1437,6 +1470,7 @@ const $atText         = { at: "text" }                     as const;
 const $atStart        = { at: "start" }                    as const;
 const $atEnd          = { at: "end" }                      as const;
 const $atDoctype      = { at: "doctype" }                  as const;
+const $atComment      = { at: "comment" }                  as const;
 const $beforeFragment = { at: "fragment", when: "before" } as const;
 const $amidstFragment = { at: "fragment", when: "amidst" } as const;
 const $afterFragment  = { at: "fragment", when: "after"  } as const;
@@ -1517,6 +1551,12 @@ export abstract class LuxTraverser<T> {
 	}
 
 
+	#asyncDoComment: AsyncAction<LuxNodeInterface<"comment">>
+	= async it => {
+		await this.#asyncDoRunCallback({ ...$atComment, it });
+	}
+
+
 	#asyncDoFragment: AsyncAction<LuxNodeInterface<"fragment">>
 	= async it => {
 		await this.#asyncDoRunCallback({ ...$beforeFragment, it });
@@ -1560,11 +1600,12 @@ export abstract class LuxTraverser<T> {
 			case typeof it === "bigint":  await this.#asyncDoText(it); break;
 			case typeof it === "object":  {
 				switch (it.type) {
+					case "virtual":  await this.#asyncDoVirtual(it);  break;
+					case "atomic":   await this.#asyncDoAtomic(it);   break;
 					case "fragment": await this.#asyncDoFragment(it); break;
 					case "context":  await this.#asyncDoContext(it);  break;
-					case "atomic":   await this.#asyncDoAtomic(it);   break;
-					case "virtual":  await this.#asyncDoVirtual(it);  break;
 					case "doctype":  await this.#asyncDoDoctype(it);  break;
+					case "comment":  await this.#asyncDoComment(it);  break;
 					default:         never(it);
 				}
 			} break;
@@ -1643,6 +1684,9 @@ type LuxRendererSettings = {
 	trailingSlash:     LuxTrailingSlashMode;
 };
 
+
+const $commentStart = "<!--";
+const $commentEnd   = "-->";
 
 const $trailingSlashModes = [
 	"none",
@@ -1758,6 +1802,20 @@ function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
 }
 
 
+function indentationStringAtDepth({
+	indentation,
+	settings,
+}: {
+	indentation: number,
+	settings:    LuxRendererSettings,
+}): string {
+	return (
+		settings.newlineString +
+		settings.indentationString.repeat(indentation)
+	);
+}
+
+
 async function drawFullProp({
 	name,
 	tag,
@@ -1842,6 +1900,39 @@ function drawDoctypeTag({
 }
 
 
+function drawComment({
+	children,
+	indentation,
+	metadata,
+	settings,
+}: {
+	children:    string[] | undefined;
+	indentation: number;
+	metadata:    LuxNodeMetadata;
+	settings:    LuxRendererSettings;
+}): Promise<string> {
+	const indentationString = (
+		$whenToNewlineBetweenChildren[metadata?.layout]
+		? indentationStringAtDepth({ indentation, settings })
+		: ""
+	);
+	const contents = (
+		children
+		?.filter(it => it !== "")
+		?.map(it => it.trimEnd())
+		?.join(indentationString)
+	) ?? "";
+	const trimmedContents = (
+		deprefix($commentStart, desuffix($commentEnd, contents))
+	);
+	return (
+		( trimmedContents.includes($commentEnd)
+		? LuxError.invalidComment({ contents })
+		: Ok(trimmedContents) )
+	);
+}
+
+
 async function drawStartingTag({
 	tag,
 	props,
@@ -1877,6 +1968,7 @@ function drawEndingTag({ tag }: { tag: string }): string {
 function drawNodeShallowly(node: LuxNodeInterface): string {
 	return (
 		(  node.type === "doctype"
+		|| node.type === "comment"
 		|| node.type === "context"
 		?  `<[${node.type} node] />`
 		:  node.type === "fragment"
@@ -2149,11 +2241,10 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 	#setStateToWriteNewline: SyncAction<void> = () => {
-		this.state = (
-			this.state.trimEnd() +
-			this.#settings.newlineString +
-			this.#settings.indentationString.repeat(this.#indentation)
-		);
+		this.state = this.state.trimEnd() + indentationStringAtDepth({
+			indentation: this.#indentation,
+			settings:    this.#settings,
+		});
 	}
 
 
@@ -2200,17 +2291,31 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doBeforeVirtual: SyncAction<LuxNodeInterface> = node => {
+	#asyncDoAtComment: AsyncAction<LuxNodeInterface<"comment">> = async node => {
+		const resolvedNode = await this.#resolve(node);
+		await this.#asyncDoBeforeLeaf(node);
+		this.#setStateToWriteRawText(await drawComment({
+			children:    node.inner.children,
+			indentation: this.#indentation,
+			metadata:    resolvedNode.metadata,
+			settings:    this.#settings,
+		}));
+		await this.#asyncDoAfterLeaf(node);
+	}
+
+
+	#doBeforeVirtual: SyncAction<LuxNodeInterface<"virtual">> = node => {
 		this.#setParentChainToPush(node);
 	}
 
 
-	#doAfterVirtual: SyncAction<LuxNodeInterface> = node => {
+	#doAfterVirtual: SyncAction<LuxNodeInterface<"virtual">> = node => {
 		this.#setParentChainToPop(node);
 	}
 
 
 	#asyncDoBeforeLeaf: AsyncAction<LuxNodeInterface> = async node => {
+		const type          = node.type;
 		const tag           = getTag(node);
 		const children      = getChildren(node);
 		const childrenExist = children != null && children.length > 0;
@@ -2235,7 +2340,10 @@ class LuxRenderer extends LuxTraverser<string> {
 					settings: this.#settings,
 				}));
 			}
-			if (childrenExist) {
+			if (type === "comment") {
+				this.#setStateToWriteRawText($commentStart);
+			}
+			if (childrenExist || type === "comment") {
 				if ($whenToIndentChildren[layout]) {
 					this.#setIndentationToHigher();
 				}
@@ -2256,12 +2364,14 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 	#asyncDoAfterLeaf: AsyncAction<LuxNodeInterface> = async node => {
-		const tag      = getTag(node);
-		const children = getChildren(node);
+		const type          = node.type;
+		const tag           = getTag(node);
+		const children      = getChildren(node);
+		const childrenExist = children != null && children.length > 0;
 		const {
 			metadata: { right, void: Void, layout, newline },
 		} = await this.#resolve(node);
-		if (children != null && children.length > 0) {
+		if (childrenExist || type === "comment") {
 			if ($whenToIndentChildren[layout]) {
 				this.#setIndentationToLower();
 			}
@@ -2271,6 +2381,9 @@ class LuxRenderer extends LuxTraverser<string> {
 		}
 		if (tag !== "" && !Void) {
 			this.#setStateToWriteRawText(drawEndingTag({ tag }));
+		}
+		if (type === "comment") {
+			this.#setStateToWriteRawText($commentEnd);
 		}
 		if (newline) {
 			this.#setStateToWriteNewline();
@@ -2283,10 +2396,21 @@ class LuxRenderer extends LuxTraverser<string> {
 
 	override run: LuxTraverserCallback = async ({ at, when, it }) => {
 		switch (at) {
-			case "start":    await this.#asyncDoAtStart(); break;
-			case "end":      this.#doAtEnd();              break;
-			case "text":     this.#doAtText(it);           break;
-			case "doctype":  this.#doAtDoctype(it);        break;
+			case "virtual": {
+				switch (when) {
+					case "before": this.#doBeforeVirtual(it); break;
+					case "after":  this.#doAfterVirtual(it);  break;
+					default:       never(when);
+				} break;
+			}
+			case "atomic": {
+				switch (when) {
+					case "before": await this.#asyncDoBeforeLeaf(it); break;
+					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
+					case "after":  await this.#asyncDoAfterLeaf(it);  break;
+					default:       never(when);
+				} break;
+			}
 			case "fragment": {
 				switch (when) {
 					case "before": await this.#asyncDoBeforeLeaf(it); break;
@@ -2301,22 +2425,12 @@ class LuxRenderer extends LuxTraverser<string> {
 					default:                                          break;
 				} break;
 			}
-			case "atomic": {
-				switch (when) {
-					case "before": await this.#asyncDoBeforeLeaf(it); break;
-					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
-					case "after":  await this.#asyncDoAfterLeaf(it);  break;
-					default:       never(when);
-				} break;
-			}
-			case "virtual": {
-				switch (when) {
-					case "before": this.#doBeforeVirtual(it); break;
-					case "after":  this.#doAfterVirtual(it);  break;
-					default:       never(when);
-				} break;
-			}
-			default: never(at);
+			case "text":    this.#doAtText(it);               break;
+			case "comment": await this.#asyncDoAtComment(it); break;
+			case "doctype": this.#doAtDoctype(it);            break;
+			case "start":   await this.#asyncDoAtStart();     break;
+			case "end":     this.#doAtEnd();                  break;
+			default:        never(at);
 		}
 	}
 }
@@ -2396,6 +2510,17 @@ namespace LuxError {
 		"source code of the function:\n" +
 		"```\n" +
 		"{{fn|S}}\n" +
+		"```"
+	);
+
+
+	export const invalidComment: ErrorOf<{
+		contents: string;
+	}> = luxError(
+		"found invalid comment contents, containing the forbidden " +
+		"substring `-->`: \n" +
+		"```\n" +
+		"{{contents|S}}\n" +
 		"```"
 	);
 

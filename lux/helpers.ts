@@ -247,22 +247,8 @@ export async function promiseReduce<T, U>(
 // ====================
 
 export function cache<T extends WeakKey, U>(f: (it: T) => U): (it: T) => U {
-	const cache = new WeakMap<T, U>();
-	return it => {
-		if (cache.has(it)) {
-			// this should really just be `return cache.get(it)`,
-			// but typescript isn't smart enough to reason that if
-			// cache.has(it) then cache.get(it) won't be undefined
-			// this has the unfortunate consequence of po a real
-			// `undefined` will never be cached
-			const result = cache.get(it);
-			return result !== undefined ? result : f(it);
-		} else {
-			const result = f(it);
-			cache.set(it, result);
-			return result;
-		}
-	};
+	const cacheMap = new WeakMap<T, U>();
+	return it => cacheMap.getOrInsertComputed(it, () => f(it));
 }
 
 
