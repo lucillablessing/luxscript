@@ -27,7 +27,6 @@ import { Add,
          AllKeysFrom,
          AnyObject,
          AssertExtends,
-         BottomObject,
          FunctionOf,
          Merge,
          Nullish,
@@ -117,13 +116,16 @@ type LuxComponentIntrinsicProps<
 export type LuxComponentIn<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = [LuxComponentProps<P, C>, LuxComponentKernel<C>];
+> = [LuxComponentProps<P, C>, LuxComponentKernelInterface<P, C>];
 
 type LuxComponentIntrinsicIn<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = [LuxComponentIntrinsicProps<T, P, C>, LuxComponentKernel<C>];
+> = [
+	LuxComponentIntrinsicProps<T, P, C>,
+	LuxComponentKernelIntrinsicInterface<T, P, C>,
+];
 
 export type LuxComponentOut = LuxRenderable | Promise<LuxRenderable>;
 
@@ -138,7 +140,7 @@ export type LuxComponentOf<
 	C extends LuxRenderable = LuxRenderable,
 > = FunctionOf<LuxComponentIntrinsicIn<T, P, C>, LuxComponentOut>;
 
-type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<BottomObject, never>>;
+type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<never, never>>;
 type LuxElementType  = string | LuxAnyComponent;
 
 type LuxNodeInnerCommonKeys<
@@ -538,6 +540,7 @@ function run(
 			};
 			const lux = new LuxComponentKernel({
 				__id:       id,
+				props:      props,
 				children:   children,
 				directives: isolateDirectives(directives),
 			});
@@ -1248,21 +1251,26 @@ export function joinChildren<C extends LuxRenderable>(
 
 
 type LuxComponentKernelInterface<
+	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
 > = {
 	__id:       symbol;
+	props:      LuxPureProps<P>;
 	directives: LuxDirectivesLike;
 	children:   LuxChildrenOfShape<C>;
 };
+
+type LuxComponentKernelIntrinsicInterface<
+	T extends TagName       = TagName,
+	P extends Props         = Props,
+	C extends LuxRenderable = LuxRenderable,
+> = LuxComponentKernelInterface<PropsOf<T, P>, C>;
 
 export type LuxForwardPipeIn<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = [
-	LuxComponentIntrinsicProps<T, P, C>,
-	Pick<LuxComponentKernelInterface, "directives">,
-];
+> = Omit<LuxComponentKernelIntrinsicInterface<T, P, C>, "__id">;
 
 export type LuxForwardPipeOut<
 	T extends TagName       = TagName,
@@ -1273,9 +1281,7 @@ export type LuxForwardPipe<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = (
-	...inputs: LuxForwardPipeIn<T, P, C>
-) => LuxForwardPipeOut<T, C>;
+> = (inputs: LuxForwardPipeIn<T, P, C>) => LuxForwardPipeOut<T, C>;
 
 
 export function forward<
@@ -1283,28 +1289,31 @@ export function forward<
 	P extends Props,
 	C extends LuxRenderable,
 >(
-	[props, lux]: LuxComponentIntrinsicIn<T, P, C>,
-	f?:           Nullish<LuxForwardPipe<T, P, C>>,
+	lux: LuxComponentKernelIntrinsicInterface<T, P, C>,
+	f?:  Nullish<LuxForwardPipe<T, P, C>>,
 ): Tail<LuxCreateElementAtomicInputs<T, C>> {
-	const forwarded = f?.(props, { directives: lux.directives }) ?? [props, lux];
-	const [{ [$children]: children, ...newProps }, newLux] = forwarded;
-	return [{ ...newLux.directives, ...newProps }, children];
+	const newLux = f?.(lux) ?? lux;
+	return [{ ...newLux.directives, ...newLux.props }, newLux.children];
 }
 
 
 class LuxComponentKernel<
+	P extends Props,
 	C extends LuxRenderable,
-> implements LuxComponentKernelInterface<C> {
+> implements LuxComponentKernelInterface<P, C> {
 	readonly __id:       symbol;
+	readonly props:      LuxPureProps<P>;
 	readonly directives: LuxDirectivesLike;
 	readonly children:   LuxChildrenOfShape<C>;
 
 	constructor({
 		__id,
+		props,
 		directives,
 		children,
-	}: PartialExcept<LuxComponentKernelInterface<C>, "__id">) {
+	}: PartialExcept<LuxComponentKernelInterface<P, C>, "__id" | "props">) {
 		this.__id       = __id;
+		this.props      = props;
 		this.directives = directives;
 		this.children   = children;
 	}
@@ -1943,22 +1952,26 @@ async function drawProp({
 	tag:   string,
 	value: unknown,
 }): Promise<Nullish<string>> {
-	const prop = await getPropType({ name, tag, value });
-	return (
-		(  name === "id"
-		|| name === "class"
-		|| name === "style"
-		? (
-			( prop.type !== "string" || prop.value === ""
+	if (name === $children) {
+		return undefined;
+	} else {
+		const prop = await getPropType({ name, tag, value });
+		return (
+			(  name === "id"
+			|| name === "class"
+			|| name === "style"
+			? (
+				( prop.type !== "string" || prop.value === ""
+				? undefined
+				: drawFullProp({ name, tag, value: prop.value }) )
+			)
+			: prop.type === "omit"
 			? undefined
+			: prop.type === "boolean"
+			? checkPropName({ name, tag })
 			: drawFullProp({ name, tag, value: prop.value }) )
-		)
-		: prop.type === "omit"
-		? undefined
-		: prop.type === "boolean"
-		? checkPropName({ name, tag })
-		: drawFullProp({ name, tag, value: prop.value }) )
-	);
+		);
+	}
 }
 
 
