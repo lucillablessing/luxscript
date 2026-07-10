@@ -1,5 +1,5 @@
 import * as Lux      from "./lux.ts";
-import * as LuxTypes from "./types.ts";
+import * as LuxTypes from "./helpers/types.ts";
 
 
 

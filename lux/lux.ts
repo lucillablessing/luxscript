@@ -2,7 +2,27 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }          from '@rgrove/parse-xml';
+         XmlText }           from '@rgrove/parse-xml';
+import { deduplicate,
+         isEmptyRecord,
+         isRecord,
+         typeOf }            from "./helpers/array-object.ts";
+import { compare,
+         putFirst,
+         putThisBeforeThat } from "./helpers/compare.ts";
+import { displayFunction,
+         format }            from "./helpers/display.ts";
+import { cache,
+         never,
+         nop }               from "./helpers/misc.ts";
+import { Fail, Ok,
+         promiseReduce }     from "./helpers/promise.ts";
+import { deprefix,
+         desuffix,
+         isAllWhitespace,
+         replaceBy,
+         toKebabCase,
+         unicodeLength }     from "./helpers/string.ts";
 import { Add,
          AllKeysFrom,
          AnyObject,
@@ -14,33 +34,21 @@ import { Add,
          PartialExcept,
          ReplaceParameter,
          Tail,
-         Undepartial }      from "./types.ts";
-import { Fail,
-         Ok,
-         cache,
-         compare,
-         deduplicate,
-         deprefix,
-         desuffix,
-         displayFunction,
-         format,
-         isAllWhitespace,
-         isEmptyRecord,
-         isRecord,
-         never,
-         nop,
-         promiseReduce,
-         putFirst,
-         putThisBeforeThat,
-         replaceBy,
-         toKebabCase,
-         typeOf,
-         unicodeLength }    from "./helpers.ts";
+         Undepartial }       from "./helpers/types.ts";
 
 
 
-// #region Core
-// ============
+/*******************************\
+
+ #####    ####    #####    ######
+##       ##  ##   ##  ##   ##
+##       ##  ##   #####    #####
+##       ##  ##   ##  ##   ##
+ #####    ####    ##  ##   ######
+
+\*******************************/
+
+
 
 export interface LuxIntrinsicElements {}
 
@@ -450,12 +458,19 @@ export namespace JSX {
 	export type IntrinsicElements        = LuxIntrinsicElementsInternal;
 }
 
-// #endregion
 
 
+/*******************************\
 
-// #region Node
-// ============
+##  ##    ####    #####    ######
+### ##   ##  ##   ##  ##   ##
+######   ##  ##   ##  ##   #####
+## ###   ##  ##   ##  ##   ##
+##  ##    ####    #####    ######
+
+\*******************************/
+
+
 
 function getTag(node: LuxNodeInterface): string {
 	return (
@@ -531,12 +546,19 @@ function run(
 	);
 }
 
-// #endregion
 
 
+/**********************************************************\
 
-// #region Classes
-// ===============
+ #####   ##        ####     #####    #####   ######    #####
+##       ##       ##  ##   ##       ##       ##       ##
+##       ##       ######    ####     ####    #####     ####
+##       ##       ##  ##       ##       ##   ##           ##
+ #####   ######   ##  ##   #####    #####    ######   #####
+
+\**********************************************************/
+
+
 
 type LuxClassesLike = (
 	| undefined | null | boolean
@@ -588,12 +610,19 @@ function classesToString(
 	);
 }
 
-// #endregion
 
 
+/*************************************************************************************\
 
-// #region Annotation
-// ==================
+ ####    ##  ##   ##  ##    ####    ######    ####    ######   ######    ####    ##  ##
+##  ##   ### ##   ### ##   ##  ##     ##     ##  ##     ##       ##     ##  ##   ### ##
+######   ######   ######   ##  ##     ##     ######     ##       ##     ##  ##   ######
+##  ##   ## ###   ## ###   ##  ##     ##     ##  ##     ##       ##     ##  ##   ## ###
+##  ##   ##  ##   ##  ##    ####      ##     ##  ##     ##     ######    ####    ##  ##
+
+\*************************************************************************************/
+
+
 
 type LuxAnnotationSigil = "~" | "=" | "|" | "<" | ">" | "$" | "/";
 
@@ -735,12 +764,19 @@ function parseAnnotation(
 	);
 }
 
-// #endregion
 
 
+/*************************************************************************************\
 
-// #region Directives
-// ==================
+#####    ######   #####    ######    #####   ######   ######   ##  ##   ######    #####
+##  ##     ##     ##  ##   ##       ##         ##       ##     ##  ##   ##       ##
+##  ##     ##     #####    #####    ##         ##       ##     ##  ##   #####     ####
+##  ##     ##     ##  ##   ##       ##         ##       ##      ####    ##           ##
+#####    ######   ##  ##   ######    #####     ##     ######     ##     ######   #####
+
+\*************************************************************************************/
+
+
 
 const $annotation = "_";
 const $classList  = "class:list";
@@ -1067,12 +1103,19 @@ async function resolveDirectives({
 	};
 }
 
-// #endregion
 
 
+/*******************************************************************\
 
-// #region Children
-// ================
+ #####   ##  ##   ######   ##       #####    #####    ######   ##  ##
+##       ##  ##     ##     ##       ##  ##   ##  ##   ##       ### ##
+##       ######     ##     ##       ##  ##   #####    #####    ######
+##       ##  ##     ##     ##       ##  ##   ##  ##   ##       ## ###
+ #####   ##  ##   ######   ######   #####    ##  ##   ######   ##  ##
+
+\*******************************************************************/
+
+
 
 type LuxChildrenKeys = typeof $children;
 
@@ -1127,7 +1170,7 @@ export function childIsPrimitive(it: LuxRenderable): boolean {
 		typeof it === "string" ||
 		typeof it === "number" ||
 		typeof it === "bigint" ||
-		typeof it === "object" && it?.type === "html"
+		(typeof it === "object" && it?.type === "html")
 	);
 }
 
@@ -1190,12 +1233,19 @@ export function joinChildren<C extends LuxRenderable>(
 	return childrenToArray(children).join(joiner);
 }
 
-// #endregion
 
 
+/*************************************************\
 
-// #region Kernel
-// ==============
+##  ##   ######   #####    ##  ##   ######   ##
+## ##    ##       ##  ##   ### ##   ##       ##
+####     #####    #####    ######   #####    ##
+## ##    ##       ##  ##   ## ###   ##       ##
+##  ##   ######   ##  ##   ##  ##   ######   ######
+
+\*************************************************/
+
+
 
 type LuxComponentKernelInterface<
 	C extends LuxRenderable = LuxRenderable,
@@ -1260,12 +1310,19 @@ class LuxComponentKernel<
 	}
 }
 
-// #endregion
 
 
+/**********************************************************\
 
-// #region Context
-// ===============
+ #####    ####    ##  ##   ######   ######   ##  ##   ######
+##       ##  ##   ### ##     ##     ##        ####      ##
+##       ##  ##   ######     ##     #####      ##       ##
+##       ##  ##   ## ###     ##     ##        ####      ##
+ #####    ####    ##  ##     ##     ######   ##  ##     ##
+
+\**********************************************************/
+
+
 
 type LuxContextPusher<M>   = (id: symbol, value: M) => void;
 type LuxContextPopper      = (id: symbol)           => void;
@@ -1306,7 +1363,7 @@ class LuxContext<M> implements LuxContextAbstractInterface<M> {
 	#values: WeakMap<symbol, M[]> = new WeakMap();
 
 	constructor(name?: Nullish<string>) {
-		this.#name   = name ?? "(anonymous)";
+		this.#name = name ?? "(anonymous)";
 	}
 
 
@@ -1343,12 +1400,19 @@ class LuxContext<M> implements LuxContextAbstractInterface<M> {
 	}
 }
 
-// #endregion
 
 
+/*************************************************************************************\
 
-// #region Picoparser
-// ==================
+#####    ######    #####    ####    #####     ####    #####     #####   ######   #####
+##  ##     ##     ##       ##  ##   ##  ##   ##  ##   ##  ##   ##       ##       ##  ##
+#####      ##     ##       ##  ##   #####    ######   #####     ####    #####    #####
+##         ##     ##       ##  ##   ##       ##  ##   ##  ##       ##   ##       ##  ##
+##       ######    #####    ####    ##       ##  ##   ##  ##   #####    ######   ##  ##
+
+\*************************************************************************************/
+
+
 
 type LuxPicoparserComponentRecord = Record<
 	string,
@@ -1426,12 +1490,19 @@ export function picoparserFrom(
 	}
 }
 
-// #endregion
 
 
+/****************************************************************************\
 
-// #region Traverser
-// =================
+######   #####     ####    ##  ##   ######   #####     #####   ######   #####
+  ##     ##  ##   ##  ##   ##  ##   ##       ##  ##   ##       ##       ##  ##
+  ##     #####    ######   ##  ##   #####    #####     ####    #####    #####
+  ##     ##  ##   ##  ##    ####    ##       ##  ##       ##   ##       ##  ##
+  ##     ##  ##   ##  ##     ##     ######   ##  ##   #####    ######   ##  ##
+
+\****************************************************************************/
+
+
 
 type SyncAction<T>  = (input: T) => void;
 type AsyncAction<T> = (input: T) => Promise<void>;
@@ -1652,12 +1723,19 @@ export abstract class LuxTraverser<T> {
 	}
 }
 
-// #endregion
 
 
+/*******************************************************************\
 
-// #region Renderer
-// ================
+#####    ######   ##  ##   #####    ######   #####    ######   #####
+##  ##   ##       ### ##   ##  ##   ##       ##  ##   ##       ##  ##
+#####    #####    ######   ##  ##   #####    #####    #####    #####
+##  ##   ##       ## ###   ##  ##   ##       ##  ##   ##       ##  ##
+##  ##   ######   ##  ##   #####    ######   ##  ##   ######   ##  ##
+
+\*******************************************************************/
+
+
 
 type LuxPrimitiveProp = (
 	| { type: "omit" }
@@ -2467,12 +2545,19 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 }
 
-// #endregion
 
 
+/*************************************************\
 
-// #region Errors
-// ==============
+######   #####    #####     ####    #####     #####
+##       ##  ##   ##  ##   ##  ##   ##  ##   ##
+#####    #####    #####    ##  ##   #####     ####
+##       ##  ##   ##  ##   ##  ##   ##  ##       ##
+######   ##  ##   ##  ##    ####    ##  ##   #####
+
+\*************************************************/
+
+
 
 type ErrorOf<T extends Nullish<object> | void> = (
 	( Nullish<{}> | void extends T
@@ -2753,5 +2838,3 @@ namespace LuxParadox {
 		"a string, while the other isn't."
 	);
 }
-
-// #endregion
