@@ -140,6 +140,10 @@ type LuxNodeInnerCommonKeys<
 	children:   C[];
 }>;
 
+type LuxRawHtmlNodeInner = Undepartial<{
+	content: string;
+}>;
+
 type LuxDoctypeNodeInner = Undepartial<{
 	doctype: string;
 }>;
@@ -178,6 +182,7 @@ type LuxVirtualNodeInnerExistential = <R>(
 ) => R;
 
 type LuxNodeKind = (
+	| "html"
 	| "doctype"
 	| "comment"
 	| "fragment"
@@ -189,6 +194,7 @@ type LuxNodeKind = (
 type LuxNodeInner<
 	K extends LuxNodeKind = LuxNodeKind,
 > = AssertExtends<AllKeysFrom<LuxNodeKind>, {
+	"html":     LuxRawHtmlNodeInner;
 	"doctype":  LuxDoctypeNodeInner;
 	"comment":  LuxCommentNodeInner;
 	"fragment": LuxFragmentNodeInner;
@@ -311,6 +317,16 @@ export function createElement<
 				props:      cleanseDirectives(props0),
 			});
 		}
+	}
+}
+
+
+class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
+	readonly type = "html";
+	readonly inner: LuxRawHtmlNodeInner;
+
+	constructor(inner: LuxRawHtmlNodeInner) {
+		this.inner = inner;
 	}
 }
 
@@ -1110,7 +1126,8 @@ export function childIsPrimitive(it: LuxRenderable): boolean {
 		childIsEmpty(it) ||
 		typeof it === "string" ||
 		typeof it === "number" ||
-		typeof it === "bigint"
+		typeof it === "bigint" ||
+		typeof it === "object" && it?.type === "html"
 	);
 }
 
@@ -1373,7 +1390,7 @@ function convertToLux({
 				) )
 			);
 		} else if (token instanceof XmlText) {
-			return token.text;
+			return new LuxRawHtmlNode({ content: token.text });
 		} else {
 			return LuxError.picoparserEncounteredWrongNode({
 				nodeType: token.type,
@@ -1427,7 +1444,7 @@ type LuxTraverserCallbackFrame = (
 		it:    string;
 	}
 	| {
-		at:    "doctype";
+		at:    "html" | "doctype";
 		when?: never;
 		it:    string | undefined;
 	}
@@ -1469,6 +1486,7 @@ type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 const $atText         = { at: "text" }                     as const;
 const $atStart        = { at: "start" }                    as const;
 const $atEnd          = { at: "end" }                      as const;
+const $atRawHtml      = { at: "html" }                     as const;
 const $atDoctype      = { at: "doctype" }                  as const;
 const $atComment      = { at: "comment" }                  as const;
 const $beforeFragment = { at: "fragment", when: "before" } as const;
@@ -1545,6 +1563,12 @@ export abstract class LuxTraverser<T> {
 	);
 
 
+	#asyncDoRawHtml: AsyncAction<LuxNodeInterface<"html">>
+	= async ({ inner: { content } }) => {
+		await this.#asyncDoRunCallback({ ...$atRawHtml, it: content });
+	}
+
+
 	#asyncDoDoctype: AsyncAction<LuxNodeInterface<"doctype">>
 	= async ({ inner: { doctype } }) => {
 		await this.#asyncDoRunCallback({ ...$atDoctype, it: doctype });
@@ -1604,8 +1628,9 @@ export abstract class LuxTraverser<T> {
 					case "atomic":   await this.#asyncDoAtomic(it);   break;
 					case "fragment": await this.#asyncDoFragment(it); break;
 					case "context":  await this.#asyncDoContext(it);  break;
-					case "doctype":  await this.#asyncDoDoctype(it);  break;
 					case "comment":  await this.#asyncDoComment(it);  break;
+					case "doctype":  await this.#asyncDoDoctype(it);  break;
+					case "html":     await this.#asyncDoRawHtml(it);  break;
 					default:         never(it);
 				}
 			} break;
@@ -1967,7 +1992,8 @@ function drawEndingTag({ tag }: { tag: string }): string {
 
 function drawNodeShallowly(node: LuxNodeInterface): string {
 	return (
-		(  node.type === "doctype"
+		(  node.type === "html"
+		|| node.type === "doctype"
 		|| node.type === "comment"
 		|| node.type === "context"
 		?  `<[${node.type} node] />`
@@ -2283,6 +2309,11 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
+	#doAtRawHtml: SyncAction<string | undefined> = text => {
+		this.#setStateToWriteRawText(text ?? "");
+	}
+
+
 	#doAtDoctype: SyncAction<string | undefined> = doctype => {
 		this.#setStateToWriteRawText(drawDoctypeTag({
 			doctype:  doctype,
@@ -2426,6 +2457,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				} break;
 			}
 			case "text":    this.#doAtText(it);               break;
+			case "html":    this.#doAtRawHtml(it);            break;
 			case "comment": await this.#asyncDoAtComment(it); break;
 			case "doctype": this.#doAtDoctype(it);            break;
 			case "start":   await this.#asyncDoAtStart();     break;
