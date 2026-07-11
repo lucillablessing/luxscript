@@ -14,7 +14,7 @@ export function display(it: unknown): string {
 			? displaySet(it)
 			: it instanceof Map
 			? displayMap(it)
-			: displayRecord(it) )
+			: displayObject(it) )
 		)
 		: String(it) )
 	);
@@ -42,6 +42,16 @@ export function displayMap(map: Map<unknown, unknown>): string {
 		.toArray().join(", ")
 	);
 	return `Map{ ${inner} }`;
+}
+
+
+export function displayObject(object: object): string {
+	const proto: unknown = Object.getPrototypeOf(object);
+	return (
+		( proto != null && proto !== Object.prototype
+		? `{${object.constructor.name}}`
+		: displayRecord(object) )
+	);
 }
 
 
