@@ -8,13 +8,3 @@ export function debug<T>(it: T, ...more: unknown[]): T {
 	console.log(it, ...more);
 	return it;
 }
-
-
-export function never(it: never): never {
-	return it;
-}
-
-
-export function nop<T>(): T | void {
-	return undefined;
-}

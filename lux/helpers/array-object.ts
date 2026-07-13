@@ -3,8 +3,8 @@ export function deduplicate<T>(items: Iterable<T>): T[] {
 }
 
 
-export function isEmptyRecord(record: object): boolean {
-	for (const _ in record) {
+export function isEmptyRecord(object: object): boolean {
+	for (const _ in object) {
 		return false;
 	}
 	return true;
@@ -16,7 +16,7 @@ export function isRecord(object: object): boolean {
 		return false;
 	} else {
 		const proto: unknown = Object.getPrototypeOf(object);
-		return proto === Object.prototype || proto == null;
+		return proto === Object.prototype || proto === null;
 	}
 }
 

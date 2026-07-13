@@ -1,22 +1,16 @@
 export function display(it: unknown): string {
 	return (
-		( it == null
-		? String(it)
-		: typeof it === "string"
-		? JSON.stringify(it)
-		: typeof it === "function"
-		? displayFunction(it)
-		: typeof it === "object"
-		? (
-			( Array.isArray(it)
-			? displayArray(it)
-			: it instanceof Set
-			? displaySet(it)
-			: it instanceof Map
-			? displayMap(it)
-			: displayObject(it) )
-		)
-		: String(it) )
+		it === undefined         ? "undefined" :
+		it === null              ? "null" :
+		typeof it === "string"   ? JSON.stringify(it) :
+		typeof it === "function" ? displayFunction(it) :
+		typeof it === "object"   ? (
+			Array.isArray(it) ? displayArray(it) :
+			it instanceof Set ? displaySet(it) :
+			it instanceof Map ? displayMap(it) :
+			displayObject(it)
+		) :
+		String(it)
 	);
 }
 
@@ -39,7 +33,8 @@ export function displayMap(map: Map<unknown, unknown>): string {
 	const inner = (
 		map.entries()
 		.map(([key, value]) => `${display(key)}: ${display(value)}`)
-		.toArray().join(", ")
+		.toArray()
+		.join(", ")
 	);
 	return `Map{ ${inner} }`;
 }
@@ -48,9 +43,9 @@ export function displayMap(map: Map<unknown, unknown>): string {
 export function displayObject(object: object): string {
 	const proto: unknown = Object.getPrototypeOf(object);
 	return (
-		( proto != null && proto !== Object.prototype
-		? `{${object.constructor.name}}`
-		: displayRecord(object) )
+		proto !== Object.prototype && proto !== null ?
+		`{${object.constructor.name}}` :
+		displayRecord(object)
 	);
 }
 
@@ -83,19 +78,13 @@ export function format(
 	return replacements == null ? template : template.replaceAll(
 		/{{([^|}]+?)(?:\|([dsDSx]))?}}/g,
 		(match, $1: string | undefined, $2: string | undefined) => (
-			( $1 == null
-			? match
-			: !($1 in replacements)
-			? match
-			: $2 === "x"
-			? x(replacements[$1])
-			: $2 === "D"
-			? D(replacements[$1])
-			: $2 === "d"
-			? d(replacements[$1])
-			: $2 === "S"
-			? S(replacements[$1])
-			: s(replacements[$1]) )
+			$1 == null            ? match :
+			!($1 in replacements) ? match :
+			$2 === "x"            ? x(replacements[$1]) :
+			$2 === "D"            ? D(replacements[$1]) :
+			$2 === "d"            ? d(replacements[$1]) :
+			$2 === "S"            ? S(replacements[$1]) :
+			s(replacements[$1])
 		),
 	);
 }

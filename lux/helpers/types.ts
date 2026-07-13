@@ -26,10 +26,9 @@ export type UndepartialExcept<
 	K extends keyof T,
 > = Undepartial<Omit<T, K>> & Pick<T, K>;
 
-export type PartialRecord<
-	K extends PropertyKey,
-	V,
-> = { [_ in K]?: V };
+export type PartialRecord<K extends PropertyKey, V> = {
+	[_ in K]?: V;
+};
 
 export type UndepartialRecord<
 	K extends PropertyKey,
@@ -86,7 +85,9 @@ export type ReplaceKey<
 export type ReplaceKeys<
 	T extends object,
 	U extends Record<string, keyof T>,
-> = Merge<Omit<T, Values<U>>, { [K in keyof U]: T[U[K]]; }>;
+> = Merge<Omit<T, Values<U>>, {
+	[K in keyof U]: T[U[K]];
+}>;
 
 export type SomeKeysFrom<
 	K extends PropertyKey,
@@ -111,21 +112,21 @@ export type AllKeysOf<
 export type FunctionOf<T extends unknown[], U> = (...inputs: T) => U;
 
 export type Head<T extends unknown[]> = (
-	( T extends [infer U, ...unknown[]]
-	? U
-	: never )
+	T extends [infer U, ...unknown[]] ?
+	U :
+	never
 );
 
 export type Tail<T extends unknown[]> = (
-	( T extends [unknown, ...infer U]
-	? U
-	: never )
+	T extends [unknown, ...infer U] ?
+	U :
+	never
 );
 
 type CreateArrayOfLength<N, A extends unknown[] = []> = (
-	( A["length"] extends N
-	? A
-	: CreateArrayOfLength<N, [void, ...A]> )
+	A["length"] extends N ?
+	A :
+	CreateArrayOfLength<N, [void, ...A]>
 );
 
 type LengthOf<T extends unknown[]> = T["length"];
@@ -133,9 +134,9 @@ type LengthOf<T extends unknown[]> = T["length"];
 type MinusOne<N> = LengthOf<Tail<CreateArrayOfLength<N>>>;
 
 export type ReplaceIndex<N, T, A extends unknown[]> = (
-	N extends 0
-	? [T, ...Tail<A>]
-	: [Head<A>, ...ReplaceIndex<MinusOne<N>, T, Tail<A>>]
+	N extends 0 ?
+	[T, ...Tail<A>] :
+	[Head<A>, ...ReplaceIndex<MinusOne<N>, T, Tail<A>>]
 );
 
 export type ReplaceParameter<
@@ -152,3 +153,14 @@ export type Id<T> = {} & {
 };
 
 export type AssertExtends<T, U extends T> = U;
+
+
+export function assertExtends<T, U extends T>(): T | U | unknown {
+	return undefined;
+}
+
+
+export function unreachable(it: never): never {
+	return it;
+}
+

@@ -19,7 +19,9 @@ export function replaceBy(
 ): string {
 	let result = input;
 	for (const key in replacements) {
-		result = result.replaceAll(key, replacements[key] ?? key);
+		if (replacements[key] !== undefined) {
+			result = result.replaceAll(key, replacements[key]);
+		}
 	}
 	return result;
 }

@@ -15,8 +15,8 @@ export function putThisBeforeThat<T>(
 	b:      T,
 ): -1 | 0 | 1 {
 	return (
-		( a === first && b === second ? -1
-		: b === first && a === second ?  1
-		: 0 )
+		a === first && b === second ? -1 :
+		b === first && a === second ?  1 :
+		0
 	);
 }
