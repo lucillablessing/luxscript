@@ -32,6 +32,11 @@ export function remove(from: string, removand: string | RegExp): string {
 }
 
 
+export function splitAtWhitespace(input: string): string[] {
+	return input.split(/\s+/);
+}
+
+
 export function toKebabCase(input: string): string {
 	return (
 		input

@@ -19,6 +19,7 @@ import { deprefix,
          desuffix,
          isAllWhitespace,
          replaceBy,
+         splitAtWhitespace,
          toKebabCase,
          unicodeLength }     from "./helpers/string.ts";
 import { AllKeysFrom,
@@ -32,6 +33,7 @@ import { AllKeysFrom,
          Tail,
          Undepartial,
          assertExtends,
+         impossible,
          unreachable }       from "./helpers/types.ts";
 
 
@@ -574,7 +576,7 @@ function classesFromObject(source: object): LuxClassesIntermediate {
 
 
 function classesFromString(source: string): LuxClassesIntermediate {
-	return source.trim().split(/\s+/);
+	return splitAtWhitespace(source.trim());
 }
 
 
@@ -618,7 +620,9 @@ function classesToString(
 
 
 
-type LuxAnnotationSigil = "~" | "=" | "|" | "<" | ">" | "$" | "/";
+const AnnotationSigils = ["~", "=", "|", "<", ">", "$", "/"] as const;
+
+type LuxAnnotationSigil = (typeof AnnotationSigils)[number];
 
 type LuxAnnotationLike = (
 	| undefined
@@ -641,8 +645,7 @@ type LuxParsedAnnotation = {
 	"metadata"?: Nullish<Partial<LuxNodeMetadata>>;
 };
 
-
-const $sigilMeanings = {
+const SigilMeanings = {
 	"~": { "layout": "inline" },
 	"=": { "layout": "inlineBlock" },
 	"|": { "layout": "block" },
@@ -651,6 +654,9 @@ const $sigilMeanings = {
 	"$": { "newline": true },
 	"/": { "void": true },
 } as const satisfies AllKeysFrom<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
+
+const AnnotationSegmentBorderRegex = /(?<!^)(?=[#.])/;
+const AnnotationPlaceholderRegex   = /&\+*/g;
 
 
 function annotationFrom(
@@ -667,7 +673,7 @@ function annotationFrom(
 
 function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
 	return (
-		Object.entries($sigilMeanings)
+		Object.entries(SigilMeanings)
 		.reduce<LuxDesigiledAnnotation>((state, [sigil, meaning]) => {
 			const { annotation, metadata } = state;
 			return (
@@ -690,7 +696,7 @@ function parseAnnotationSegments(
 	if (annotation === "") {
 		return Ok({ "classes": [] });
 	} else {
-		const segments = annotation.split(/(?<!^)(?=[#.])/);
+		const segments = annotation.split(AnnotationSegmentBorderRegex);
 		return promiseReduce<string, Omit<LuxParsedAnnotation, "metadata">>(
 			segments,
 			(state, segment) => {
@@ -961,7 +967,7 @@ async function unpackDirectives(
 
 
 function invalidResolvedName(name: string): boolean {
-	return !name.match(/^[^&+~=|<>$/]+$/);
+	return AnnotationSigils.every(sigil => !name.includes(sigil));
 }
 
 
@@ -975,7 +981,7 @@ async function resolveName({
 	"tag":         string;
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
-		name.matchAll(/&\+*/g).map(it => it[0]),
+		name.matchAll(AnnotationPlaceholderRegex).map(([match, ]) => match),
 		(state, match) => {
 			const index      = match.length - 1;
 			const parentNode = parentChain[index];
@@ -994,8 +1000,8 @@ async function resolveName({
 		},
 		Ok(new Map()),
 	);
-	const resolvedName = name.replace(/&\+*/g, match => (
-		replacements.get(match) ?? match
+	const resolvedName = name.replace(AnnotationPlaceholderRegex, match => (
+		replacements.get(match) ?? impossible()
 	));
 	return (
 		invalidResolvedName(resolvedName) ? LuxError.invalidResolvedName({
@@ -1536,24 +1542,25 @@ type LuxTraverserCallbackFrame = (
 
 type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
+type It = Omit<LuxTraverserCallbackFrame, "it">;
 
-const $atText         = { "at": "text" }                       as const;
-const $atStart        = { "at": "start" }                      as const;
-const $atEnd          = { "at": "end" }                        as const;
-const $atRawHtml      = { "at": "html" }                       as const;
-const $atDoctype      = { "at": "doctype" }                    as const;
-const $atComment      = { "at": "comment" }                    as const;
-const $beforeFragment = { "at": "fragment", "when": "before" } as const;
-const $amidstFragment = { "at": "fragment", "when": "amidst" } as const;
-const $afterFragment  = { "at": "fragment", "when": "after"  } as const;
-const $beforeContext  = { "at": "context",  "when": "before" } as const;
-const $amidstContext  = { "at": "context",  "when": "amidst" } as const;
-const $afterContext   = { "at": "context",  "when": "after"  } as const;
-const $beforeAtomic   = { "at": "atomic",   "when": "before" } as const;
-const $amidstAtomic   = { "at": "atomic",   "when": "amidst" } as const;
-const $afterAtomic    = { "at": "atomic",   "when": "after"  } as const;
-const $beforeVirtual  = { "at": "virtual",  "when": "before" } as const;
-const $afterVirtual   = { "at": "virtual",  "when": "after"  } as const;
+const AtText         = { "at": "text" }                       as const satisfies It;
+const AtStart        = { "at": "start" }                      as const satisfies It;
+const AtEnd          = { "at": "end" }                        as const satisfies It;
+const AtRawHtml      = { "at": "html" }                       as const satisfies It;
+const AtDoctype      = { "at": "doctype" }                    as const satisfies It;
+const AtComment      = { "at": "comment" }                    as const satisfies It;
+const BeforeFragment = { "at": "fragment", "when": "before" } as const satisfies It;
+const AmidstFragment = { "at": "fragment", "when": "amidst" } as const satisfies It;
+const AfterFragment  = { "at": "fragment", "when": "after"  } as const satisfies It;
+const BeforeContext  = { "at": "context",  "when": "before" } as const satisfies It;
+const AmidstContext  = { "at": "context",  "when": "amidst" } as const satisfies It;
+const AfterContext   = { "at": "context",  "when": "after"  } as const satisfies It;
+const BeforeAtomic   = { "at": "atomic",   "when": "before" } as const satisfies It;
+const AmidstAtomic   = { "at": "atomic",   "when": "amidst" } as const satisfies It;
+const AfterAtomic    = { "at": "atomic",   "when": "after"  } as const satisfies It;
+const BeforeVirtual  = { "at": "virtual",  "when": "before" } as const satisfies It;
+const AfterVirtual   = { "at": "virtual",  "when": "after"  } as const satisfies It;
 
 
 export abstract class LuxTraverser<T> {
@@ -1568,14 +1575,14 @@ export abstract class LuxTraverser<T> {
 
 	#doContextPush: (
 		node: LuxNodeInterface<"context">,
-	) => void = ({ inner: resolver }) => resolver(({ context, value }) => {
+	) => void = node => node.inner(({ context, value }) => {
 		context.push(this.id, value);
 	});
 
 
 	#doContextPop: (
 		context: LuxNodeInterface<"context">,
-	) => void = ({ inner: resolver }) => resolver(({ context }) => {
+	) => void = node => node.inner(({ context }) => {
 		context.pop(this.id);
 	});
 
@@ -1615,55 +1622,52 @@ export abstract class LuxTraverser<T> {
 
 
 	#asyncDoText: AsyncAction<string | number | bigint> = async text => {
-		await this.#asyncDoRunCallback({ ...$atText, "it": String(text) });
+		await this.#asyncDoRunCallback({ ...AtText, "it": String(text) });
 	};
 
 
 	#asyncDoRawHtml: AsyncAction<LuxNodeInterface<"html">> = async it => {
-		await this.#asyncDoRunCallback({ ...$atRawHtml, it });
+		await this.#asyncDoRunCallback({ ...AtRawHtml, it });
 	}
 
 
 	#asyncDoDoctype: AsyncAction<LuxNodeInterface<"doctype">> = async it => {
-		await this.#asyncDoRunCallback({ ...$atDoctype, it });
+		await this.#asyncDoRunCallback({ ...AtDoctype, it });
 	}
 
 
 	#asyncDoComment: AsyncAction<LuxNodeInterface<"comment">> = async it => {
-		await this.#asyncDoRunCallback({ ...$atComment, it });
+		await this.#asyncDoRunCallback({ ...AtComment, it });
 	}
 
 
 	#asyncDoFragment: AsyncAction<LuxNodeInterface<"fragment">> = async it => {
-		await this.#asyncDoRunCallback({ ...$beforeFragment, it });
-		await this.#asyncDoRunCallbackOnChildren({ ...$amidstFragment, it });
-		await this.#asyncDoRunCallback({ ...$afterFragment, it });
+		await this.#asyncDoRunCallback({ ...BeforeFragment, it });
+		await this.#asyncDoRunCallbackOnChildren({ ...AmidstFragment, it });
+		await this.#asyncDoRunCallback({ ...AfterFragment, it });
 	}
 
 
-	#asyncDoContext: AsyncAction<LuxNodeInterface<"context">>
-	= async it => {
+	#asyncDoContext: AsyncAction<LuxNodeInterface<"context">> = async it => {
 		this.#doContextPush(it);
-		await this.#asyncDoRunCallback({ ...$beforeContext, it });
-		await this.#asyncDoRunCallbackOnChildren({ ...$amidstContext, it });
-		await this.#asyncDoRunCallback({ ...$afterContext, it });
+		await this.#asyncDoRunCallback({ ...BeforeContext, it });
+		await this.#asyncDoRunCallbackOnChildren({ ...AmidstContext, it });
+		await this.#asyncDoRunCallback({ ...AfterContext, it });
 		this.#doContextPop(it);
 	}
 
 
-	#asyncDoAtomic: AsyncAction<LuxNodeInterface<"atomic">>
-	= async it => {
-		await this.#asyncDoRunCallback({ ...$beforeAtomic, it });
-		await this.#asyncDoRunCallbackOnChildren({ ...$amidstAtomic, it });
-		await this.#asyncDoRunCallback({ ...$afterAtomic, it });
+	#asyncDoAtomic: AsyncAction<LuxNodeInterface<"atomic">> = async it => {
+		await this.#asyncDoRunCallback({ ...BeforeAtomic, it });
+		await this.#asyncDoRunCallbackOnChildren({ ...AmidstAtomic, it });
+		await this.#asyncDoRunCallback({ ...AfterAtomic, it });
 	}
 
 
-	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">>
-	= async it => {
-		await this.#asyncDoRunCallback({ ...$beforeVirtual, it });
+	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">> = async it => {
+		await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
 		await this.#asyncDoNode(await run(this.id, it));
-		await this.#asyncDoRunCallback({ ...$afterVirtual, it });
+		await this.#asyncDoRunCallback({ ...AfterVirtual, it });
 	}
 
 
@@ -1695,11 +1699,11 @@ export abstract class LuxTraverser<T> {
 
 
 	traverse: (children: LuxChildren) => Promise<T> = async children => {
-		await this.#asyncDoRunCallback($atStart);
+		await this.#asyncDoRunCallback(AtStart);
 		for (const node of childrenToArray(children)) {
 			await this.#asyncDoNode(node);
 		}
-		await this.#asyncDoRunCallback($atEnd);
+		await this.#asyncDoRunCallback(AtEnd);
 		return this.state;
 	}
 }
@@ -1718,14 +1722,14 @@ export abstract class LuxTraverser<T> {
 
 
 
-const $trailingSlashModes = [
+const TrailingSlashModes = [
 	"none",
 	"compact",
 	"comfortable",
 	"spacious",
 ] as const;
 
-type LuxTrailingSlashMode = (typeof $trailingSlashModes)[number];
+type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxNodeLayout = (
 	| "block"
@@ -1775,8 +1779,7 @@ type LuxRendererSettings = {
 	"trailingSlash":     LuxTrailingSlashMode;
 };
 
-
-const $whenToIndentChildren = {
+const WhenToIndentChildren = {
 	"block":       true,
 	"inline":      false,
 	"inlineBlock": true,
@@ -1784,7 +1787,7 @@ const $whenToIndentChildren = {
 	"stacked":     false,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
-const $whenToNewlineAroundChildren = {
+const WhenToNewlineAroundChildren = {
 	"block":       true,
 	"inline":      false,
 	"inlineBlock": true,
@@ -1792,7 +1795,7 @@ const $whenToNewlineAroundChildren = {
 	"stacked":     true,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
-const $whenToNewlineBetweenChildren = {
+const WhenToNewlineBetweenChildren = {
 	"block":       true,
 	"inline":      false,
 	"inlineBlock": false,
@@ -1800,38 +1803,38 @@ const $whenToNewlineBetweenChildren = {
 	"stacked":     true,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
-const $startingTagShapes = {
+const StartingTagShapes = {
 	"none":        ["<tag>",   "<tag props>"],
 	"compact":     ["<tag/>",  "<tag props/>"],
 	"comfortable": ["<tag/>",  "<tag props />"],
 	"spacious":    ["<tag />", "<tag props />"],
 } as const satisfies AllKeysFrom<LuxTrailingSlashMode>;
 
-const $predefinedEscapes = {
+const PredefinedEscapes = {
 	'"': "&quot;",
 	"'": "&apos;",
 	"<": "&lt;",
 	">": "&gt;",
 } as const satisfies LuxHtmlEscapes;
 
-const $alwaysEscapeInProps = {
+const AlwaysEscapeInProps = {
 	'"': "&quot;",
-} as const satisfies Partial<typeof $predefinedEscapes>;
+} as const satisfies Partial<typeof PredefinedEscapes>;
 
-const $alwaysEscapeInText = {
+const AlwaysEscapeInText = {
 	"<": "&lt;",
 	">": "&gt;",
-} as const satisfies Partial<typeof $predefinedEscapes>;
+} as const satisfies Partial<typeof PredefinedEscapes>;
 
-const $defaultMetadata = {
+const DefaultMetadata = {
 	"left":    false,
 	"right":   false,
 	"newline": false,
 	"void":    false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
 
-const $defaultSettings = {
-	"additionalEscapes": $alwaysEscapeInText,
+const DefaultSettings = {
+	"additionalEscapes": AlwaysEscapeInText,
 	"allCapsDoctype":    false,
 	"finalNewline":      true,
 	"indentationString": "\t",
@@ -1839,6 +1842,9 @@ const $defaultSettings = {
 	"newlineString":     "\n",
 	"trailingSlash":     "comfortable",
 } as const satisfies LuxRendererSettings;
+
+const PropNameRegex           = /[^\x00-\x20"'>/=]+/;
+const CharacterReferenceRegex = /^&(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);$/;
 
 
 function checkPropName({
@@ -1849,7 +1855,7 @@ function checkPropName({
 	"tag":  string,
 }): Promise<string> {
 	return (
-		/[^\x00-\x20"'>/=]+/u.test(name) ?
+		PropNameRegex.test(name) ?
 		Ok(name) :
 		LuxError.malformedPropName({ "name": name, "tag": tag })
 	);
@@ -1914,7 +1920,7 @@ async function drawFullProp({
 	"value": string,
 }): Promise<string> {
 	const left = await checkPropName({ "name": name, "tag": tag });
-	const right = escapeHtml(value, $alwaysEscapeInProps);
+	const right = escapeHtml(value, AlwaysEscapeInProps);
 	return `${left}="${right}"`;
 }
 
@@ -2038,7 +2044,7 @@ function drawComment({
 	"settings":    LuxRendererSettings;
 }): Promise<string> {
 	const indentationString = (
-		$whenToNewlineBetweenChildren[metadata?.["layout"]] ?
+		WhenToNewlineBetweenChildren[metadata?.["layout"]] ?
 		indentationStringAtDepth({
 			"indentation": indentation,
 			"settings":    settings,
@@ -2080,7 +2086,7 @@ async function drawStartingTag({
 		"none"
 	);
 	return (
-		$startingTagShapes[trailingSlashMode][drawnProps === "" ? 0 : 1]
+		StartingTagShapes[trailingSlashMode][drawnProps === "" ? 0 : 1]
 		.replace("tag", tag)
 		.replace("props", drawnProps)
 	);
@@ -2088,7 +2094,7 @@ async function drawStartingTag({
 
 
 function drawStartingTagSafe({ tag }: { "tag": string }): string {
-	return $startingTagShapes["none"][0].replace("tag", tag);
+	return StartingTagShapes["none"][0].replace("tag", tag);
 }
 
 
@@ -2165,7 +2171,7 @@ function resolveNode({
 		"block"
 	);
 	const defaultMetadata = {
-		...$defaultMetadata,
+		...DefaultMetadata,
 		"layout": defaultLayout,
 	} as const;
 	return resolveDirectives({
@@ -2178,19 +2184,11 @@ function resolveNode({
 }
 
 
-function isValidHtmlEscape(escape: string): boolean {
-	return (
-		/^&(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);$/
-		.test(escape)
-	);
-}
-
-
 function initSettings(
 	settings: Undepartial<LuxRendererSettings> | undefined,
 ): LuxRendererSettings {
 	const s = settings;
-	const d = $defaultSettings;
+	const d = DefaultSettings;
 	return {
 		"additionalEscapes": {
 			...s?.["additionalEscapes"],
@@ -2239,8 +2237,8 @@ function validateSettingTypes(
 		["indentHtmlTag", "boolean"] :
 		typeof newlineString !== "string" ?
 		["newlineString", "string"] :
-		!$trailingSlashModes.includes(trailingSlash) ?
-		["trailingSlash", $trailingSlashModes.join(" | ")] :
+		!TrailingSlashModes.includes(trailingSlash) ?
+		["trailingSlash", TrailingSlashModes.join(" | ")] :
 		undefined
 	);
 	if (maybeWrongTypeKey == null) {
@@ -2282,7 +2280,7 @@ async function validateSettings(
 			Object.entries(additionalEscapes)
 			.find(([escapand, escape]) => (
 				unicodeLength(escapand) !== 1 ||
-				!isValidHtmlEscape(escape)
+				!CharacterReferenceRegex.test(escape)
 			))
 		);
 		return (
@@ -2481,10 +2479,10 @@ class LuxRenderer extends LuxTraverser<string> {
 				this.#setStateToWriteRawText(drawCommentStart());
 			}
 			if (childrenExist || type === "comment") {
-				if ($whenToIndentChildren[layout]) {
+				if (WhenToIndentChildren[layout]) {
 					this.#setIndentationToHigher();
 				}
-				if ($whenToNewlineAroundChildren[layout]) {
+				if (WhenToNewlineAroundChildren[layout]) {
 					this.#setStateToWriteNewline();
 				}
 			}
@@ -2494,7 +2492,7 @@ class LuxRenderer extends LuxTraverser<string> {
 
 	#asyncDoAmidstLeaf: AsyncAction<LuxNodeInterface> = async node => {
 		const { "metadata": { layout } } = await this.#resolve(node);
-		if ($whenToNewlineBetweenChildren[layout]) {
+		if (WhenToNewlineBetweenChildren[layout]) {
 			this.#setStateToWriteNewline();
 		}
 	}
@@ -2514,10 +2512,10 @@ class LuxRenderer extends LuxTraverser<string> {
 			},
 		} = await this.#resolve(node);
 		if (childrenExist || type === "comment") {
-			if ($whenToIndentChildren[layout]) {
+			if (WhenToIndentChildren[layout]) {
 				this.#setIndentationToLower();
 			}
-			if ($whenToNewlineAroundChildren[layout]) {
+			if (WhenToNewlineAroundChildren[layout]) {
 				this.#setStateToWriteNewline();
 			}
 		}

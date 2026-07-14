@@ -160,6 +160,11 @@ export function assertExtends<T, U extends T>(): T | U | unknown {
 }
 
 
+export function impossible(): never {
+	throw undefined;
+}
+
+
 export function unreachable(it: never): never {
 	return it;
 }
