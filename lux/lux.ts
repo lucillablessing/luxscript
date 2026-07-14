@@ -644,16 +644,13 @@ type LuxParsedAnnotation = {
 
 const $sigilMeanings = {
 	"~": { "layout": "inline" },
-	"=": { "layout": "inline-block" },
+	"=": { "layout": "inlineBlock" },
 	"|": { "layout": "block" },
 	"<": { "left": true },
 	">": { "right": true },
 	"$": { "newline": true },
 	"/": { "void": true },
-} as const satisfies AllKeysFrom<
-	LuxAnnotationSigil,
-	Partial<LuxNodeMetadata>
->;
+} as const satisfies AllKeysFrom<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
 
 
 function annotationFrom(
@@ -1733,7 +1730,7 @@ type LuxTrailingSlashMode = (typeof $trailingSlashModes)[number];
 type LuxNodeLayout = (
 	| "block"
 	| "inline"
-	| "inline-block"
+	| "inlineBlock"
 	| "fragment"
 	| "stacked"
 );
@@ -1779,31 +1776,28 @@ type LuxRendererSettings = {
 };
 
 
-const $commentStart = "<!--";
-const $commentEnd   = "-->";
-
 const $whenToIndentChildren = {
-	"block":        true,
-	"inline":       false,
-	"inline-block": true,
-	"fragment":     false,
-	"stacked":      false,
+	"block":       true,
+	"inline":      false,
+	"inlineBlock": true,
+	"fragment":    false,
+	"stacked":     false,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const $whenToNewlineAroundChildren = {
-	"block":        true,
-	"inline":       false,
-	"inline-block": true,
-	"fragment":     false,
-	"stacked":      true,
+	"block":       true,
+	"inline":      false,
+	"inlineBlock": true,
+	"fragment":    false,
+	"stacked":     true,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const $whenToNewlineBetweenChildren = {
-	"block":        true,
-	"inline":       false,
-	"inline-block": false,
-	"fragment":     true,
-	"stacked":      true,
+	"block":       true,
+	"inline":      false,
+	"inlineBlock": false,
+	"fragment":    true,
+	"stacked":     true,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const $startingTagShapes = {
@@ -2022,6 +2016,16 @@ function drawDoctypeTag({
 }
 
 
+function drawCommentStart(): string {
+	return "<!--";
+}
+
+
+function drawCommentEnd(): string {
+	return "-->";
+}
+
+
 function drawComment({
 	children,
 	indentation,
@@ -2047,11 +2051,11 @@ function drawComment({
 		?.map(it => it.trimEnd())
 		?.join(indentationString)
 	) ?? "";
-	const trimmedContents = (
-		deprefix($commentStart, desuffix($commentEnd, contents))
-	);
+	const commentStart = drawCommentStart();
+	const commentEnd   = drawCommentEnd();
+	const trimmedContents = deprefix(commentStart, desuffix(commentEnd, contents));
 	return (
-		trimmedContents.includes($commentEnd) ?
+		trimmedContents.includes(commentEnd) ?
 		LuxError.invalidComment({ "contents": contents }) :
 		Ok(trimmedContents)
 	);
@@ -2474,7 +2478,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				}));
 			}
 			if (type === "comment") {
-				this.#setStateToWriteRawText($commentStart);
+				this.#setStateToWriteRawText(drawCommentStart());
 			}
 			if (childrenExist || type === "comment") {
 				if ($whenToIndentChildren[layout]) {
@@ -2521,7 +2525,7 @@ class LuxRenderer extends LuxTraverser<string> {
 			this.#setStateToWriteRawText(drawEndingTag({ "tag": tag }));
 		}
 		if (type === "comment") {
-			this.#setStateToWriteRawText($commentEnd);
+			this.#setStateToWriteRawText(drawCommentEnd());
 		}
 		if (newline) {
 			this.#setStateToWriteNewline();

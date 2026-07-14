@@ -22,7 +22,7 @@ namespace Each {
 const Each: <T>(
 	...inputs: Lux.ComponentIn<Each.Props<T>, Each.Children<T>>
 ) => Lux.ComponentOut = async ({ "in": them }, lux) => {
-	const mappedChildren = Children.toArray(lux.children).flatMap(template => {
+	const mappedChildren = Children.toArray(lux.children).map(template => {
 		const items = [...them];
 		const count = items.length;
 		return items.map((it, index) => template({
@@ -35,7 +35,7 @@ const Each: <T>(
 			"odd":   index % 2 !== 0,
 		}));
 	});
-	return $(__, lux.directives, mappedChildren);
+	return $(__, lux.directives, ...mappedChildren);
 };
 
 export default Each;
