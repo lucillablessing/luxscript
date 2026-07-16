@@ -622,6 +622,13 @@ function classesToString(
 
 const AnnotationSigils = ["~", "=", "|", "<", ">", "$", "/"] as const;
 
+const AnnotationPlaceholderCharacters = ["&", "*", "+"] as const;
+
+const AnnotationBannedCharacters = [
+	...AnnotationSigils,
+	...AnnotationPlaceholderCharacters,
+] as const;
+
 type LuxAnnotationSigil = (typeof AnnotationSigils)[number];
 
 type LuxAnnotationLike = (
@@ -656,7 +663,7 @@ const SigilMeanings = {
 } as const satisfies AllKeysFrom<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
 
 const AnnotationSegmentBorderRegex = /(?<!^)(?=[#.])/;
-const AnnotationPlaceholderRegex   = /&\+*/g;
+const AnnotationPlaceholderRegex   = /[&*]\+*/;
 
 
 function annotationFrom(
@@ -966,11 +973,6 @@ async function unpackDirectives(
 }
 
 
-function invalidResolvedName(name: string): boolean {
-	return AnnotationSigils.every(sigil => !name.includes(sigil));
-}
-
-
 async function resolveName({
 	name,
 	parentChain,
@@ -981,10 +983,17 @@ async function resolveName({
 	"tag":         string;
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
-		name.matchAll(AnnotationPlaceholderRegex).map(([match, ]) => match),
+		name
+		.matchAll(new RegExp(AnnotationPlaceholderRegex, "g"))
+		.map(([match, ]) => match),
 		(state, match) => {
-			const index      = match.length - 1;
-			const parentNode = parentChain[index];
+			const index       = match.length - 1;
+			const isStarMatch = match[0] === "*";
+			const parentNode  = (
+				isStarMatch ?
+				parentChain :
+				parentChain.filter(it => it.type === "virtual")
+			)[index];
 			return (
 				parentNode == null ? LuxError.notEnoughParents({
 					"length":         parentChain.length,
@@ -1000,17 +1009,22 @@ async function resolveName({
 		},
 		Ok(new Map()),
 	);
-	const resolvedName = name.replace(AnnotationPlaceholderRegex, match => (
-		replacements.get(match) ?? impossible()
-	));
+	const resolvedName = name.replaceAll(
+		new RegExp(AnnotationPlaceholderRegex, "g"),
+		match => replacements.get(match) ?? impossible()
+	);
 	return (
-		invalidResolvedName(resolvedName) ? LuxError.invalidResolvedName({
+		AnnotationBannedCharacters.some(sigil => (
+			resolvedName.includes(sigil)
+		)) ?
+		LuxError.invalidResolvedName({
 			"name":         name,
 			"parentNames":  parentChain.map(getTag),
 			"replacements": replacements,
 			"resolvedName": resolvedName,
 			"tag":          tag,
-		}) : resolvedName
+		}) :
+		resolvedName
 	);
 }
 
@@ -2458,6 +2472,9 @@ class LuxRenderer extends LuxTraverser<string> {
 				"void":   Void,
 			},
 		} = resolvedNode;
+		if (tag !== "") {
+			this.#setParentChainToPush(node);
+		}
 		if (childrenExist && Void) {
 			return LuxError.childrenInVoid({
 				"length":          children.length,
@@ -2530,6 +2547,9 @@ class LuxRenderer extends LuxTraverser<string> {
 		}
 		if (right && !newline) {
 			this.#setStateToWriteSpace();
+		}
+		if (tag !== "") {
+			this.#setParentChainToPop(node);
 		}
 	}
 
