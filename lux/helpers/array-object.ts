@@ -11,7 +11,7 @@ export function isEmptyRecord(object: object): boolean {
 }
 
 
-export function isRecord(object: object): boolean {
+export function isRecord(object: unknown): boolean {
 	if (typeof object !== "object" || object === null) {
 		return false;
 	} else {

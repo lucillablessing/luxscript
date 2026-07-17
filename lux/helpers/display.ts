@@ -70,7 +70,6 @@ export function format(
 	template:      string,
 	replacements?: Record<string, unknown>,
 ): string {
-	const x = JSON.stringify;
 	const d = display;
 	const s = (it: unknown) => String(it);
 	const D = (it: unknown) => d(it).replaceAll("\n", "\n\t");
@@ -80,7 +79,6 @@ export function format(
 		(match, $1: string | undefined, $2: string | undefined) => (
 			$1 == null            ? match :
 			!($1 in replacements) ? match :
-			$2 === "x"            ? x(replacements[$1]) :
 			$2 === "D"            ? D(replacements[$1]) :
 			$2 === "d"            ? d(replacements[$1]) :
 			$2 === "S"            ? S(replacements[$1]) :

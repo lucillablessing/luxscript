@@ -1,5 +1,5 @@
-import * as Lux            from "../../lux/exports.ts";
-import { $, __, Children } from "../../lux/exports.ts";
+import * as Lux        from "../exports.ts";
+import { $, Children } from "../exports.ts";
 
 
 
@@ -35,7 +35,7 @@ const Each: <T>(
 			"odd":   index % 2 !== 0,
 		}));
 	});
-	return $(__, lux.directives, ...mappedChildren);
+	return $("", lux.directives, ...mappedChildren);
 };
 
 export default Each;

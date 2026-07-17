@@ -1,13 +1,13 @@
-import * as Lux            from "../../lux/exports.ts";
-import { $, __, Children } from "../../lux/exports.ts";
-import Else                from "./else.ts";
+import * as Lux        from "../exports.ts";
+import { $, Children } from "../exports.ts";
+import Else            from "./else.ts";
 
 
 
 namespace If {
 	export type Props = {
-		true?:  unknown;
-		false?: unknown;
+		"true"?:  unknown;
+		"false"?: unknown;
 	};
 }
 
@@ -25,7 +25,7 @@ const If: Lux.Component<If.Props> = (props, lux) => {
 			child.inner(({ tag }) => tag === Else)
 		)
 	));
-	return $(__, lux.directives, filteredChildren);
+	return $("", lux.directives, filteredChildren);
 };
 
 export default If;

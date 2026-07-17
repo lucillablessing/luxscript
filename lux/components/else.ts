@@ -1,10 +1,10 @@
-import * as Lux  from "../../lux/exports.ts";
-import { $, __ } from "../../lux/exports.ts";
+import * as Lux from "../exports.ts";
+import { $ }    from "../exports.ts";
 
 
 
 const Else: Lux.Component = (_, lux) => (
-	$(__, lux.directives, lux.children)
+	$("", lux.directives, lux.children)
 );
 
 export default Else;

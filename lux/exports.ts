@@ -26,12 +26,6 @@ export import JSX                      = Lux.JSX;
 
 
 export const {
-	LuxInnateComponents: {
-		Comment:  Comment,
-		Doctype:  Doctype,
-		Fragment: Fragment,
-		Fragment: __,
-	},
 	LuxTraverser:  Traverser,
 	createContext: createContext,
 	createElement: createElement,
