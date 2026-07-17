@@ -1463,6 +1463,9 @@ type LuxPicoparserComponentRecord = Record<
 
 
 async function picoparse(input: string): Promise<XmlDocument> {
+	// this function is async despite never awaiting because it ‘absorbs’
+	// errors thrown by parseXml into failed promises.
+	// ifwhen we have our own picoparser it won't look as weird
 	return parseXml(input, { "ignoreUndefinedEntities": true });
 }
 
