@@ -1291,7 +1291,11 @@ export type LuxForwardPipeIn<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = Omit<LuxComponentKernelIntrinsicInterface<T, P, C>, "__id">;
+> = [
+	LuxComponentKernelIntrinsicInterface<T, P, C>["props"],
+	LuxComponentKernelIntrinsicInterface<T, P, C>["directives"],
+	LuxComponentKernelIntrinsicInterface<T, P, C>["children"],
+];
 
 export type LuxForwardPipeOut<
 	T extends TagName       = TagName,
@@ -1302,7 +1306,7 @@ export type LuxForwardPipe<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = (inputs: LuxForwardPipeIn<T, P, C>) => LuxForwardPipeOut<T, C>;
+> = FunctionOf<LuxForwardPipeIn<T, P, C>, LuxForwardPipeOut<T, C>>;
 
 
 export function forward<
@@ -1313,8 +1317,10 @@ export function forward<
 	lux: LuxComponentKernelIntrinsicInterface<T, P, C>,
 	f?:  Nullish<LuxForwardPipe<T, P, C>>,
 ): Tail<LuxFactoryAtomicInputs<T, C>> {
-	const newLux = f?.(lux) ?? lux;
-	return [{ ...newLux.directives, ...newLux.props }, newLux.children];
+	const preforwarded = [lux.props, lux.directives, lux.children] as const;
+	const forwarded = f?.(...preforwarded) ?? preforwarded;
+	const [newProps, newDirectives, newChildren] = forwarded;
+	return [{ ...newDirectives, ...newProps }, newChildren];
 }
 
 
