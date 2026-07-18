@@ -667,7 +667,7 @@ function classesToString(
 
 
 
-const AnnotationSigils = ["~", "=", "|", "<", ">", "$", "/"] as const;
+const AnnotationSigils = ["~", "=", "|", "^", "<", ">", "$", "/"] as const;
 
 const AnnotationPlaceholderCharacters = ["&", "*", "+"] as const;
 
@@ -703,6 +703,7 @@ const SigilMeanings = {
 	"~": { "layout": "inline" },
 	"=": { "layout": "inlineBlock" },
 	"|": { "layout": "block" },
+	"^": { "attributes": "spacious" },
 	"<": { "left": true },
 	">": { "right": true },
 	"$": { "newline": true },
@@ -1794,7 +1795,7 @@ export abstract class LuxTraverser<T> {
 				});
 			}
 			default: {
-				unreachable(it);
+				assertExtends<never, typeof it>();
 				return LuxError.traversedChildWrongType({
 					"child": it,
 					"type":  typeOf(it),
@@ -1854,11 +1855,12 @@ type LuxPrimitiveProp = (
 type LuxParentChain = LuxNodeInterface[];
 
 type LuxNodeMetadata = {
-	"layout":  LuxNodeLayout;
-	"left":    boolean;
-	"right":   boolean;
-	"newline": boolean;
-	"void":    boolean;
+	"layout":     LuxNodeLayout;
+	"attributes": "compact" | "spacious";
+	"left":       boolean;
+	"right":      boolean;
+	"newline":    boolean;
+	"void":       boolean;
 };
 
 type LuxResolvedNodeData = {
@@ -1909,13 +1911,6 @@ const WhenToNewlineBetweenChildren = {
 	"stacked":     true,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
-const StartingTagShapes = {
-	"none":        ["<tag>",   "<tag props>"],
-	"compact":     ["<tag/>",  "<tag props/>"],
-	"comfortable": ["<tag/>",  "<tag props />"],
-	"spacious":    ["<tag />", "<tag props />"],
-} as const satisfies AllKeysFrom<LuxTrailingSlashMode>;
-
 const PredefinedEscapes = {
 	'"': "&quot;",
 	"'": "&apos;",
@@ -1933,10 +1928,11 @@ const AlwaysEscapeInText = {
 } as const satisfies Partial<typeof PredefinedEscapes>;
 
 const DefaultMetadata = {
-	"left":    false,
-	"right":   false,
-	"newline": false,
-	"void":    false,
+	"attributes": "compact",
+	"left":       false,
+	"right":      false,
+	"newline":    false,
+	"void":       false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
 
 const DefaultSettings = {
@@ -2086,9 +2082,9 @@ async function drawProps({
 }: {
 	"tag":    string,
 	"props"?: Nullish<Props>,
-}): Promise<string> {
+}): Promise<Nullish<string[]>> {
 	if (props == null) {
-		return "";
+		return undefined;
 	} else {
 		const drawnProps = await Promise.all(
 			Object.entries(props)
@@ -2105,9 +2101,12 @@ async function drawProps({
 			}))
 		);
 		return (
+			// this needs to be two separate .filter() calls
+			// for typescript to comprehend
+			// po the first filters out nonstrings
 			drawnProps
-			.filter(it => it != null && it !== "")
-			.join(" ")
+			.filter(it => it != null)
+			.filter(it => it !== "")
 		);
 	}
 }
@@ -2191,33 +2190,112 @@ function drawComment({
 }
 
 
+function drawStartingTagWithoutProps({
+	tag,
+	trailingSlashMode,
+}: {
+	"tag":               string;
+	"trailingSlashMode": LuxTrailingSlashMode;
+}): string {
+	return (
+		trailingSlashMode === "none"         ? `<${tag}>` :
+		trailingSlashMode === "compact"     ||
+		trailingSlashMode === "comfortable"  ? `<${tag}/>` :
+		trailingSlashMode === "spacious"     ? `<${tag} />` :
+		unreachable(trailingSlashMode)
+	)
+}
+
+
+function drawStartingTagWithProps({
+	tag,
+	drawnProps,
+	startSpace,
+	middleSpace,
+	endSpace,
+	trailingSlashMode,
+}: {
+	"tag":               string;
+	"drawnProps":        string[];
+	"startSpace":        string;
+	"middleSpace":       string;
+	"endSpace":          string;
+	"trailingSlashMode": LuxTrailingSlashMode;
+}): string {
+	const joinedProps = drawnProps.join(middleSpace);
+	return (
+		trailingSlashMode === "none" ?
+		`<${tag}${startSpace}${joinedProps}${endSpace}>` :
+		trailingSlashMode === "compact" ||
+		trailingSlashMode === "comfortable" ||
+		trailingSlashMode === "spacious" ?
+		`<${tag}${startSpace}${joinedProps}${endSpace}/>` :
+		unreachable(trailingSlashMode)
+	);
+}
+
+
 async function drawStartingTag({
 	tag,
 	props,
 	metadata,
 	settings,
+	indentation,
 }: {
-	"tag":       string,
-	"props"?:    Nullish<Props>,
-	"metadata"?: Partial<LuxNodeMetadata>,
-	"settings"?: Partial<LuxRendererSettings>,
+	"tag":         string,
+	"props"?:      Nullish<Props>,
+	"metadata":    LuxNodeMetadata,
+	"settings":    LuxRendererSettings,
+	"indentation": number;
 }): Promise<string> {
 	const drawnProps = await drawProps({ "props": props, "tag": tag });
 	const trailingSlashMode = (
-		metadata?.["void"] ?
-		(settings?.["trailingSlash"] ?? "comfortable") :
+		metadata["void"] ?
+		settings["trailingSlash"] :
 		"none"
 	);
-	return (
-		StartingTagShapes[trailingSlashMode][drawnProps === "" ? 0 : 1]
-		.replace("tag", tag)
-		.replace("props", drawnProps)
-	);
+	if (drawnProps == null || drawnProps.length === 0) {
+		return drawStartingTagWithoutProps({
+			"tag":               tag,
+			"trailingSlashMode": trailingSlashMode,
+		});
+	} else {
+		const startSpace = (
+			metadata["attributes"] === "spacious" ?
+			indentationStringAtDepth({
+				"indentation": indentation + 1,
+				"settings":    settings,
+			}) :
+			" "
+		) || " ";
+		const endSpace = (
+			metadata["attributes"] === "spacious" ?
+			indentationStringAtDepth({
+				"indentation": indentation,
+				"settings":    settings,
+			}) :
+			trailingSlashMode === "comfortable" ||
+			trailingSlashMode === "spacious" ?
+			" " :
+			""
+		);
+		return drawStartingTagWithProps({
+			"tag": tag,
+			"drawnProps":        drawnProps,
+			"startSpace":        startSpace,
+			"middleSpace":       startSpace,
+			"endSpace":          endSpace,
+			"trailingSlashMode": trailingSlashMode,
+		});
+	}
 }
 
 
 function drawStartingTagSafe({ tag }: { "tag": string }): string {
-	return StartingTagShapes["none"][0].replace("tag", tag);
+	return drawStartingTagWithoutProps({
+		"tag":               tag,
+		"trailingSlashMode": "none",
+	});
 }
 
 
@@ -2248,7 +2326,6 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 		}
 		default: {
 			unreachable(node);
-			return "";
 		}
 	}
 }
@@ -2571,8 +2648,9 @@ class LuxRenderer extends LuxTraverser<string> {
 			if (tag !== "") {
 				this.#setStateToWriteRawText(await drawStartingTag({
 					...resolvedNode,
-					"tag":      tag,
-					"settings": this.#settings,
+					"tag":         tag,
+					"settings":    this.#settings,
+					"indentation": this.#indentation,
 				}));
 			}
 			if (type === "comment") {
