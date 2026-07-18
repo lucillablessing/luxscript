@@ -2511,18 +2511,31 @@ export function render(
 
 export async function renderSite(
 	pages:     LuxRendererPageRecord,
-	settings?: Partial<LuxRendererSettings>,
+	settings?: Partial<LuxRendererSettings> | undefined,
 ): Promise<LuxRendererCookedPageRecord> {
 	return Object.fromEntries<string>(
 		await Promise.all(
 			Object.entries(pages).map<Promise<readonly [string, string]>>(
 				async ([fileName, page]) => {
-					const document     = await createElement(page, null);
+					const document     = createElement(page, null);
 					const renderedPage = await render(document, settings);
 					return [fileName, renderedPage] as const;
 				},
 			),
 		),
+	);
+}
+
+
+export async function runSite(
+	pages:    LuxRendererPageRecord,
+	settings: Partial<LuxRendererSettings> | undefined,
+	callback: (fileName: string, contents: string) => void | Promise<void>,
+): Promise<void> {
+	const cookedSite = await renderSite(pages, settings);
+	await Promise.all(
+		Object.entries(cookedSite)
+		.map(([name, contents]) => callback(name, contents))
 	);
 }
 

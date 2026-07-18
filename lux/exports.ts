@@ -74,6 +74,7 @@ export namespace Renderer {
 	export const {
 		render,
 		renderSite,
+		runSite,
 	} = Lux;
 }
 
