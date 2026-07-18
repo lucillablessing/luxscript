@@ -182,6 +182,11 @@ type LuxVirtualNodeInnerInterface<
 	props: LuxPureProps<P>;
 }>;
 
+type LuxInvalidNodeInnerInterface = {
+	badTag:   unknown;
+	badProps: unknown;
+};
+
 type LuxContextNodeInnerExistential = <R>(
 	resolver: <M>(
 		inner: LuxContextNodeInnerInterface<M>,
@@ -202,6 +207,7 @@ type LuxNodeKind = (
 	| "context"
 	| "atomic"
 	| "virtual"
+	| "invalid"
 );
 
 type LuxNodeInner<
@@ -214,6 +220,7 @@ type LuxNodeInner<
 	"context":  LuxContextNodeInnerExistential;
 	"atomic":   LuxAtomicNodeInnerInterface;
 	"virtual":  LuxVirtualNodeInnerExistential;
+	"invalid":  LuxInvalidNodeInnerInterface;
 }>[K];
 
 export type LuxNodeInterface<
@@ -402,21 +409,17 @@ export function createElement<
 	return (
 		props != null &&
 		(typeof props !== "object" || !isRecord(props)) ? (
-			impossible(LuxParadox.createElementWrongTypes({
-				"tag":       tag,
-				"props":     props,
-				"tagType":   typeOf(tag),
-				"propsType": typeOf(props),
-			}))
+			new LuxInvalidNode({
+				badTag:   tag,
+				badProps: props,
+			})
 		) : (
 			typeof tag === "string"   ? createStringishElement(...inputs) :
 			typeof tag === "function" ? createVirtualElement(...inputs) :
-			impossible(LuxParadox.createElementWrongTypes({
-				"tag":       tag,
-				"props":     props,
-				"tagType":   typeOf(tag),
-				"propsType": typeOf(props),
-			}))
+			new LuxInvalidNode({
+				badTag:   tag,
+				badProps: props,
+			})
 		)
 	);
 }
@@ -573,6 +576,16 @@ export class LuxVirtualNode<
 
 	constructor(inner: LuxVirtualNodeInnerInterface<P, C>) {
 		this.inner = resolver => resolver(inner);
+	}
+}
+
+
+export class LuxInvalidNode implements LuxNodeInterface<"invalid"> {
+	readonly type = "invalid";
+	readonly inner: LuxInvalidNodeInnerInterface;
+
+	constructor(inner: LuxInvalidNodeInnerInterface) {
+		this.inner = inner;
 	}
 }
 
@@ -1694,13 +1707,6 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoErrorOnAtomicFunction: AsyncAction<Function> = fn => {
-		return LuxError.functionOutsideVirtualChildren({
-			"fn": fn,
-		});
-	};
-
-
 	#asyncDoText: AsyncAction<string | number | bigint> = async text => {
 		await this.#asyncDoRunCallback({ ...AtText, "it": String(text) });
 	};
@@ -1771,17 +1777,29 @@ export abstract class LuxTraverser<T> {
 					case "comment":  await this.#asyncDoComment(it);  break;
 					case "doctype":  await this.#asyncDoDoctype(it);  break;
 					case "html":     await this.#asyncDoRawHtml(it);  break;
-					default:         unreachable(it);
+					case "invalid": {
+						return LuxError.createElementWrongTypes({
+							"tag":       it.inner.badTag,
+							"props":     it.inner.badProps,
+							"tagType":   typeOf(it.inner.badTag),
+							"propsType": typeOf(it.inner.badProps),
+						});
+					}
+					default: unreachable(it);
 				}
 			} break;
 			case typeof it === "function": {
-				await this.#asyncDoErrorOnAtomicFunction(it);
-			} break;
-			default: unreachable(it);
-			impossible(LuxParadox.traversedChildWrongType({
-				"child": it,
-				"type":  typeOf(it),
-			}));
+				return LuxError.functionOutsideVirtualChildren({
+					"fn": it,
+				});
+			}
+			default: {
+				unreachable(it);
+				return LuxError.traversedChildWrongType({
+					"child": it,
+					"type":  typeOf(it),
+				});
+			}
 		}
 	}
 
@@ -2221,6 +2239,9 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 			const end   = drawEndingTag({ "tag": tag });
 			return `${start}...${end}`;
 		}
+		case "invalid": {
+			return "";
+		}
 		default: {
 			unreachable(node);
 			return "";
@@ -2310,7 +2331,7 @@ function initSettings(
 
 function validateSettingTypes(
 	settings: LuxRendererSettings,
-): LuxRendererSettings {
+): Promise<LuxRendererSettings> {
 	const {
 		additionalEscapes,
 		allCapsDoctype,
@@ -2346,16 +2367,16 @@ function validateSettingTypes(
 		undefined
 	);
 	if (maybeWrongTypeKey == null) {
-		return settings;
+		return Ok(settings);
 	} else {
 		const [key, expectedType] = maybeWrongTypeKey;
-		impossible(LuxParadox.settingsWrongType({
+		return LuxError.settingsWrongType({
 			"expectedType": expectedType,
 			"key":          key,
 			"settings":     settings,
 			"type":         typeOf(settings[key]),
 			"value":        settings[key],
-		}));
+		});
 	}
 }
 
@@ -2367,7 +2388,7 @@ async function validateSettings(
 		additionalEscapes,
 		indentationString,
 		newlineString,
-	} = validateSettingTypes(settings);
+	} = await validateSettingTypes(settings);
 	if (!isAllWhitespace(indentationString)) {
 		return LuxError.settingsIndentationStringNotWhitespace({
 			"settings":          settings,
@@ -2730,6 +2751,22 @@ namespace LuxError {
 	);
 
 
+	export const createElementWrongTypes: ErrorOf<{
+		"tag":       unknown;
+		"props":     unknown;
+		"tagType":   string;
+		"propsType": string;
+	}> = luxError(
+		"element factory was passed arguments of wrong types; " +
+		"expected string or function as the first argument " +
+		"and plain object, null, or undefined as the second argument. " +
+		"found type {{tagType|d}} for the first argument " +
+		"and type {{propsType|d}} for the second argument. " +
+		"exact values passed were: " +
+		"createElement({{tag|d}}, {{props|d}})"
+	);
+
+
 	export const functionOutsideVirtualChildren: ErrorOf<{
 		"fn": Function;
 	}> = luxError(
@@ -2882,6 +2919,20 @@ namespace LuxError {
 	);
 
 
+	export const settingsWrongType: ErrorOf<{
+		"expectedType": string;
+		"key":          keyof LuxRendererSettings;
+		"settings":     LuxRendererSettings;
+		"type":         string;
+		"value":        unknown;
+	}> = luxError(
+		"the setting '{{key}}' was found to have the wrong type " +
+		"(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
+		"actual type: {{type|d}}). " +
+		"the full settings object was {{settings|d}}"
+	);
+
+
 	export const stylesAreNonSimpleObject: ErrorOf<{
 		"tag":   string;
 		"type":  string;
@@ -2905,6 +2956,21 @@ namespace LuxError {
 		"may only be undefined, null, booleans, strings, numbers, " +
 		"or bigints. the exact value found was: {{value|d}}"
 	);
+
+
+	export const traversedChildWrongType: ErrorOf<{
+		"child": unknown;
+		"type":  string;
+	}> = luxError(
+		"while traversing nodes of a node tree, a child with a wrong type " +
+		"was found; expected primitive (undefined, null, boolean, string, " +
+		"number, bigint), or another node; found type {{type|d}}. the " +
+		"exact value found was {{child|d}}.\n" +
+		"hint: if this was an array, flatten it; the element factory can " +
+		"accept single-depth arrays among its children, but not higher.\n" +
+		"hint: if this was a Promise, await it; you can always make the " +
+		"containing component async."
+	);
 }
 
 
@@ -2919,50 +2985,5 @@ namespace LuxParadox {
 		"something is wrong with the element factory internally! " +
 		"one of two equal copies of the second argument is apparently " +
 		"nullish, while the other isn't."
-	);
-
-
-	export const createElementWrongTypes: ParadoxOf<{
-		"tag":       unknown;
-		"props":     unknown;
-		"tagType":   string;
-		"propsType": string;
-	}> = luxParadox(
-		"element factory was passed arguments of wrong types; " +
-		"expected string or function as the first argument " +
-		"and plain object, null, or undefined as the second argument. " +
-		"found type {{tagType|d}} for the first argument " +
-		"and type {{propsType|d}} for the second argument. " +
-		"exact values passed were: " +
-		"createElement({{tag|d}}, {{props|d}})"
-	);
-
-
-	export const settingsWrongType: ParadoxOf<{
-		"expectedType": string;
-		"key":          keyof LuxRendererSettings;
-		"settings":     LuxRendererSettings;
-		"type":         string;
-		"value":        unknown;
-	}> = luxParadox(
-		"the setting '{{key}}' was found to have the wrong type " +
-		"(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
-		"actual type: {{type|d}}). " +
-		"the full settings object was {{settings|d}}"
-	)
-
-
-	export const traversedChildWrongType: ParadoxOf<{
-		"child": unknown;
-		"type":  string;
-	}> = luxParadox(
-		"while traversing nodes of a node tree, a child with a wrong type " +
-		"was found; expected primitive (undefined, null, boolean, string, " +
-		"number, bigint), or another node; found type {{type|d}}. the " +
-		"exact value found was {{child|d}}.\n" +
-		"hint: if this was an array, flatten it; the element factory can " +
-		"accept single-depth arrays among its children, but not higher.\n" +
-		"hint: if this was a Promise, await it; you can always make the " +
-		"containing component async."
 	);
 }
