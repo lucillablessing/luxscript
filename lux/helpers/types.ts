@@ -165,7 +165,7 @@ export function impossible(it: unknown): never {
 }
 
 
-export function unreachable(it: never): never {
-	return it;
+export function unreachable(_: never): void {
+	return undefined;
 }
 
