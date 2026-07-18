@@ -1629,9 +1629,27 @@ export abstract class LuxTraverser<T> {
 	abstract readonly run: LuxTraverserCallback;
 	protected readonly id: symbol = Symbol();
 	protected state:       T;
+	protected parentChain: LuxParentChain = [];
 
 	constructor(initialState: T) {
 		this.state = initialState;
+	}
+
+
+	#setParentChainToPush: SyncAction<LuxNodeInterface> = node => {
+		const tag = getTag(node);
+		if (tag !== "") {
+			this.parentChain = [node, ...this.parentChain];
+		}
+	}
+
+
+	#setParentChainToPop: SyncAction<LuxNodeInterface> = node => {
+		const tag = getTag(node);
+		if (tag !== "") {
+			const [, ...parentChainTail] = this.parentChain;
+			this.parentChain = parentChainTail;
+		}
 	}
 
 
@@ -1720,16 +1738,20 @@ export abstract class LuxTraverser<T> {
 
 
 	#asyncDoAtomic: AsyncAction<LuxNodeInterface<"atomic">> = async it => {
+		this.#setParentChainToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeAtomic, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...AmidstAtomic, it });
 		await this.#asyncDoRunCallback({ ...AfterAtomic, it });
+		this.#setParentChainToPop(it);
 	}
 
 
 	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">> = async it => {
+		this.#setParentChainToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
 		await this.#asyncDoNode(await run(this.id, it));
 		await this.#asyncDoRunCallback({ ...AfterVirtual, it });
+		this.#setParentChainToPop(it);
 	}
 
 
@@ -2406,7 +2428,6 @@ export async function renderSite(
 class LuxRenderer extends LuxTraverser<string> {
 	readonly #settings: LuxRendererSettings;
 	#indentation:       number = 0;
-	#parentChain:       LuxParentChain = [];
 
 	constructor(settings?: Undepartial<LuxRendererSettings> | undefined) {
 		super("");
@@ -2417,27 +2438,10 @@ class LuxRenderer extends LuxTraverser<string> {
 	#resolve: LuxResolverFunction = cache(node => (
 		resolveNode({
 			"node":        node,
-			"parentChain": this.#parentChain,
+			"parentChain": this.parentChain,
 			"settings":    this.#settings,
 		})
 	));
-
-
-	#setParentChainToPush: SyncAction<LuxNodeInterface> = node => {
-		const stringTag = getTag(node);
-		if (stringTag !== "") {
-			this.#parentChain = [node, ...this.#parentChain];
-		}
-	}
-
-
-	#setParentChainToPop: SyncAction<LuxNodeInterface> = node => {
-		const stringTag = getTag(node);
-		if (stringTag !== "") {
-			const [, ...parentChainTail] = this.#parentChain;
-			this.#parentChain = parentChainTail;
-		}
-	}
 
 
 	#setIndentationToHigher: SyncAction<void> = () => {
@@ -2516,16 +2520,6 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doBeforeVirtual: SyncAction<LuxNodeInterface<"virtual">> = node => {
-		this.#setParentChainToPush(node);
-	}
-
-
-	#doAfterVirtual: SyncAction<LuxNodeInterface<"virtual">> = node => {
-		this.#setParentChainToPop(node);
-	}
-
-
 	#asyncDoBeforeLeaf: AsyncAction<LuxNodeInterface> = async node => {
 		const type          = node.type;
 		const tag           = getTag(node);
@@ -2539,9 +2533,6 @@ class LuxRenderer extends LuxTraverser<string> {
 				"void":   Void,
 			},
 		} = resolvedNode;
-		if (tag !== "") {
-			this.#setParentChainToPush(node);
-		}
 		if (childrenExist && Void) {
 			return LuxError.childrenInVoid({
 				"length":          children.length,
@@ -2615,21 +2606,12 @@ class LuxRenderer extends LuxTraverser<string> {
 		if (right && !newline) {
 			this.#setStateToWriteSpace();
 		}
-		if (tag !== "") {
-			this.#setParentChainToPop(node);
-		}
 	}
 
 
 	override run: LuxTraverserCallback = async ({ at, when, it }) => {
 		switch (at) {
-			case "virtual": {
-				switch (when) {
-					case "before": this.#doBeforeVirtual(it); break;
-					case "after":  this.#doAfterVirtual(it);  break;
-					default:       unreachable(when);
-				} break;
-			}
+			case "virtual": break;
 			case "atomic": {
 				switch (when) {
 					case "before": await this.#asyncDoBeforeLeaf(it); break;
