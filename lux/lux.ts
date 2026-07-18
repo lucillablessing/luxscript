@@ -1510,7 +1510,7 @@ function convertToLux({
 				)
 			);
 		} else if (token instanceof XmlText) {
-			return new LuxRawHtmlNode({ content: token.text });
+			return token.text;
 		} else {
 			return LuxError.picoparserEncounteredWrongNode({
 				"nodeType": token.type,
@@ -1951,6 +1951,7 @@ const DefaultSettings = {
 
 const PropNameRegex           = /[^\x00-\x20"'>/=]+/;
 const CharacterReferenceRegex = /^&(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);$/;
+const LooseAmpersandRegex     = /&(?!(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);)/;
 
 
 function checkPropName({
@@ -1998,7 +1999,10 @@ function getPropType({
 
 
 function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
-	return replaceBy(string.replaceAll("&", "&amp;"), replacements);
+	return replaceBy(
+		string.replaceAll(new RegExp(LooseAmpersandRegex, "g"), "&amp;"),
+		replacements,
+	);
 }
 
 
