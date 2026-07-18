@@ -6,4 +6,3 @@ export { default as Else }     from "./lux/components/else.ts";
 export { default as Fragment } from "./lux/components/fragment.ts";
 export { default as _ }        from "./lux/components/fragment.ts";
 export { default as If }       from "./lux/components/if.ts";
-export { default as Slot }     from "./lux/components/slot.ts";
