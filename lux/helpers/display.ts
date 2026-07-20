@@ -76,12 +76,12 @@ export function format(
 	const S = (it: unknown) => s(it).replaceAll("\n", "\n\t");
 	return replacements == null ? template : template.replaceAll(
 		/{{([^|}]+?)(?:\|([dsDSx]))?}}/g,
-		(match, $1: string | undefined, $2: string | undefined) => (
-			$1 == null            ? match :
-			!($1 in replacements) ? match :
-			$2 === "D"            ? D(replacements[$1]) :
-			$2 === "d"            ? d(replacements[$1]) :
-			$2 === "S"            ? S(replacements[$1]) :
+		(match, $1: unknown, $2: unknown) => (
+			typeof $1 !== "string" ? match :
+			!($1 in replacements)  ? match :
+			$2 === "D"             ? D(replacements[$1]) :
+			$2 === "d"             ? d(replacements[$1]) :
+			$2 === "S"             ? S(replacements[$1]) :
 			s(replacements[$1])
 		),
 	);

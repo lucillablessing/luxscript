@@ -721,9 +721,6 @@ const SigilMeanings = {
 	"/": { "void": true },
 } as const satisfies AllKeysFrom<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
 
-const AnnotationSegmentBorderRegex = /(?<!^)(?=[#.])/;
-const AnnotationPlaceholderRegex   = /[&*]\+*/;
-
 
 function annotationFrom(
 	source: LuxAnnotationLike,
@@ -762,7 +759,7 @@ function parseAnnotationSegments(
 	if (annotation === "") {
 		return Ok({ "classes": [] });
 	} else {
-		const segments = annotation.split(AnnotationSegmentBorderRegex);
+		const segments = annotation.split(LuxRegex.annotationSegmentBorder);
 		return promiseReduce<string, Omit<LuxParsedAnnotation, "metadata">>(
 			segments,
 			(state, segment) => {
@@ -1043,7 +1040,7 @@ async function resolveName({
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
 		name
-		.matchAll(new RegExp(AnnotationPlaceholderRegex, "g"))
+		.matchAll(LuxRegex.directivesSlot)
 		.map(([match, ]) => match),
 		(state, match) => {
 			const index       = match.length - 1;
@@ -1069,7 +1066,7 @@ async function resolveName({
 		Ok(new Map()),
 	);
 	const resolvedName = name.replaceAll(
-		new RegExp(AnnotationPlaceholderRegex, "g"),
+		LuxRegex.directivesSlot,
 		match => replacements.get(match) ?? match
 	);
 	return (
@@ -1958,13 +1955,6 @@ const DefaultSettings = {
 	"trailingSlash":     "comfortable",
 } as const satisfies LuxRendererSettings;
 
-// from https://dom.spec.whatwg.org/#namespaces
-// and https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
-const TagNameRegex            = /^[A-Za-z][^\x00-\x20/>]*|(?::|_|[^\x00-\x7f])(?:[A-Za-z0-9-.:_]|[^\x00-\x7f])*$/;
-const PropNameRegex           = /[^\x00-\x20"'>/=]+/;
-const CharacterReferenceRegex = /^&(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);$/;
-const LooseAmpersandRegex     = /&(?!(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);)/;
-
 
 function checkPropName({
 	name,
@@ -1974,7 +1964,7 @@ function checkPropName({
 	"tag":  string,
 }): Promise<string> {
 	return (
-		PropNameRegex.test(name) ?
+		LuxRegex.attributeName.test(name) ?
 		Ok(name) :
 		Fail(LuxError.malformedPropName({ "name": name, "tag": tag }))
 	);
@@ -2011,10 +2001,29 @@ function getPropType({
 
 
 function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
-	return replaceBy(
-		string.replaceAll(new RegExp(LooseAmpersandRegex, "g"), "&amp;"),
-		replacements,
+	const stringWithoutLooseAmpersands = string.replaceAll("&",
+		(_, offset: unknown) => {
+			if (typeof offset !== "number") {
+				return "&";
+			} else {
+				const nextSemicolonIndex = string.indexOf(";", offset);
+				if (nextSemicolonIndex < 0) {
+					return "&amp;"
+				} else {
+					const maybeCharacterReference = string.slice(
+						offset,
+						nextSemicolonIndex + 1,
+					);
+					return (
+						LuxRegex.characterReference.test(
+							maybeCharacterReference,
+						) ? "&" : "&amp;"
+					);
+				}
+			}
+		},
 	);
+	return replaceBy(stringWithoutLooseAmpersands, replacements);
 }
 
 
@@ -2264,7 +2273,7 @@ async function drawStartingTag({
 	"settings":    LuxRendererSettings,
 	"indentation": number;
 }): Promise<string> {
-	if (!TagNameRegex.test(tag)) {
+	if (!LuxRegex.tagName.test(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	}
 	const drawnProps = await drawProps({
@@ -2323,7 +2332,7 @@ function drawStartingTagSafe({ tag }: { "tag": string }): string {
 
 function drawEndingTag({ tag }: { "tag": string }): Promise<string> {
 	return (
-		!TagNameRegex.test(tag) ?
+		!LuxRegex.tagName.test(tag) ?
 		Fail(LuxError.invalidTagName({ "tag": tag })) :
 		Ok(drawEndingTagSafe({ tag }))
 	);
@@ -2514,7 +2523,7 @@ async function validateSettings(
 			Object.entries(additionalEscapes)
 			.find(([escapand, escape]) => (
 				unicodeLength(escapand) !== 1 ||
-				!CharacterReferenceRegex.test(escape)
+				!LuxRegex.characterReference.test(escape)
 			))
 		);
 		return (
@@ -2792,6 +2801,109 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 
+/*╶──────────────────────────────────────────────────────────────────────╴*\
+│                                                                          │
+│       %%%%%    %%%%%%    %%%%%   %%%%%%    %%%%%   %%%%%%    %%%%%       │
+│       %%  %%   %%       %%         %%     %%       %%       %%           │
+│       %%%%%    %%%%%    %% %%%     %%     %%       %%%%%     %%%%        │
+│       %%  %%   %%       %%  %%     %%     %%       %%           %%       │
+│       %%  %%   %%%%%%    %%%%    %%%%%%    %%%%%   %%%%%%   %%%%%        │
+│                                                                          │
+\*╶──────────────────────────────────────────────────────────────────────╴*/
+
+
+
+namespace LuxRegex {
+	export const annotationSegmentBorder = new RegExp(
+		"(?<!"        /* preceded by not:                                 */ +
+			"^"       /*     beginning of text (so that `split()` doesn't
+			.                capture an empty string right at the start)  */ +
+		")"           /* end,                                             */ +
+		"(?="         /* followed by:                                     */ +
+			"[#.]"    /*     literal `#` (ID segment)
+			.                or literal `.` (class segment)               */ +
+		")"           /* end. (the actual capture is an empty string)     */ ,
+	"g");
+
+	// adapted from https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
+	export const attributeName = new RegExp(
+		"^"                  /* beginning of text,                        */ +
+		"[^"                 /* then not one of:                          */ +
+			"\\x00-\\x20"    /*     ASCII controls/whitespace,            */ +
+			'"'              /*     literal `"`,                          */ +
+			"'"              /*     literal `'`,                          */ +
+			">"              /*     literal `>`,                          */ +
+			"/"              /*     literal `/`,                          */ +
+			"="              /*     or literal `=`                        */ +
+		"]+"                 /* end,                                      */ +
+		"$"                  /* then end of text.                         */ ,
+	"u");
+
+	// adapted from https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
+	export const characterReference = new RegExp(
+		"^"                    /* beginning of text,                      */ +
+		"&"                    /* then literal `&`,                       */ +
+		"(?:"                  /* then:                                   */ +
+			"["                /*     one of:                             */ +
+				"A-Za-z0-9"    /*         ASCII letters/digits            */ +
+			"]+"               /*     end, some number of times
+			.                         (named character references);       */ +
+			"|#"               /*     or else literal `#`,                */ +
+			"["                /*     then one of:                        */ +
+				"0-9"          /*         ASCII digits                    */ +
+			"]+"               /*     end, some number of times
+			.                         (decimal character references);     */ +
+			"|#"               /*     or else literal `#`,                */ +
+			"[xX]"             /*     then letter `x` ignoring case,      */ +
+			"["                /*     then one of:                        */ +
+				"0-9A-Fa-f"    /*         ASCII hex digits                */ +
+			"]+"               /*     end, some number of times
+			.                         (hex character references)          */ +
+		")"                    /* end,                                    */ +
+		";"                    /* then literal `;`,                       */ +
+		"$"                    /* then end of text.                       */ ,
+	"");
+
+	export const directivesSlot = new RegExp(
+		"[&*]"    /* literal `&` (parent from the virtual ones only),
+		.            or literal `*` (atomic or virtual parent),           */ +
+		"\\+*"    /* then literal `+`, any number of times.               */ ,
+	"g");
+
+	// adapted from https://dom.spec.whatwg.org/#namespaces
+	export const tagName = new RegExp(
+		"^"                         /* beginning of text,                 */ +
+		"(?:"                       /* then:                              */ +
+			"[A-Za-z]"              /*     an ASCII letter,               */ +
+			"[^"                    /*     then not one of:               */ +
+				"\\x00-\\x20"       /*         ASCII controls/whitespace, */ +
+				"/"                 /*         literal `/`,               */ +
+				">"                 /*         or literal `>`             */ +
+			"]*"                    /*     end, any number of times       */ +
+		")"                         /* end,                               */ +
+		"|(?:"                      /* or else:                           */ +
+			"(?:"                   /*     the following:                 */ +
+				":"                 /*         literal `:`,               */ +
+				"|_"                /*         or else literal `_`,       */ +
+				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
+			")"                     /*     end,                           */ +
+			"(?:"                   /*     then:                          */ +
+				"["                 /*         one of:                    */ +
+					"A-Za-z0-9"     /*             ASCII letters/digits,  */ +
+					"."             /*             literal `.`,           */ +
+					":"             /*             literal `:`,           */ +
+					"_"             /*             literal `_`,           */ +
+					"-"             /*             or literal `-`         */ +
+				"]"                 /*         end,                       */ +
+				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
+			")*"                    /*     end, any number of times       */ +
+		")"                         /* end,                               */ +
+		"$"                         /* then end of text.                  */ ,
+	"u");
+}
+
+
+
 /*╶─────────────────────────────────────────────────────────────╴*\
 │                                                                 │
 │       %%%%%%   %%%%%    %%%%%     %%%%    %%%%%     %%%%%       │
@@ -2814,7 +2926,7 @@ type ParadoxOf<T extends Nullish<object> | void> = (
 	Nullish<{}> | void extends T ?
 	(inputs?: T) => LuxParadox :
 	(inputs:  T) => LuxParadox
-);;
+);
 
 
 function luxError(message: string): (

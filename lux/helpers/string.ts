@@ -1,3 +1,12 @@
+export function allIndicesOf(character: string, string: string): number[] {
+	return (
+		[...string]
+		.map((it, index) => it === character ? index : undefined)
+		.filter(it => it !== undefined)
+	);
+}
+
+
 export function deprefix(prefix: string, from: string): string {
 	return from.startsWith(prefix) ? from.slice(prefix.length) : from;
 }
