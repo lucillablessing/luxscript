@@ -12,7 +12,7 @@ import { compare,
          putThisBeforeThat } from "./helpers/compare.ts";
 import { displayFunction,
          format }            from "./helpers/display.ts";
-import { cache }             from "./helpers/misc.ts";
+import { cache, panic }      from "./helpers/misc.ts";
 import { Fail, Ok,
          promiseReduce }     from "./helpers/promise.ts";
 import { deprefix,
@@ -33,7 +33,6 @@ import { AllKeysFrom,
          Tail,
          Undepartial,
          assertExtends,
-         impossible,
          unreachable }       from "./helpers/types.ts";
 
 
@@ -185,10 +184,6 @@ type LuxVirtualNodeInnerInterface<
 	props: LuxPureProps<P>;
 }>;
 
-type LuxErrorNodeInnerInterface = {
-	error: LuxError;
-};
-
 type LuxContextNodeInnerExistential = <R>(
 	resolver: <M>(
 		inner: LuxContextNodeInnerInterface<M>,
@@ -209,7 +204,6 @@ type LuxNodeKind = (
 	| "context"
 	| "atomic"
 	| "virtual"
-	| "error"
 );
 
 type LuxNodeInner<
@@ -222,7 +216,6 @@ type LuxNodeInner<
 	"context":  LuxContextNodeInnerExistential;
 	"atomic":   LuxAtomicNodeInnerInterface;
 	"virtual":  LuxVirtualNodeInnerExistential;
-	"error":    LuxErrorNodeInnerInterface;
 }>[K];
 
 export type LuxNodeInterface<
@@ -390,7 +383,7 @@ function createVirtualElement<
 			})
 		) :
 		props == null || alsoProps == null ? (
-			impossible(LuxParadox.createElementNullPropsArentNullProps())
+			panic(LuxParadox.createElementNullPropsArentNullProps())
 		) : (
 			new LuxVirtualNode({
 				tag:        tag,
@@ -411,25 +404,21 @@ export function createElement<
 	return (
 		props != null &&
 		(typeof props !== "object" || !isRecord(props)) ? (
-			new LuxErrorNode({
-				error: LuxError.createElementWrongTypes({
-					"tag":       tag,
-					"props":     props,
-					"tagType":   typeOf(tag),
-					"propsType": typeOf(props),
-				})
-			})
+			panic(LuxError.createElementWrongTypes({
+				"tag":       tag,
+				"props":     props,
+				"tagType":   typeOf(tag),
+				"propsType": typeOf(props),
+			}))
 		) : (
 			typeof tag === "string"   ? createStringishElement(...inputs) :
 			typeof tag === "function" ? createVirtualElement(...inputs) :
-			new LuxErrorNode({
-				error: LuxError.createElementWrongTypes({
-					"tag":       tag,
-					"props":     props,
-					"tagType":   typeOf(tag),
-					"propsType": typeOf(props),
-				})
-			})
+			panic(LuxError.createElementWrongTypes({
+				"tag":       tag,
+				"props":     props,
+				"tagType":   typeOf(tag),
+				"propsType": typeOf(props),
+			}))
 		)
 	);
 }
@@ -587,16 +576,6 @@ export class LuxVirtualNode<
 
 	constructor(inner: LuxVirtualNodeInnerInterface<P, C>) {
 		this.inner = resolver => resolver(inner);
-	}
-}
-
-
-export class LuxErrorNode implements LuxNodeInterface<"error"> {
-	readonly type = "error";
-	readonly inner: LuxErrorNodeInnerInterface;
-
-	constructor(inner: LuxErrorNodeInnerInterface) {
-		this.inner = inner;
 	}
 }
 
@@ -1459,7 +1438,7 @@ class LuxContext<M> implements LuxContextInterface<M> {
 	pop: LuxContextPopper = id => {
 		const stack = this.#getStack(id);
 		if (stack.length === 0) {
-			LuxParadox.asymmetricContexts();
+			panic(LuxParadox.asymmetricContexts());
 		}
 		const [, ...stackTail] = stack;
 		this.#setStack(id, stackTail);
@@ -1793,9 +1772,6 @@ export abstract class LuxTraverser<T> {
 					case "comment":  await this.#asyncDoComment(it);  break;
 					case "doctype":  await this.#asyncDoDoctype(it);  break;
 					case "html":     await this.#asyncDoRawHtml(it);  break;
-					case "error": {
-						return Fail(it.inner.error);
-					}
 					default: unreachable(it);
 				}
 			} break;
@@ -1805,7 +1781,7 @@ export abstract class LuxTraverser<T> {
 				}));
 			}
 			default: {
-				assertExtends<never, typeof it>();
+				unreachable(it);
 				return Fail(LuxError.traversedChildWrongType({
 					"child": it,
 					"type":  typeOf(it),
@@ -2350,8 +2326,7 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 		case "html":
 		case "doctype":
 		case "comment":
-		case "context":
-		case "error": {
+		case "context": {
 			return `<[${type} node] />`;
 		}
 		case "fragment":
@@ -2363,7 +2338,7 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 			return `${start}...${end}`;
 		}
 		default: {
-			unreachable(node);
+			return unreachable(node);
 		}
 	}
 }
@@ -2464,7 +2439,7 @@ function validateSettingTypes(
 	// make sure `nothingElse` is an empty object
 	// (if a setting is added in the future, typescript will
 	// fail to typecheck this)
-	assertExtends<typeof nothingElse, {}>();
+	assertExtends<keyof typeof nothingElse, never>();
 	const maybeWrongTypeKey: (
 		| [keyof LuxRendererSettings, string]
 		| undefined

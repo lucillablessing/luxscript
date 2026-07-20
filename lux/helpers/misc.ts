@@ -8,3 +8,8 @@ export function debug<T>(it: T, ...more: unknown[]): T {
 	console.log(it, ...more);
 	return it;
 }
+
+
+export function panic(it: unknown): never {
+	throw it;
+}
