@@ -1948,6 +1948,9 @@ const DefaultSettings = {
 	"trailingSlash":     "comfortable",
 } as const satisfies LuxRendererSettings;
 
+// from https://dom.spec.whatwg.org/#namespaces
+// and https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
+const TagNameRegex            = /^[A-Za-z][^\x00-\x20/>]*|(?::|_|[^\x00-\x7f])(?:[A-Za-z0-9-.:_]|[^\x00-\x7f])*$/;
 const PropNameRegex           = /[^\x00-\x20"'>/=]+/;
 const CharacterReferenceRegex = /^&(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);$/;
 const LooseAmpersandRegex     = /&(?!(?:[A-Za-z0-9]+)|(?:#[0-9]+)|(?:#[xX][0-9A-Fa-f]+);)/;
@@ -2251,7 +2254,13 @@ async function drawStartingTag({
 	"settings":    LuxRendererSettings,
 	"indentation": number;
 }): Promise<string> {
-	const drawnProps = await drawProps({ "props": props, "tag": tag });
+	if (!TagNameRegex.test(tag)) {
+		return LuxError.invalidTagName({ "tag": tag });
+	}
+	const drawnProps = await drawProps({
+		"props": props,
+		"tag":   tag,
+	});
 	const trailingSlashMode = (
 		metadata["void"] ?
 		settings["trailingSlash"] :
@@ -2283,7 +2292,7 @@ async function drawStartingTag({
 			""
 		);
 		return drawStartingTagWithProps({
-			"tag": tag,
+			"tag":               tag,
 			"drawnProps":        drawnProps,
 			"startSpace":        startSpace,
 			"middleSpace":       startSpace,
@@ -2302,7 +2311,16 @@ function drawStartingTagSafe({ tag }: { "tag": string }): string {
 }
 
 
-function drawEndingTag({ tag }: { "tag": string }): string {
+function drawEndingTag({ tag }: { "tag": string }): Promise<string> {
+	return (
+		!TagNameRegex.test(tag) ?
+		LuxError.invalidTagName({ "tag": tag }) :
+		Ok(drawEndingTagSafe({ tag }))
+	);
+}
+
+
+function drawEndingTagSafe({ tag }: { "tag": string }): string {
 	return `</${tag}>`;
 }
 
@@ -2321,7 +2339,7 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 		case "virtual": {
 			const tag   = getTag(node);
 			const start = drawStartingTagSafe({ "tag": tag });
-			const end   = drawEndingTag({ "tag": tag });
+			const end   = drawEndingTagSafe({ "tag": tag });
 			return `${start}...${end}`;
 		}
 		case "invalid": {
@@ -2714,7 +2732,7 @@ class LuxRenderer extends LuxTraverser<string> {
 			}
 		}
 		if (tag !== "" && !Void) {
-			this.#setStateToWriteRawText(drawEndingTag({ "tag": tag }));
+			this.#setStateToWriteRawText(await drawEndingTag({ "tag": tag }));
 		}
 		if (type === "comment") {
 			this.#setStateToWriteRawText(drawCommentEnd());
@@ -2902,6 +2920,15 @@ namespace LuxError {
 		"(original string with placeholders was {{name|d}}; " +
 		"list of replacements detected was {{replacements|d}}; " +
 		"the parent chain was {{parentNames|d}})"
+	);
+
+
+	export const invalidTagName: ErrorOf<{
+		"tag": string;
+	}> = luxError(
+		"an element with an invalid tag name {{tag|d}} was found. " +
+		"tag names must be non-empty and may not contain certain " +
+		"characters such as `/` or `>`"
 	);
 
 
