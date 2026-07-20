@@ -507,6 +507,7 @@ function run(
 			};
 			const lux = new LuxComponentKernel({
 				__id:       id,
+				name:       getTag(node),
 				props:      props,
 				children:   children,
 				directives: isolateDirectives(directives),
@@ -1300,6 +1301,7 @@ type LuxComponentKernelInterface<
 	C extends LuxRenderable = LuxRenderable,
 > = {
 	__id:       symbol;
+	name:       string;
 	props:      LuxPureProps<P>;
 	directives: LuxDirectivesLike;
 	children:   LuxChildrenOfShape<C>;
@@ -1338,7 +1340,10 @@ export function forward<
 	P extends Props,
 	C extends LuxRenderable,
 >(
-	lux: LuxComponentKernelIntrinsicInterface<T, P, C>,
+	lux: Pick<
+		LuxComponentKernelIntrinsicInterface<T, P, C>,
+		"props" | "directives" | "children"
+	>,
 	f?:  Nullish<LuxForwardPipe<T, P, C>>,
 ): Tail<LuxFactoryAtomicInputs<T, C>> {
 	const preforwarded = [lux.props, lux.directives, lux.children] as const;
@@ -1353,12 +1358,14 @@ class LuxComponentKernel<
 	C extends LuxRenderable,
 > implements LuxComponentKernelInterface<P, C> {
 	readonly __id:       symbol;
+	readonly name:       string;
 	readonly props:      LuxPureProps<P>;
 	readonly directives: LuxDirectivesLike;
 	readonly children:   LuxChildrenOfShape<C>;
 
 	constructor({
 		__id,
+		name,
 		props,
 		directives,
 		children,
@@ -1367,6 +1374,7 @@ class LuxComponentKernel<
 		"directives" | "children"
 	>) {
 		this.__id       = __id;
+		this.name       = name;
 		this.props      = props;
 		this.directives = directives;
 		this.children   = children;
