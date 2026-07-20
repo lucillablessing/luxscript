@@ -129,7 +129,10 @@ type LuxComponentIntrinsicIn<
 	LuxComponentKernelIntrinsicInterface<T, P, C>,
 ];
 
-export type LuxComponentOut = LuxRenderable | Promise<LuxRenderable>;
+export type LuxComponentOut = Exclude<
+	LuxRenderable | Promise<LuxRenderable>,
+	undefined
+>;
 
 export type LuxComponent<
 	P extends Props         = Props,
