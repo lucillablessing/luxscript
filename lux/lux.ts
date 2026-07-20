@@ -185,9 +185,8 @@ type LuxVirtualNodeInnerInterface<
 	props: LuxPureProps<P>;
 }>;
 
-type LuxInvalidNodeInnerInterface = {
-	badTag:   unknown;
-	badProps: unknown;
+type LuxErrorNodeInnerInterface = {
+	error: LuxError;
 };
 
 type LuxContextNodeInnerExistential = <R>(
@@ -210,7 +209,7 @@ type LuxNodeKind = (
 	| "context"
 	| "atomic"
 	| "virtual"
-	| "invalid"
+	| "error"
 );
 
 type LuxNodeInner<
@@ -223,7 +222,7 @@ type LuxNodeInner<
 	"context":  LuxContextNodeInnerExistential;
 	"atomic":   LuxAtomicNodeInnerInterface;
 	"virtual":  LuxVirtualNodeInnerExistential;
-	"invalid":  LuxInvalidNodeInnerInterface;
+	"error":    LuxErrorNodeInnerInterface;
 }>[K];
 
 export type LuxNodeInterface<
@@ -412,16 +411,24 @@ export function createElement<
 	return (
 		props != null &&
 		(typeof props !== "object" || !isRecord(props)) ? (
-			new LuxInvalidNode({
-				badTag:   tag,
-				badProps: props,
+			new LuxErrorNode({
+				error: LuxError.createElementWrongTypes({
+					"tag":       tag,
+					"props":     props,
+					"tagType":   typeOf(tag),
+					"propsType": typeOf(props),
+				})
 			})
 		) : (
 			typeof tag === "string"   ? createStringishElement(...inputs) :
 			typeof tag === "function" ? createVirtualElement(...inputs) :
-			new LuxInvalidNode({
-				badTag:   tag,
-				badProps: props,
+			new LuxErrorNode({
+				error: LuxError.createElementWrongTypes({
+					"tag":       tag,
+					"props":     props,
+					"tagType":   typeOf(tag),
+					"propsType": typeOf(props),
+				})
 			})
 		)
 	);
@@ -583,11 +590,11 @@ export class LuxVirtualNode<
 }
 
 
-export class LuxInvalidNode implements LuxNodeInterface<"invalid"> {
-	readonly type = "invalid";
-	readonly inner: LuxInvalidNodeInnerInterface;
+export class LuxErrorNode implements LuxNodeInterface<"error"> {
+	readonly type = "error";
+	readonly inner: LuxErrorNodeInnerInterface;
 
-	constructor(inner: LuxInvalidNodeInnerInterface) {
+	constructor(inner: LuxErrorNodeInnerInterface) {
 		this.inner = inner;
 	}
 }
@@ -761,10 +768,10 @@ function parseAnnotationSegments(
 				const { id, classes } = state;
 				return (
 					segment.startsWith("#") ? (
-						id != null ? LuxError.multipleIds({
+						id != null ? Fail(LuxError.multipleIds({
 							"annotation": annotation,
 							"ids":        segments.filter(it => it.startsWith("#")),
-						}) : Ok({
+						})) : Ok({
 							...state,
 							"id": deprefix("#", segment) || "&",
 						})
@@ -931,12 +938,12 @@ async function styleObjectToString({
 			typeof value === "string"  ||
 			typeof value === "number"  ||
 			typeof value === "bigint"   ? Ok([key, String(value)] as const) :
-			LuxError.styleHasNonString({
+			Fail(LuxError.styleHasNonString({
 				"key":   key,
 				"tag":   tag,
 				"type":  typeOf(value),
 				"value": value,
-			})
+			}))
 		))
 	);
 	return (
@@ -964,18 +971,18 @@ function stylesToString({
 		typeof styles === "string" ? Ok(styles.trim()) :
 		typeof styles === "object" ? (
 			isEmptyRecord(styles) ? Ok(undefined) :
-			!isRecord(styles)     ? LuxError.stylesAreNonSimpleObject({
+			!isRecord(styles)     ? Fail(LuxError.stylesAreNonSimpleObject({
 				"tag":   tag,
 				"type":  typeOf(styles),
 				"value": styles,
-			}) :
+			})) :
 			styleObjectToString({ "styles": styles, "tag": tag })
 		) :
-		LuxError.stylesAreNonSimpleObject({
+		Fail(LuxError.stylesAreNonSimpleObject({
 			"tag":   tag,
 			"type":  typeOf(styles),
 			"value": styles,
-		})
+		}))
 	);
 }
 
@@ -1046,13 +1053,13 @@ async function resolveName({
 				parentChain.filter(it => it.type === "virtual")
 			)[index];
 			return (
-				parentNode == null ? LuxError.notEnoughParents({
+				parentNode == null ? Fail(LuxError.notEnoughParents({
 					"length":         parentChain.length,
 					"name":           name,
 					"parentNames":    parentChain.map(getTag),
 					"requiredLength": index + 1,
 					"tag":            drawStartingTagSafe({ "tag": tag }),
-				}) : Ok(new Map([
+				})) : Ok(new Map([
 					...state,
 					[match, toKebabCase(getTag(parentNode))],
 				]))
@@ -1068,13 +1075,13 @@ async function resolveName({
 		AnnotationBannedCharacters.some(sigil => (
 			resolvedName.includes(sigil)
 		)) ?
-		LuxError.invalidResolvedName({
+		Fail(LuxError.invalidResolvedName({
 			"name":         name,
 			"parentNames":  parentChain.map(getTag),
 			"replacements": replacements,
 			"resolvedName": resolvedName,
 			"tag":          tag,
-		}) :
+		})) :
 		resolvedName
 	);
 }
@@ -1438,9 +1445,9 @@ class LuxContext<M> implements LuxContextInterface<M> {
 
 	peek: LuxContextPeeker<M> = async id => {
 		const stack = this.#getStack(id);
-		return stack[0] ?? LuxError.contextNotProvided({
+		return 0 in stack ? stack[0] : Fail(LuxError.contextNotProvided({
 			"contextName": this.#name,
-		});
+		}));
 	}
 
 
@@ -1500,10 +1507,10 @@ function convertToLux({
 		if (token instanceof XmlElement) {
 			const tag = components[token.name];
 			return (
-				tag === undefined ? LuxError.picoparserDidntFindTag({
+				tag === undefined ? Fail(LuxError.picoparserDidntFindTag({
 					"componentSet": new Set(Object.keys(components)),
 					"tag":          token.name,
-				}) : createElement(
+				})) : createElement(
 					tag,
 					token.attributes,
 					...await convertToLux({
@@ -1516,10 +1523,10 @@ function convertToLux({
 		} else if (token instanceof XmlText) {
 			return token.text;
 		} else {
-			return LuxError.picoparserEncounteredWrongNode({
+			return Fail(LuxError.picoparserEncounteredWrongNode({
 				"nodeType": token.type,
 				"snippet":  input,
-			});
+			}));
 		}
 	}));
 }
@@ -1781,28 +1788,23 @@ export abstract class LuxTraverser<T> {
 					case "comment":  await this.#asyncDoComment(it);  break;
 					case "doctype":  await this.#asyncDoDoctype(it);  break;
 					case "html":     await this.#asyncDoRawHtml(it);  break;
-					case "invalid": {
-						return LuxError.createElementWrongTypes({
-							"tag":       it.inner.badTag,
-							"props":     it.inner.badProps,
-							"tagType":   typeOf(it.inner.badTag),
-							"propsType": typeOf(it.inner.badProps),
-						});
+					case "error": {
+						return Fail(it.inner.error);
 					}
 					default: unreachable(it);
 				}
 			} break;
 			case typeof it === "function": {
-				return LuxError.functionOutsideVirtualChildren({
+				return Fail(LuxError.functionOutsideVirtualChildren({
 					"fn": it,
-				});
+				}));
 			}
 			default: {
 				assertExtends<never, typeof it>();
-				return LuxError.traversedChildWrongType({
+				return Fail(LuxError.traversedChildWrongType({
 					"child": it,
 					"type":  typeOf(it),
-				});
+				}));
 			}
 		}
 	}
@@ -1966,7 +1968,7 @@ function checkPropName({
 	return (
 		PropNameRegex.test(name) ?
 		Ok(name) :
-		LuxError.malformedPropName({ "name": name, "tag": tag })
+		Fail(LuxError.malformedPropName({ "name": name, "tag": tag }))
 	);
 }
 
@@ -1990,12 +1992,12 @@ function getPropType({
 			"type":  "string",
 			"value": String(value),
 		}) :
-		LuxError.primitivePropWrongType({
+		Fail(LuxError.primitivePropWrongType({
 			"name":  name,
 			"tag":   tag,
 			"type":  typeOf(value),
 			"value": value,
-		})
+		}))
 	);
 }
 
@@ -2173,9 +2175,9 @@ function drawComment({
 		stringChildren != null &&
 		demptyChildren.length !== stringChildren.length
 	) {
-		return LuxError.commentPassedNonStringChildren({
+		return Fail(LuxError.commentPassedNonStringChildren({
 			"shallowChildren": drawChildrenShallowly(demptyChildren),
-		});
+		}));
 	} else {
 		const contents = (
 			stringChildren
@@ -2189,7 +2191,7 @@ function drawComment({
 		);
 		return (
 			trimmedContents.includes(commentEnd) ?
-			LuxError.invalidComment({ "contents": contents }) :
+			Fail(LuxError.invalidComment({ "contents": contents })) :
 			Ok(trimmedContents)
 		);
 	}
@@ -2255,7 +2257,7 @@ async function drawStartingTag({
 	"indentation": number;
 }): Promise<string> {
 	if (!TagNameRegex.test(tag)) {
-		return LuxError.invalidTagName({ "tag": tag });
+		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	}
 	const drawnProps = await drawProps({
 		"props": props,
@@ -2314,7 +2316,7 @@ function drawStartingTagSafe({ tag }: { "tag": string }): string {
 function drawEndingTag({ tag }: { "tag": string }): Promise<string> {
 	return (
 		!TagNameRegex.test(tag) ?
-		LuxError.invalidTagName({ "tag": tag }) :
+		Fail(LuxError.invalidTagName({ "tag": tag })) :
 		Ok(drawEndingTagSafe({ tag }))
 	);
 }
@@ -2331,7 +2333,8 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 		case "html":
 		case "doctype":
 		case "comment":
-		case "context": {
+		case "context":
+		case "error": {
 			return `<[${type} node] />`;
 		}
 		case "fragment":
@@ -2341,9 +2344,6 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 			const start = drawStartingTagSafe({ "tag": tag });
 			const end   = drawEndingTagSafe({ "tag": tag });
 			return `${start}...${end}`;
-		}
-		case "invalid": {
-			return "";
 		}
 		default: {
 			unreachable(node);
@@ -2472,13 +2472,13 @@ function validateSettingTypes(
 		return Ok(settings);
 	} else {
 		const [key, expectedType] = maybeWrongTypeKey;
-		return LuxError.settingsWrongType({
+		return Fail(LuxError.settingsWrongType({
 			"expectedType": expectedType,
 			"key":          key,
 			"settings":     settings,
 			"type":         typeOf(settings[key]),
 			"value":        settings[key],
-		});
+		}));
 	}
 }
 
@@ -2492,15 +2492,15 @@ async function validateSettings(
 		newlineString,
 	} = await validateSettingTypes(settings);
 	if (!isAllWhitespace(indentationString)) {
-		return LuxError.settingsIndentationStringNotWhitespace({
+		return Fail(LuxError.settingsIndentationStringNotWhitespace({
 			"settings":          settings,
 			"indentationString": indentationString,
-		});
+		}));
 	} else if (!isAllWhitespace(newlineString)) {
-		return LuxError.settingsNewlineStringNotWhitespace({
+		return Fail(LuxError.settingsNewlineStringNotWhitespace({
 			"settings":      settings,
 			"newlineString": newlineString,
-		});
+		}));
 	} else {
 		const maybeInvalidEscape = (
 			Object.entries(additionalEscapes)
@@ -2511,11 +2511,11 @@ async function validateSettings(
 		);
 		return (
 			maybeInvalidEscape != null ?
-			LuxError.settingsBadAdditionalEscapes({
+			Fail(LuxError.settingsBadAdditionalEscapes({
 				"additionalEscapes": additionalEscapes,
 				"invalidEscape":     maybeInvalidEscape,
 				"settings":          settings,
-			}) :
+			})) :
 			undefined
 		);
 	}
@@ -2670,11 +2670,11 @@ class LuxRenderer extends LuxTraverser<string> {
 			},
 		} = resolvedNode;
 		if (childrenExist && Void) {
-			return LuxError.childrenInVoid({
+			return Fail(LuxError.childrenInVoid({
 				"length":          children.length,
 				"shallowChildren": drawChildrenShallowly(children),
 				"tag":             tag,
-			});
+			}));
 		} else {
 			if (left) {
 				this.#setStateToWriteSpace();
@@ -2798,32 +2798,32 @@ class LuxRenderer extends LuxTraverser<string> {
 
 type ErrorOf<T extends Nullish<object> | void> = (
 	Nullish<{}> | void extends T ?
-	(inputs?: T) => Promise<never> :
-	(inputs:  T) => Promise<never>
+	(inputs?: T) => LuxError :
+	(inputs:  T) => LuxError
 );
 
 type ParadoxOf<T extends Nullish<object> | void> = (
 	Nullish<{}> | void extends T ?
-	(inputs?: T) => Error :
-	(inputs:  T) => Error
+	(inputs?: T) => LuxParadox :
+	(inputs:  T) => LuxParadox
 );;
 
 
 function luxError(message: string): (
 	replacements?: AnyObject | void,
-) => Promise<never> {
+) => LuxError {
 	return replacements => (
-		Fail(new LuxError(format(message, replacements ?? undefined)))
+		new LuxError(format(message, replacements ?? undefined))
 	);
 }
 
 
 function luxParadox(message: string): (
 	replacements?: AnyObject | void,
-) => Error {
-	return replacements => {
-		return new LuxParadox(format(message, replacements ?? undefined));
-	};
+) => LuxParadox {
+	return replacements => (
+		new LuxParadox(format(message, replacements ?? undefined))
+	);
 }
 
 
