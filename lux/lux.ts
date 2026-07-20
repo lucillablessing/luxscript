@@ -507,6 +507,13 @@ function run(
 }
 
 
+export function unsafe<T>(
+	block: (html: (string: string) => LuxRawHtmlNode) => T
+): T {
+	return block(string => new LuxRawHtmlNode({ content: string }));
+}
+
+
 export class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
 	readonly type = "html";
 	readonly inner: LuxRawHtmlNodeInnerInterface;

@@ -31,6 +31,7 @@ export const {
 	createElement: createElement,
 	createElement: $,
 	forward:       forward,
+	unsafe:        unsafe,
 } = Lux;
 
 
