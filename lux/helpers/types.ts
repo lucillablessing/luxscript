@@ -1,6 +1,6 @@
-export type AnyObject    = Record<string, unknown>;
-export type BottomObject = Record<string, never>;
-export type Nullish<T>   = T | null | undefined;
+export type AnyObject          = Record<string, unknown>;
+export type BottomObject       = Record<string, never>;
+export type Nullish<T = never> = T | null | undefined;
 
 export type PartialIn<
 	T extends object,
@@ -109,6 +109,18 @@ export type AllKeysOf<
 	V = unknown,
 >  = AllKeysFrom<keyof T, V>;
 
+export type ExtractWhereKeyIs<
+	K extends PropertyKey,
+	V,
+	T extends object,
+> = Extract<T, Record<K, V>>;
+
+export type ExcludeWhereKeyIs<
+	K extends PropertyKey,
+	V,
+	T extends object,
+> = Exclude<T, Record<K, V>>;
+
 export type FunctionOf<T extends unknown[], U> = (...inputs: T) => U;
 
 export type Head<T extends unknown[]> = (
@@ -157,6 +169,11 @@ export type AssertExtends<T, U extends T> = U;
 
 export function assertExtends<T, U extends T>(): T | U | unknown {
 	return undefined;
+}
+
+
+export function panic(it: unknown): never {
+	throw it;
 }
 
 

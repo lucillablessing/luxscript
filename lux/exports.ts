@@ -26,10 +26,14 @@ export import JSX                      = Lux.JSX;
 
 
 export const {
+	$:             $,
+	$comment:      $comment,
+	$fragment:     $fragment,
+	$doctype:      $doctype,
+	$context:      $context,
 	LuxTraverser:  Traverser,
 	createContext: createContext,
 	createElement: createElement,
-	createElement: $,
 	forward:       forward,
 	unsafe:        unsafe,
 } = Lux;
