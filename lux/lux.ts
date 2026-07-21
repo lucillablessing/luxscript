@@ -3,26 +3,22 @@ import { parseXml,
          XmlElement,
          XmlNode,
          XmlText }             from '@rgrove/parse-xml';
-import { deduplicate,
-         isEmptyRecord,
-         isRecord,
-         typeOf }              from "./helpers/array-object.ts";
 import { compare,
          putFirst,
-         putThisBeforeThat }   from "./helpers/compare.ts";
+         putLastIf }           from "./helpers/compare.ts";
 import { displayFunction,
          format }              from "./helpers/display.ts";
 import { cache,
          makeSymbolContainer } from "./helpers/misc.ts";
-import { Fail, Ok,
+import { Fail,
+         Ok,
          promiseReduce }       from "./helpers/promise.ts";
+import { isEmptyRecord,
+         isRecord,
+         typeOf }              from "./helpers/record.ts";
 import { deprefix,
          desuffix,
-         isAllWhitespace,
-         replaceBy,
-         splitAtWhitespace,
-         toKebabCase,
-         unicodeLength }       from "./helpers/string.ts";
+         replaceBy }           from "./helpers/string.ts";
 import { AllKeysFrom,
          AnyObject,
          AssertExtends,
@@ -688,7 +684,7 @@ function classesFromObject(source: object): LuxClassesIntermediate {
 
 
 function classesFromString(source: string): LuxClassesIntermediate {
-	return splitAtWhitespace(source.trim());
+	return source.trim().split(/\s+/);
 }
 
 
@@ -714,7 +710,7 @@ function classesToString(
 	return (
 		trimmedClasses.length === 0 ?
 		undefined :
-		deduplicate(trimmedClasses).toSorted().join(" ")
+		[...new Set(trimmedClasses)].toSorted().join(" ")
 	);
 }
 
@@ -968,6 +964,16 @@ export function withStylesReplacedBy(
 	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
 	return { ...directives, [$styleSet]: newStyleSet };
+}
+
+
+function toKebabCase(input: string): string {
+	return (
+		input
+		.trim()
+		.replace(/((?<=[a-z])(?=[A-Z]))|([\s_]+)/g, "-")
+		.toLowerCase()
+	);
 }
 
 
@@ -2054,30 +2060,34 @@ function getPropType({
 }
 
 
-function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
-	const stringWithoutLooseAmpersands = string.replaceAll("&",
-		(_, offset: unknown) => {
-			if (typeof offset !== "number") {
-				return "&";
-			} else {
-				const nextSemicolonIndex = string.indexOf(";", offset);
-				if (nextSemicolonIndex < 0) {
-					return "&amp;"
-				} else {
-					const maybeCharacterReference = string.slice(
-						offset,
-						nextSemicolonIndex + 1,
-					);
-					return (
-						LuxRegex.characterReference.test(
-							maybeCharacterReference,
-						) ? "&" : "&amp;"
-					);
-				}
-			}
-		},
+function hasCharacterReferenceAtOffset(offset: number, string: string) {
+	const nextSemicolonIndex = string.indexOf(";", offset);
+	if (string[offset] !== "&" || nextSemicolonIndex < 0) {
+		return false;
+	} else {
+		const maybeCharacterReference = string.slice(
+			offset,
+			nextSemicolonIndex + 1,
+		);
+		return LuxRegex.characterReference.test(maybeCharacterReference);
+	}
+}
+
+
+function escapeLooseAmpersands(string: string): string {
+	return string.replaceAll("&",
+		(_, offset: unknown) => (
+			typeof offset !== "number" ||
+			hasCharacterReferenceAtOffset(offset, string) ?
+			"&" :
+			"&amp;"
+		)
 	);
-	return replaceBy(stringWithoutLooseAmpersands, replacements);
+}
+
+
+function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
+	return replaceBy(escapeLooseAmpersands(string), replacements);
 }
 
 
@@ -2155,6 +2165,20 @@ async function drawProp({
 }
 
 
+function sortProps(props: Props): [string, unknown][] {
+	const propsList: [string, unknown][] = Object.entries(props);
+	return propsList.toSorted(([a, ], [b, ]) => (
+		putFirst("id", a, b) ||
+		putFirst("class", a, b) ||
+		putFirst("name", a, b) ||
+		putFirst("content", a, b) ||
+		putLastIf(it => it.startsWith("data-"), a, b) ||
+		putLastIf(it => it.startsWith("aria-"), a, b) ||
+		compare(a, b)
+	));
+}
+
+
 async function drawProps({
 	tag,
 	props,
@@ -2166,13 +2190,7 @@ async function drawProps({
 		return undefined;
 	} else {
 		const drawnProps = await Promise.all(
-			Object.entries(props)
-			.toSorted(([a, ], [b, ]) => (
-				putFirst("id", a, b) ||
-				putFirst("class", a, b) ||
-				putThisBeforeThat("name", "content", a, b) ||
-				compare(a, b)
-			))
+			sortProps(props)
 			.map(([key, value]) => drawProp({
 				"name":  key,
 				"tag":   tag,
@@ -2561,12 +2579,12 @@ async function validateSettings(
 		indentationString,
 		newlineString,
 	} = await validateSettingTypes(settings);
-	if (!isAllWhitespace(indentationString)) {
+	if (!/^\s+$/.test(indentationString)) {
 		return Fail(LuxError.settingsIndentationStringNotWhitespace({
 			"settings":          settings,
 			"indentationString": indentationString,
 		}));
-	} else if (!isAllWhitespace(newlineString)) {
+	} else if (!/^\s+$/.test(newlineString)) {
 		return Fail(LuxError.settingsNewlineStringNotWhitespace({
 			"settings":      settings,
 			"newlineString": newlineString,
@@ -2575,7 +2593,7 @@ async function validateSettings(
 		const maybeInvalidEscape = (
 			Object.entries(additionalEscapes)
 			.find(([escapand, escape]) => (
-				unicodeLength(escapand) !== 1 ||
+				[...escapand].length !== 1 ||
 				!LuxRegex.characterReference.test(escape)
 			))
 		);

@@ -1,21 +1,20 @@
-export function deduplicate<T>(items: Iterable<T>): T[] {
-	return [...new Set(items)];
-}
-
-
-export function isEmptyRecord(object: object): boolean {
-	for (const _ in object) {
-		return false;
-	}
-	return true;
-}
-
-
-export function isRecord(object: unknown): boolean {
-	if (typeof object !== "object" || object === null) {
+export function isEmptyRecord(it: unknown): boolean {
+	if (typeof it !== "object" || it === null) {
 		return false;
 	} else {
-		const proto: unknown = Object.getPrototypeOf(object);
+		for (const _ in it) {
+			return false;
+		}
+		return true;
+	}
+}
+
+
+export function isRecord(it: unknown): boolean {
+	if (typeof it !== "object" || it === null) {
+		return false;
+	} else {
+		const proto: unknown = Object.getPrototypeOf(it);
 		return proto === Object.prototype || proto === null;
 	}
 }
