@@ -270,7 +270,7 @@ type LuxFactoryInputsFrom<
 > = [
 	T,
 	LuxDirectivesAddedTo<P>,
-	...LuxChildrenOfShape<C>[],
+	...LuxAsyncChildrenOfShape<C>[],
 ];
 
 type LuxFactoryInputsFromNullish<
@@ -280,7 +280,7 @@ type LuxFactoryInputsFromNullish<
 > = [
 	T,
 	Nullish<LuxDirectivesAddedTo<P>>,
-	...LuxChildrenOfShape<C>[],
+	...LuxAsyncChildrenOfShape<C>[],
 ];
 
 type LuxFactoryInputsFromNull<
@@ -289,7 +289,7 @@ type LuxFactoryInputsFromNull<
 > = [
 	T,
 	Nullish,
-	...LuxChildrenOfShape<C>[],
+	...LuxAsyncChildrenOfShape<C>[],
 ];
 
 type LuxFactoryAtomicInputs<
@@ -348,15 +348,15 @@ export const $comment:  unique symbol = Symbol("$comment");
 export const $fragment: unique symbol = Symbol("$fragment");
 
 
-function createStringishElement<
+async function createStringishElement<
 	C extends LuxRenderable,
 >(
 	...inputs: ExtractWhereKeyIs<0, string, LuxFactoryInputs<Props, C>>
-): LuxNodeInterface {
+): Promise<LuxNodeInterface> {
 	const [tag, props, ...childrenren] = inputs;
 	const cleansedProps = cleanseDirectives(props ?? {});
 	const directives    = isolateDirectives(props);
-	const children      = flatDemptyChildren(childrenren);
+	const children      = await flatAwaitDemptyChildren(childrenren);
 	return (
 		tag === "" ? (
 			new LuxFragmentNode({
@@ -375,12 +375,12 @@ function createStringishElement<
 }
 
 
-function createVirtualElement<
+async function createVirtualElement<
 	P extends Props,
 	C extends LuxRenderable,
 >(
 	...inputs: ExtractWhereKeyIs<0, Function, LuxFactoryInputs<P, C>>
-): LuxNodeInterface {
+): Promise<LuxNodeInterface> {
 	const alsoInputs: (
 		| LuxFactoryVirtualInputsNullProps<C>
 		| LuxFactoryVirtualInputsOpaqueProps<P, C>
@@ -388,7 +388,7 @@ function createVirtualElement<
 	const [tag, props, ...childrenren] = inputs;
 	const [alsoTag, alsoProps]         = alsoInputs;
 	const directives = isolateDirectives(props);
-	const children   = flatDemptyChildren(childrenren);
+	const children   = await flatAwaitDemptyChildren(childrenren);
 	return (
 		props == null && alsoProps == null ? (
 			new LuxVirtualNode({
@@ -412,14 +412,14 @@ function createVirtualElement<
 }
 
 
-function createSpecialElement<
+async function createSpecialElement<
 	C extends LuxRenderable,
 >(
 	...inputs: ExtractWhereKeyIs<0, symbol, LuxFactoryInputs<Props, C>>
-): LuxNodeInterface {
+): Promise<LuxNodeInterface> {
 	const [tag, props, ...childrenren] = inputs;
 	const directives = isolateDirectives(props);
-	const children   = flatDemptyChildren(childrenren);
+	const children   = await flatAwaitDemptyChildren(childrenren);
 	const doctypeKey = doctypeKeyFor(tag);
 	const contextKey = contextKeyFor(tag);
 	return (
@@ -444,7 +444,7 @@ function createSpecialElement<
 			new LuxDoctypeNode({
 				doctype: doctypeKey,
 			})
-		) : panic(LuxError.createElementWrongTypes({
+		) : Fail(LuxError.createElementWrongTypes({
 			"tag":       tag,
 			"props":     props,
 			"tagType":   typeOf(tag),
@@ -457,12 +457,12 @@ function createSpecialElement<
 export function createElement<
 	P extends Props,
 	C extends LuxRenderable,
->(...inputs: LuxFactoryInputs<P, C>): LuxNodeInterface {
+>(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface> {
 	const [tag, props] = inputs;
 	return (
 		props != null &&
 		(typeof props !== "object" || !isRecord(props)) ? (
-			panic(LuxError.createElementWrongTypes({
+			Fail(LuxError.createElementWrongTypes({
 				"tag":       tag,
 				"props":     props,
 				"tagType":   typeOf(tag),
@@ -472,7 +472,7 @@ export function createElement<
 			typeof tag === "string"   ? createStringishElement(...inputs) :
 			typeof tag === "function" ? createVirtualElement(...inputs) :
 			typeof tag === "symbol"   ? createSpecialElement(...inputs) :
-			panic(LuxError.createElementWrongTypes({
+			Fail(LuxError.createElementWrongTypes({
 				"tag":       unreachable(tag),
 				"props":     unreachable(props),
 				"tagType":   typeOf(tag),
@@ -1235,6 +1235,17 @@ type LuxChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
 > = undefined | C | C[];
 
+type LuxAsyncChildrenOfShape<
+	C extends LuxRenderable = LuxRenderable,
+> = (
+	| undefined
+	| Promise<undefined>
+	| C
+	| Promise<C>
+	| (C | Promise<C>)[]
+	| Promise<C[]>
+);
+
 type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
 
 type LuxChildrenPropOfShape<
@@ -1324,6 +1335,34 @@ export function flatDemptyChildren<C extends LuxRenderable>(
 	childrenren: LuxChildrenOfShape<C>[],
 ): C[] {
 	return flatChildren(childrenren).filter(childIsDempty);
+}
+
+
+export async function flatAwaitChildren<C extends LuxRenderable>(
+	childrenren: LuxAsyncChildrenOfShape<C>[],
+): Promise<C[]> {
+	return promiseReduce<LuxAsyncChildrenOfShape<C>, C[]>(
+		childrenren,
+		async (result, child) => {
+			const awaitedChild = await child;
+			return (
+				Array.isArray(awaitedChild) ?
+				[...result, ...await Promise.all(awaitedChild)] :
+				awaitedChild != null ?
+				[...result, awaitedChild] :
+				result
+			)
+		},
+		Ok([]),
+	);
+}
+
+
+export async function flatAwaitDemptyChildren<C extends LuxRenderable>(
+	childrenren: LuxAsyncChildrenOfShape<C>[],
+): Promise<C[]> {
+	const children = await flatAwaitChildren(childrenren);
+	return children.filter(childIsDempty);
 }
 
 
@@ -2626,7 +2665,7 @@ export async function renderSite(
 		await Promise.all(
 			Object.entries(pages).map<Promise<readonly [string, string]>>(
 				async ([fileName, page]) => {
-					const document     = createElement(page, null);
+					const document     = await $(page, null);
 					const renderedPage = await render(document, settings);
 					return [fileName, renderedPage] as const;
 				},
@@ -3071,7 +3110,7 @@ namespace LuxError {
 		"found type {{tagType|d}} for the first argument " +
 		"and type {{propsType|d}} for the second argument. " +
 		"exact values passed were: " +
-		"createElement({{tag|d}}, {{props|d}})\n" +
+		"$({{tag|d}}, {{props|d}})\n" +
 		"hint: if the tag was 'undefined', perhaps you wrote " +
 		"a JSX fragment ('<>...</>') and your JSX transpiler is " +
 		"configured wrong. make sure your `jsxFragmentFactory` or similar " +
