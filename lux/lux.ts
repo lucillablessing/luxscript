@@ -1568,20 +1568,20 @@ function convertToLux({
 	return Promise.all(nodes.map(async token => {
 		if (token instanceof XmlElement) {
 			const tag = components[token.name];
-			return (
-				tag === undefined ? Fail(LuxError.picoparserDidntFindTag({
+			if (tag === undefined) {
+				return Fail(LuxError.picoparserDidntFindTag({
 					"componentSet": new Set(Object.keys(components)),
 					"tag":          token.name,
-				})) : createElement(
-					tag,
-					token.attributes,
-					...await convertToLux({
-						"components": components,
-						"input":      input,
-						"nodes":      token.children,
-					}),
-				)
-			);
+				}));
+			} else {
+				const props    = token.attributes;
+				const children = await convertToLux({
+					"components": components,
+					"input":      input,
+					"nodes":      token.children,
+				});
+				return $(tag, props, children);
+			}
 		} else if (token instanceof XmlText) {
 			return token.text;
 		} else {
