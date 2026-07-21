@@ -2,23 +2,22 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }             from '@rgrove/parse-xml';
+         XmlText }          from '@rgrove/parse-xml';
 import { compare,
          putFirst,
-         putLastIf }           from "./helpers/compare.ts";
+         putLastIf }        from "./helpers/compare.ts";
 import { displayFunction,
-         format }              from "./helpers/display.ts";
-import { cache,
-         makeSymbolContainer } from "./helpers/misc.ts";
+         format }           from "./helpers/display.ts";
+import { cache }            from "./helpers/misc.ts";
 import { Fail,
          Ok,
-         promiseReduce }       from "./helpers/promise.ts";
+         promiseReduce }    from "./helpers/promise.ts";
 import { isEmptyRecord,
          isRecord,
-         typeOf }              from "./helpers/record.ts";
+         typeOf }           from "./helpers/record.ts";
 import { deprefix,
          desuffix,
-         replaceBy }           from "./helpers/string.ts";
+         replaceBy }        from "./helpers/string.ts";
 import { AllKeysFrom,
          AnyObject,
          AssertExtends,
@@ -32,7 +31,7 @@ import { AllKeysFrom,
          Undepartial,
          assertExtends,
          panic,
-         unreachable }         from "./helpers/types.ts";
+         unreachable }      from "./helpers/types.ts";
 
 
 
@@ -146,7 +145,7 @@ export type LuxComponentOf<
 type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<never, never>>;
 
 type LuxElementType     = string | LuxAnyComponent;
-type LuxTrueElementType = LuxElementType | symbol;
+type LuxTrueElementType = LuxElementType | LuxSpecialKey;
 
 type LuxNodeInnerCommonKeys<
 	C extends LuxRenderable = LuxRenderable,
@@ -167,11 +166,8 @@ type LuxCommentNodeInnerInterface = LuxNodeInnerCommonKeys;
 
 type LuxFragmentNodeInnerInterface = LuxNodeInnerCommonKeys;
 
-type LuxContextNodeInnerInterface<
-	V extends ContextValue,
-> = Merge<LuxNodeInnerCommonKeys, {
-	context: LuxContextInterface<V>;
-	value:   V;
+type LuxContextNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
+	context: LuxActiveContextInterface,
 }>;
 
 type LuxAtomicNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
@@ -186,12 +182,6 @@ type LuxVirtualNodeInnerInterface<
 	tag:   LuxComponent<P, C>;
 	props: LuxPureProps<P>;
 }>;
-
-type LuxContextNodeInnerExistential = <R>(
-	resolver: <V extends ContextValue>(
-		inner: LuxContextNodeInnerInterface<V>,
-	) => R,
-) => R;
 
 type LuxVirtualNodeInnerExistential = <R>(
 	resolver: <P extends Props, C extends LuxRenderable>(
@@ -216,7 +206,7 @@ type LuxNodeInner<
 	"doctype":  LuxDoctypeNodeInnerInterface;
 	"comment":  LuxCommentNodeInnerInterface;
 	"fragment": LuxFragmentNodeInnerInterface;
-	"context":  LuxContextNodeInnerExistential;
+	"context":  LuxContextNodeInnerInterface;
 	"atomic":   LuxAtomicNodeInnerInterface;
 	"virtual":  LuxVirtualNodeInnerExistential;
 }>[K];
@@ -262,6 +252,31 @@ export namespace JSX {
 \*╶──────────────────────────────────────────────────────────────────────╴*/
 
 
+
+const $commentKey:  unique symbol = Symbol("$comment");
+const $fragmentKey: unique symbol = Symbol("$fragment");
+const $doctypeKey:  unique symbol = Symbol("$doctype");
+const $contextKey:  unique symbol = Symbol("$context");
+
+const $key:  unique symbol = Symbol("key");
+const $with: unique symbol = Symbol("with");
+
+type LuxSpecialKey = (
+	| {
+		[$key]:  typeof $commentKey;
+	}
+	| {
+		[$key]:  typeof $fragmentKey;
+	}
+	| {
+		[$key]:  typeof $doctypeKey;
+		[$with]: string | undefined;
+	}
+	| {
+		[$key]:  typeof $contextKey,
+		[$with]: LuxActiveContextInterface,
+	}
+);
 
 type LuxFactoryInputsFrom<
 	T extends LuxTrueElementType,
@@ -325,34 +340,40 @@ type LuxFactoryInputs<
 	C extends LuxRenderable,
 > = (
 	| LuxFactoryInputsFromNullish<"", {}, C>
-	| LuxFactoryInputsFromNullish<symbol, {}, C>
+	| LuxFactoryInputsFromNullish<LuxSpecialKey, {}, C>
 	| LuxFactoryAtomicInputsUniversal<C>
 	| LuxFactoryVirtualInputs<P, C>
 	| LuxFactoryVirtualInputsNullProps<C>
 );
 
 
-const weakDoctype = makeSymbolContainer<string | undefined>("$doctype");
-const weakContext = makeSymbolContainer<ContextAndValueExistential>("$context");
+export const $comment = {
+	[$key]: $commentKey,
+} as const satisfies LuxSpecialKey;
 
-const doctypeKeyFor = weakDoctype["keyFor"];
-const contextKeyFor = weakContext["keyFor"];
+export const $fragment = {
+	[$key]: $fragmentKey,
+} as const satisfies LuxSpecialKey;
 
-export const $doctype = weakDoctype["for"];
-export const $context = <V extends ContextValue>(
-	context: LuxContextInterface<V>,
-	value:   V,
-) => weakContext["for"](resolver => resolver(context, value));
+export const $doctype = (it: string | undefined) => ({
+	[$key]:  $doctypeKey,
+	[$with]: it,
+} as const satisfies LuxSpecialKey);
 
-export const $comment:  unique symbol = Symbol("$comment");
-export const $fragment: unique symbol = Symbol("$fragment");
+export const $context = (it: LuxActiveContextInterface) => ({
+	[$key]:  $contextKey,
+	[$with]: it,
+} as const satisfies LuxSpecialKey);
 
 
-async function createStringishElement<
+
+async function createPrimitiveElement<
 	C extends LuxRenderable,
->(
-	...inputs: ExtractWhereKeyIs<0, string, LuxFactoryInputs<Props, C>>
-): Promise<LuxNodeInterface> {
+>(...inputs: ExtractWhereKeyIs<
+	0,
+	string | LuxSpecialKey,
+	LuxFactoryInputs<Props, C>
+>): Promise<LuxNodeInterface> {
 	const [tag, props, ...childrenren] = inputs;
 	const cleansedProps = cleanseDirectives(props ?? {});
 	const directives    = isolateDirectives(props);
@@ -363,14 +384,39 @@ async function createStringishElement<
 				directives: directives,
 				children:   children,
 			})
-		) : (
+		) : typeof tag === "string" ? (
 			new LuxAtomicNode({
 				tag:        tag,
 				props:      cleansedProps,
 				directives: directives,
 				children:   children,
 			})
-		)
+		) : tag[$key] === $contextKey ? (
+			new LuxContextNode({
+				directives: directives,
+				children:   children,
+				context:    tag[$with],
+			})
+		) : tag[$key] === $commentKey ? (
+			new LuxCommentNode({
+				directives: directives,
+				children:   children,
+			})
+		) : tag[$key] === $doctypeKey ? (
+			new LuxDoctypeNode({
+				doctype: tag[$with],
+			})
+		) : tag[$key] === $fragmentKey ? (
+			new LuxFragmentNode({
+				directives: directives,
+				children:   children,
+			})
+		) : Fail(LuxError.createElementWrongTypes({
+			"tag":       unreachable(tag),
+			"props":     props,
+			"tagType":   typeOf(tag),
+			"propsType": typeOf(props),
+		}))
 	);
 }
 
@@ -412,56 +458,17 @@ async function createVirtualElement<
 }
 
 
-async function createSpecialElement<
-	C extends LuxRenderable,
->(
-	...inputs: ExtractWhereKeyIs<0, symbol, LuxFactoryInputs<Props, C>>
-): Promise<LuxNodeInterface> {
-	const [tag, props, ...childrenren] = inputs;
-	const directives = isolateDirectives(props);
-	const children   = await flatAwaitDemptyChildren(childrenren);
-	const doctypeKey = doctypeKeyFor(tag);
-	const contextKey = contextKeyFor(tag);
-	return (
-		tag === $comment ? (
-			new LuxCommentNode({
-				directives: directives,
-				children:   children,
-			})
-		) : tag === $fragment ? (
-			new LuxFragmentNode({
-				directives: directives,
-				children:   children,
-			})
-		) : contextKey !== undefined ? (
-			contextKey((context, value) => new LuxContextNode({
-				directives: directives,
-				children:   children,
-				context:    context,
-				value:      value,
-			}))
-		) : doctypeKey !== undefined ? (
-			new LuxDoctypeNode({
-				doctype: doctypeKey,
-			})
-		) : Fail(LuxError.createElementWrongTypes({
-			"tag":       tag,
-			"props":     props,
-			"tagType":   typeOf(tag),
-			"propsType": typeOf(props),
-		}))
-	)
-}
-
-
 export function createElement<
 	P extends Props,
 	C extends LuxRenderable,
 >(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface> {
 	const [tag, props] = inputs;
 	return (
-		props != null &&
-		(typeof props !== "object" || !isRecord(props)) ? (
+		tag == null || (
+			props != null && (
+				typeof props !== "object" || !isRecord(props)
+			)
+		) ? (
 			Fail(LuxError.createElementWrongTypes({
 				"tag":       tag,
 				"props":     props,
@@ -469,9 +476,9 @@ export function createElement<
 				"propsType": typeOf(props),
 			}))
 		) : (
-			typeof tag === "string"   ? createStringishElement(...inputs) :
 			typeof tag === "function" ? createVirtualElement(...inputs) :
-			typeof tag === "symbol"   ? createSpecialElement(...inputs) :
+			typeof tag === "string"  ||
+			typeof tag === "object"   ? createPrimitiveElement(...inputs) :
 			Fail(LuxError.createElementWrongTypes({
 				"tag":       unreachable(tag),
 				"props":     unreachable(props),
@@ -521,8 +528,8 @@ function getDirectives(node: LuxNodeInterface): LuxDirectivesLike {
 	return (
 		node.type === "comment"  ||
 		node.type === "fragment" ||
-		node.type === "atomic"    ? node.inner.directives :
-		node.type === "context"   ? node.inner(it => it.directives) :
+		node.type === "atomic"   ||
+		node.type === "context"   ? node.inner.directives :
 		node.type === "virtual"   ? node.inner(it => it.directives) :
 		undefined
 	);
@@ -533,8 +540,8 @@ function getChildren(node: LuxNodeInterface): LuxRenderable[] | undefined {
 	return (
 		node.type === "comment"  ||
 		node.type === "fragment" ||
-		node.type === "atomic"    ? node.inner.children :
-		node.type === "context"   ? node.inner(it => it.children) :
+		node.type === "atomic"   ||
+		node.type === "context"   ? node.inner.children :
 		node.type === "virtual"   ? node.inner(it => it.children) :
 		undefined
 	);
@@ -616,14 +623,12 @@ export class LuxFragmentNode implements LuxNodeInterface<"fragment"> {
 }
 
 
-export class LuxContextNode<
-	V extends ContextValue,
-> implements LuxNodeInterface<"context"> {
+export class LuxContextNode implements LuxNodeInterface<"context"> {
 	readonly type = "context";
-	readonly inner: LuxContextNodeInnerExistential;
+	readonly inner: LuxContextNodeInnerInterface;
 
-	constructor(inner: LuxContextNodeInnerInterface<V>) {
-		this.inner = resolver => resolver(inner);
+	constructor(inner: LuxContextNodeInnerInterface) {
+		this.inner = inner;
 	}
 }
 
@@ -1488,32 +1493,20 @@ class LuxComponentKernel<
 
 type ContextValue = NonNullable<unknown>;
 
-type ContextAndValueExistential = <R>(
-	resolver: <V extends ContextValue>(
-		context: LuxContextInterface<V>,
-		value:   V,
-	) => R,
-) => R;
-
-type LuxContextPusher<V extends ContextValue> = (
-	id:    symbol,
-	value: V,
-) => void;
-
-type LuxContextPopper                         = (id: symbol) => void;
+type LuxContextAction                         = (id: symbol) => void;
 type LuxContextPeeker<V extends ContextValue> = (id: symbol) => Promise<V>;
 
 type LuxContextAccessor<V extends ContextValue> = (
 	lux: Pick<LuxComponentKernelInterface, "__id">,
 ) => Promise<V>;
 
-type LuxContextInterface<V extends ContextValue> = {
-	push: LuxContextPusher<V>;
-	pop:  LuxContextPopper;
+type LuxActiveContextInterface = {
+	push: LuxContextAction;
+	pop:  LuxContextAction;
 };
 
 type LuxContextProp<V extends ContextValue> = {
-	"providing": V;
+	"value": V;
 };
 
 
@@ -1524,14 +1517,14 @@ export function createContext<V extends ContextValue>(name?: string): {
 	const context = new LuxContext<V>(name);
 	return {
 		"use":   lux => context.peek(lux.__id),
-		"layer": ({ "providing": value }, lux) => (
-			$($context(context, value), lux.directives, lux.children)
+		"layer": ({ value }, lux) => (
+			$($context(context.load(value)), lux.directives, lux.children)
 		),
 	};
 }
 
 
-class LuxContext<V extends ContextValue> implements LuxContextInterface<V> {
+class LuxContext<V extends ContextValue> {
 	#name:   string;
 	#values: WeakMap<symbol, V[]> = new WeakMap();
 
@@ -1550,26 +1543,30 @@ class LuxContext<V extends ContextValue> implements LuxContextInterface<V> {
 	}
 
 
-	peek: LuxContextPeeker<V> = async id => {
+	load: (value: V) => LuxActiveContextInterface = value => {
+		const outer = this;
+		return new class implements LuxActiveContextInterface {
+			push: LuxContextAction = id => {
+				outer.#setStack(id, [value, ...outer.#getStack(id)]);
+			}
+
+			pop: LuxContextAction = id => {
+				const stack = outer.#getStack(id);
+				if (stack.length === 0) {
+					panic(LuxParadox.asymmetricContexts());
+				}
+				const [, ...stackTail] = stack;
+				outer.#setStack(id, stackTail);
+			}
+		}
+	}
+
+
+	peek: LuxContextPeeker<V> = id => {
 		const stack = this.#getStack(id);
-		return 0 in stack ? stack[0] : Fail(LuxError.contextNotProvided({
+		return 0 in stack ? Ok(stack[0]) : Fail(LuxError.contextNotProvided({
 			"contextName": this.#name,
 		}));
-	}
-
-
-	pop: LuxContextPopper = id => {
-		const stack = this.#getStack(id);
-		if (stack.length === 0) {
-			panic(LuxParadox.asymmetricContexts());
-		}
-		const [, ...stackTail] = stack;
-		this.#setStack(id, stackTail);
-	}
-
-
-	push: (id: symbol, value: V) => void = (id, value) => {
-		this.#setStack(id, [value, ...this.#getStack(id)]);
 	}
 }
 
@@ -1786,16 +1783,16 @@ export abstract class LuxTraverser<T> {
 
 	#doContextPush: (
 		node: LuxNodeInterface<"context">,
-	) => void = node => node.inner(({ context, value }) => {
-		context.push(this.id, value);
-	});
+	) => void = node => {
+		node.inner.context.push(this.id);
+	}
 
 
 	#doContextPop: (
 		context: LuxNodeInterface<"context">,
-	) => void = node => node.inner(({ context }) => {
-		context.pop(this.id);
-	});
+	) => void = node => {
+		node.inner.context.pop(this.id);
+	}
 
 
 	#asyncDoRunCallback: (
