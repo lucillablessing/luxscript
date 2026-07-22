@@ -49,6 +49,7 @@ export namespace Children {
 		childrenAllPrimitive:  allPrimitive,
 		childrenToArray:       toArray,
 		demptyChildrenToArray: demptyToArray,
+		childrenFilterDempty:  filterDempty,
 		flatChildren:          flat,
 		flatDemptyChildren:    flatDempty,
 		joinChildren:          join,

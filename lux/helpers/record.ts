@@ -20,6 +20,19 @@ export function isRecord(it: unknown): boolean {
 }
 
 
+export function recordReduce<T, U>(
+	record:  Record<string, U>,
+	f:       (state: T, it: [string, U | undefined]) => T,
+	initial: T,
+): T {
+	let state = initial;
+	for (const key in record) {
+		state = f(state, [key, record[key]]);
+	}
+	return state;
+}
+
+
 export function typeOf(it: unknown): string {
 	if (it === null) {
 		return "null";

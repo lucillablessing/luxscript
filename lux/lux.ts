@@ -2,22 +2,7 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }          from '@rgrove/parse-xml';
-import { compare,
-         putFirst,
-         putLastIf }        from "./helpers/compare.ts";
-import { displayFunction,
-         format }           from "./helpers/display.ts";
-import { cache }            from "./helpers/misc.ts";
-import { Fail,
-         Ok,
-         promiseReduce }    from "./helpers/promise.ts";
-import { isEmptyRecord,
-         isRecord,
-         typeOf }           from "./helpers/record.ts";
-import { deprefix,
-         desuffix,
-         replaceBy }        from "./helpers/string.ts";
+         XmlText }                       from "@rgrove/parse-xml";
 import { AllKeysFrom,
          AnyObject,
          AssertExtends,
@@ -31,7 +16,17 @@ import { AllKeysFrom,
          Undepartial,
          assertExtends,
          panic,
-         unreachable }      from "./helpers/types.ts";
+         unreachable }                   from "./helpers/types.ts";
+import { kebabCase }                     from "./helpers/casing.ts";
+import { compare, putFirst, putLastIf }  from "./helpers/compare.ts";
+import { displayFunction, format }       from "./helpers/display.ts";
+import { cache }                         from "./helpers/misc.ts";
+import { Fail, Ok, promiseReduce }       from "./helpers/promise.ts";
+import { isEmptyRecord,
+         isRecord,
+         recordReduce,
+         typeOf }                        from "./helpers/record.ts";
+import { deprefix, desuffix, replaceBy } from "./helpers/string.ts";
 
 
 
@@ -93,7 +88,7 @@ type LuxComponentProps<
 
 type LuxEnrichedProps<
 	P extends Props = Props,
-> = Merge<P, LuxDirectivesAndChildren>;
+> = P & LuxDirectivesAndChildren;
 
 export type LuxDeclareIntrinsicElements<
 	E extends Record<string, AnyObject>
@@ -115,7 +110,10 @@ type LuxComponentIntrinsicProps<
 export type LuxComponentIn<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = [LuxComponentProps<P, C>, LuxComponentKernelInterface<P, C>];
+> = [
+	LuxComponentProps<P, C>,
+	LuxComponentKernelInterface<P, C>,
+];
 
 type LuxComponentIntrinsicIn<
 	T extends TagName       = TagName,
@@ -147,19 +145,19 @@ type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<never, never>>;
 type LuxElementType     = string | LuxAnyComponent;
 type LuxTrueElementType = LuxElementType | LuxSpecialKey;
 
-type LuxNodeInnerCommonKeys<
-	C extends LuxRenderable = LuxRenderable,
-> = Undepartial<{
-	directives: LuxDirectivesLike;
-	children:   C[];
-}>;
-
 type LuxRawHtmlNodeInnerInterface = Undepartial<{
 	content: string;
 }>;
 
 type LuxDoctypeNodeInnerInterface = Undepartial<{
 	doctype: string;
+}>;
+
+type LuxNodeInnerCommonKeys<
+	C extends LuxRenderable = LuxRenderable,
+> = Undepartial<{
+	directives: LuxDirectivesLike;
+	children:   C[];
 }>;
 
 type LuxCommentNodeInnerInterface = LuxNodeInnerCommonKeys;
@@ -280,37 +278,18 @@ type LuxSpecialKey = (
 
 type LuxFactoryInputsFrom<
 	T extends LuxTrueElementType,
-	P extends Props,
+	P extends Nullish<Props>,
 	C extends LuxRenderable,
 > = [
 	T,
-	LuxDirectivesAddedTo<P>,
-	...LuxAsyncChildrenOfShape<C>[],
-];
-
-type LuxFactoryInputsFromNullish<
-	T extends LuxTrueElementType,
-	P extends Props,
-	C extends LuxRenderable,
-> = [
-	T,
-	Nullish<LuxDirectivesAddedTo<P>>,
-	...LuxAsyncChildrenOfShape<C>[],
-];
-
-type LuxFactoryInputsFromNull<
-	T extends LuxTrueElementType,
-	C extends LuxRenderable,
-> = [
-	T,
-	Nullish,
+	P,
 	...LuxAsyncChildrenOfShape<C>[],
 ];
 
 type LuxFactoryAtomicInputs<
 	T extends TagName,
 	C extends LuxRenderable,
-> = LuxFactoryInputsFromNullish<T, PropsOf<T>, C>;
+> = LuxFactoryInputsFrom<T, LuxNullishDirectivesAnd<PropsOf<T>>, C>;
 
 type LuxFactoryAtomicInputsDistributive<
 	T extends TagName,
@@ -324,23 +303,23 @@ type LuxFactoryAtomicInputsUniversal<
 type LuxFactoryVirtualInputs<
 	P extends Props,
 	C extends LuxRenderable,
-> = LuxFactoryInputsFrom<LuxComponent<P, C>, NoInfer<P>, C>;
+> = LuxFactoryInputsFrom<LuxComponent<P, C>, LuxDirectivesAnd<NoInfer<P>>, C>;
 
 type LuxFactoryVirtualInputsOpaqueProps<
 	P extends Props,
 	C extends LuxRenderable,
-> = LuxFactoryInputsFrom<LuxComponent<P, C>, Props, C>;
+> = LuxFactoryInputsFrom<LuxComponent<P, C>, LuxDirectivesAnd<Props>, C>;
 
 type LuxFactoryVirtualInputsNullProps<
 	C extends LuxRenderable,
-> = LuxFactoryInputsFromNull<LuxComponent<Props, C>, C>;
+> = LuxFactoryInputsFrom<LuxComponent<Props, C>, null | undefined, C>;
 
 type LuxFactoryInputs<
 	P extends Props,
 	C extends LuxRenderable,
 > = (
-	| LuxFactoryInputsFromNullish<"", {}, C>
-	| LuxFactoryInputsFromNullish<LuxSpecialKey, {}, C>
+	| LuxFactoryInputsFrom<"", LuxNullishDirectivesAnd<{}>, C>
+	| LuxFactoryInputsFrom<LuxSpecialKey, LuxNullishDirectivesAnd<{}>, C>
 	| LuxFactoryAtomicInputsUniversal<C>
 	| LuxFactoryVirtualInputs<P, C>
 	| LuxFactoryVirtualInputsNullProps<C>
@@ -424,34 +403,36 @@ async function createPrimitiveElement<
 async function createVirtualElement<
 	P extends Props,
 	C extends LuxRenderable,
->(
-	...inputs: ExtractWhereKeyIs<0, Function, LuxFactoryInputs<P, C>>
-): Promise<LuxNodeInterface> {
+>(...inputs: ExtractWhereKeyIs<
+	0,
+	Function,
+	LuxFactoryInputs<P, C>
+>): Promise<LuxNodeInterface> {
 	const alsoInputs: (
 		| LuxFactoryVirtualInputsNullProps<C>
 		| LuxFactoryVirtualInputsOpaqueProps<P, C>
 	) = inputs;
-	const [tag, props, ...childrenren] = inputs;
-	const [alsoTag, alsoProps]         = alsoInputs;
+	const [ , props, ...childrenren] = inputs;
+	const [tag, alsoProps]           = alsoInputs;
 	const directives = isolateDirectives(props);
 	const children   = await flatAwaitDemptyChildren(childrenren);
 	return (
 		props == null && alsoProps == null ? (
 			new LuxVirtualNode({
-				tag:        alsoTag,
+				tag:        tag,
 				directives: directives,
 				children:   children,
 				props:      {},
 			})
 		) :
 		props == null || alsoProps == null ? (
-			panic(LuxParadox.createElementNullPropsArentNullProps())
+			panic(LuxParadox.createElementNullProps())
 		) : (
 			new LuxVirtualNode({
 				tag:        tag,
 				directives: directives,
 				children:   children,
-				props:      cleanseDirectives(props),
+				props:      cleanseDirectives<P>(props),
 			})
 		)
 	);
@@ -585,61 +566,37 @@ export function unsafe<T>(
 
 export class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
 	readonly type = "html";
-	readonly inner: LuxRawHtmlNodeInnerInterface;
-
-	constructor(inner: LuxRawHtmlNodeInnerInterface) {
-		this.inner = inner;
-	}
+	constructor(readonly inner: LuxRawHtmlNodeInnerInterface) {}
 }
 
 
 export class LuxDoctypeNode implements LuxNodeInterface<"doctype"> {
 	readonly type = "doctype";
-	readonly inner: LuxDoctypeNodeInnerInterface;
-
-	constructor(inner: LuxDoctypeNodeInnerInterface) {
-		this.inner = inner;
-	}
+	constructor(readonly inner: LuxDoctypeNodeInnerInterface) {}
 }
 
 
 export class LuxCommentNode implements LuxNodeInterface<"comment"> {
 	readonly type = "comment";
-	readonly inner: LuxCommentNodeInnerInterface;
-
-	constructor(inner: LuxCommentNodeInnerInterface) {
-		this.inner = inner;
-	}
+	constructor(readonly inner: LuxCommentNodeInnerInterface) {}
 }
 
 
 export class LuxFragmentNode implements LuxNodeInterface<"fragment"> {
 	readonly type = "fragment";
-	readonly inner: LuxFragmentNodeInnerInterface;
-
-	constructor(inner: LuxFragmentNodeInnerInterface) {
-		this.inner = inner;
-	}
+	constructor(readonly inner: LuxFragmentNodeInnerInterface) {}
 }
 
 
 export class LuxContextNode implements LuxNodeInterface<"context"> {
 	readonly type = "context";
-	readonly inner: LuxContextNodeInnerInterface;
-
-	constructor(inner: LuxContextNodeInnerInterface) {
-		this.inner = inner;
-	}
+	constructor(readonly inner: LuxContextNodeInnerInterface) {}
 }
 
 
 export class LuxAtomicNode implements LuxNodeInterface<"atomic"> {
 	readonly type = "atomic";
-	readonly inner: LuxAtomicNodeInnerInterface;
-
-	constructor(inner: LuxAtomicNodeInnerInterface) {
-		this.inner = inner;
-	}
+	constructor(readonly inner: LuxAtomicNodeInnerInterface) {}
 }
 
 
@@ -680,8 +637,9 @@ type LuxClassesIntermediate = string[];
 
 
 function classesFromObject(source: object): LuxClassesIntermediate {
+	const sourceList: [string, unknown][] = Object.entries(source);
 	return (
-		Object.entries(source)
+		sourceList
 		.filter(([, value]) => Boolean(value))
 		.map(([key, ]) => key)
 	);
@@ -774,7 +732,10 @@ const SigilMeanings = {
 	">": { "right": true },
 	"$": { "newline": true },
 	"/": { "void": true },
-} as const satisfies AllKeysFrom<LuxAnnotationSigil, Partial<LuxNodeMetadata>>;
+} as const satisfies AllKeysFrom<
+	LuxAnnotationSigil,
+	Partial<LuxNodeMetadata>
+>;
 
 
 function annotationFrom(
@@ -790,9 +751,9 @@ function annotationFrom(
 
 
 function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
-	return (
-		Object.entries(SigilMeanings)
-		.reduce<LuxDesigiledAnnotation>((state, [sigil, meaning]) => {
+	return recordReduce<LuxDesigiledAnnotation, Partial<LuxNodeMetadata>>(
+		SigilMeanings,
+		(state, [sigil, meaning]) => {
 			const { annotation, metadata } = state;
 			return (
 				annotation.startsWith(sigil) ? {
@@ -803,7 +764,7 @@ function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
 					"metadata":   { ...metadata, ...meaning },
 				} : state
 			);
-		}, { "annotation": annotation })
+		}, { "annotation": annotation }
 	);
 }
 
@@ -823,14 +784,17 @@ function parseAnnotationSegments(
 					segment.startsWith("#") ? (
 						id != null ? Fail(LuxError.multipleIds({
 							"annotation": annotation,
-							"ids":        segments.filter(it => it.startsWith("#")),
+							"segments":   segments,
 						})) : Ok({
 							...state,
 							"id": deprefix("#", segment) || "&",
 						})
 					) : Ok({
 						...state,
-						"classes": [...classes, deprefix(".", segment) || "&"],
+						"classes": [
+							...classes,
+							deprefix(".", segment) || "&",
+						],
 					})
 				);
 			},
@@ -912,9 +876,13 @@ type LuxUnpackedDirectives = Merge<LuxParsedAnnotation, {
 	"styles"?: LuxStyleSetLike;
 }>;
 
-type LuxDirectivesAddedTo<
+type LuxDirectivesAnd<
 	P extends Props = Props,
 > = P & LuxDirectivesLike;
+
+type LuxNullishDirectivesAnd<
+	P extends Props = Props,
+> = Nullish<LuxDirectivesAnd<P>>;
 
 type LuxDirectivesRemovedFrom<
 	P extends Props = Props,
@@ -972,16 +940,6 @@ export function withStylesReplacedBy(
 }
 
 
-function toKebabCase(input: string): string {
-	return (
-		input
-		.trim()
-		.replace(/((?<=[a-z])(?=[A-Z]))|([\s_]+)/g, "-")
-		.toLowerCase()
-	);
-}
-
-
 async function styleObjectToString({
 	styles,
 	tag,
@@ -1001,7 +959,7 @@ async function styleObjectToString({
 			typeof value === "string"  ||
 			typeof value === "number"  ||
 			typeof value === "bigint"   ? Ok([key, String(value)] as const) :
-			Fail(LuxError.styleHasNonString({
+			Fail(LuxError.styleHasNonPrimitive({
 				"key":   key,
 				"tag":   tag,
 				"type":  typeOf(value),
@@ -1013,7 +971,7 @@ async function styleObjectToString({
 		verifiedStyles
 		.filter(it => it != null)
 		.toSorted(([a, ], [b, ]) => compare(a, b))
-		.map(([key, value]) => `${toKebabCase(key)}: ${value.trim()}`)
+		.map(([key, value]) => `${kebabCase(key)}: ${value.trim()}`)
 		.join("; ")
 	);
 }
@@ -1051,12 +1009,12 @@ function stylesToString({
 
 
 function cleanseDirectives<P extends Props>(
-	props: LuxDirectivesAddedTo<P>,
+	props: LuxDirectivesAnd<P>,
 ): LuxPureProps<P> {
 	const {
-		[$annotation]: _0,
-		[$classList]:  _1,
-		[$styleSet]:   _2,
+		[$annotation]: annotation,
+		[$classList]:  classList,
+		[$styleSet]:   styleSet,
 		...rest
 	} = props;
 	return rest;
@@ -1080,8 +1038,8 @@ async function unpackDirectives(
 	const rawAnnotation = directives?.[$annotation];
 	const rawClasses    = directives?.[$classList];
 	const rawStyles     = directives?.[$styleSet];
-	const annotation = await parseAnnotation(rawAnnotation);
-	const classes    = classesFrom([
+	const annotation    = await parseAnnotation(rawAnnotation);
+	const classes       = classesFrom([
 		...annotation.classes,
 		...classesFrom(rawClasses),
 	]);
@@ -1090,7 +1048,7 @@ async function unpackDirectives(
 		"classes":  classes,
 		"metadata": annotation.metadata,
 		"styles":   rawStyles,
-	}
+	};
 }
 
 
@@ -1124,7 +1082,7 @@ async function resolveName({
 					"tag":            drawStartingTagSafe({ "tag": tag }),
 				})) : Ok(new Map([
 					...state,
-					[match, toKebabCase(getTag(parentNode))],
+					[match, kebabCase(getTag(parentNode))],
 				]))
 			);
 		},
@@ -1132,7 +1090,7 @@ async function resolveName({
 	);
 	const resolvedName = name.replaceAll(
 		LuxRegex.directivesSlot,
-		match => replacements.get(match) ?? match
+		match => replacements.get(match) ?? match,
 	);
 	return (
 		AnnotationBannedCharacters.some(sigil => (
@@ -1248,7 +1206,7 @@ type LuxAsyncChildrenOfShape<
 	| C
 	| Promise<C>
 	| (C | Promise<C>)[]
-	| Promise<C[]>
+	| Promise<(C | Promise<C>)[]>
 );
 
 type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
@@ -1307,6 +1265,13 @@ export function childrenAllPrimitive(children: LuxChildren): boolean {
 }
 
 
+export function childrenFilterDempty<C extends LuxRenderable>(
+	children: C[],
+): C[] {
+	return children.filter(childIsDempty);
+}
+
+
 export function childrenToArray<C extends LuxRenderable>(
 	children: LuxChildrenOfShape<C>,
 ): C[] {
@@ -1321,7 +1286,7 @@ export function childrenToArray<C extends LuxRenderable>(
 export function demptyChildrenToArray<C extends LuxRenderable>(
 	children: LuxChildrenOfShape<C>,
 ): C[] {
-	return childrenToArray(children).filter(childIsDempty);
+	return childrenFilterDempty(childrenToArray(children));
 }
 
 
@@ -1339,7 +1304,7 @@ export function flatChildren<C extends LuxRenderable>(
 export function flatDemptyChildren<C extends LuxRenderable>(
 	childrenren: LuxChildrenOfShape<C>[],
 ): C[] {
-	return flatChildren(childrenren).filter(childIsDempty);
+	return childrenFilterDempty(flatChildren(childrenren));
 }
 
 
@@ -1367,7 +1332,7 @@ export async function flatAwaitDemptyChildren<C extends LuxRenderable>(
 	childrenren: LuxAsyncChildrenOfShape<C>[],
 ): Promise<C[]> {
 	const children = await flatAwaitChildren(childrenren);
-	return children.filter(childIsDempty);
+	return childrenFilterDempty(children);
 }
 
 
@@ -1440,7 +1405,7 @@ export function forward<
 		LuxComponentKernelIntrinsicInterface<T, P, C>,
 		"props" | "directives" | "children"
 	>,
-	f?:  Nullish<LuxForwardPipe<T, P, C>>,
+	f?: Nullish<LuxForwardPipe<T, P, C>>,
 ): Tail<LuxFactoryAtomicInputs<T, C>> {
 	const preforwarded = [lux.props, lux.directives, lux.children] as const;
 	const forwarded = f?.(...preforwarded) ?? preforwarded;
@@ -1549,6 +1514,7 @@ class LuxContext<V extends ContextValue> {
 			push: LuxContextAction = id => {
 				outer.#setStack(id, [value, ...outer.#getStack(id)]);
 			}
+
 
 			pop: LuxContextAction = id => {
 				const stack = outer.#getStack(id);
@@ -1734,23 +1700,67 @@ type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
 type It = Omit<LuxTraverserCallbackFrame, "it">;
 
-const AtText         = { "at": "text" }                       as const satisfies It;
-const AtStart        = { "at": "start" }                      as const satisfies It;
-const AtEnd          = { "at": "end" }                        as const satisfies It;
-const AtRawHtml      = { "at": "html" }                       as const satisfies It;
-const AtDoctype      = { "at": "doctype" }                    as const satisfies It;
-const AtComment      = { "at": "comment" }                    as const satisfies It;
-const BeforeFragment = { "at": "fragment", "when": "before" } as const satisfies It;
-const AmidstFragment = { "at": "fragment", "when": "amidst" } as const satisfies It;
-const AfterFragment  = { "at": "fragment", "when": "after"  } as const satisfies It;
-const BeforeContext  = { "at": "context",  "when": "before" } as const satisfies It;
-const AmidstContext  = { "at": "context",  "when": "amidst" } as const satisfies It;
-const AfterContext   = { "at": "context",  "when": "after"  } as const satisfies It;
-const BeforeAtomic   = { "at": "atomic",   "when": "before" } as const satisfies It;
-const AmidstAtomic   = { "at": "atomic",   "when": "amidst" } as const satisfies It;
-const AfterAtomic    = { "at": "atomic",   "when": "after"  } as const satisfies It;
-const BeforeVirtual  = { "at": "virtual",  "when": "before" } as const satisfies It;
-const AfterVirtual   = { "at": "virtual",  "when": "after"  } as const satisfies It;
+const AtText         = { "at": "text" }    as const satisfies It;
+const AtStart        = { "at": "start" }   as const satisfies It;
+const AtEnd          = { "at": "end" }     as const satisfies It;
+const AtRawHtml      = { "at": "html" }    as const satisfies It;
+const AtDoctype      = { "at": "doctype" } as const satisfies It;
+const AtComment      = { "at": "comment" } as const satisfies It;
+
+const BeforeFragment = {
+	"at":   "fragment",
+	"when": "before",
+} as const satisfies It;
+
+const AmidstFragment = {
+	"at":   "fragment",
+	"when": "amidst",
+} as const satisfies It;
+
+const AfterFragment = {
+	"at":   "fragment",
+	"when": "after",
+} as const satisfies It;
+
+const BeforeContext = {
+	"at":   "context",
+	"when": "before",
+} as const satisfies It;
+
+const AmidstContext = {
+	"at":   "context",
+	"when": "amidst",
+} as const satisfies It;
+
+const AfterContext = {
+	"at":   "context",
+	"when": "after",
+} as const satisfies It;
+
+const BeforeAtomic = {
+	"at":   "atomic",
+	"when": "before",
+} as const satisfies It;
+
+const AmidstAtomic = {
+	"at":   "atomic",
+	"when": "amidst",
+} as const satisfies It;
+
+const AfterAtomic = {
+	"at":   "atomic",
+	"when": "after",
+} as const satisfies It;
+
+const BeforeVirtual  = {
+	"at":   "virtual",
+	"when": "before",
+} as const satisfies It;
+
+const AfterVirtual = {
+	"at":   "virtual",
+	"when": "after",
+} as const satisfies It;
 
 
 export abstract class LuxTraverser<T> {
@@ -2336,7 +2346,7 @@ function drawStartingTagWithoutProps({
 		trailingSlashMode === "comfortable"  ? `<${tag}/>` :
 		trailingSlashMode === "spacious"     ? `<${tag} />` :
 		unreachable(trailingSlashMode)
-	)
+	);
 }
 
 
@@ -2538,19 +2548,19 @@ function resolveNode({
 function initSettings(
 	settings: Undepartial<LuxRendererSettings> | undefined,
 ): LuxRendererSettings {
-	const s = settings;
+	const s = settings ?? DefaultSettings;
 	const d = DefaultSettings;
 	return {
 		"additionalEscapes": {
-			...s?.["additionalEscapes"],
+			...s["additionalEscapes"],
 			...d["additionalEscapes"],
 		},
-		"allCapsDoctype":    s?.["allCapsDoctype"]    ?? d["allCapsDoctype"],
-		"finalNewline":      s?.["finalNewline"]      ?? d["finalNewline"],
-		"indentationString": s?.["indentationString"] ?? d["indentationString"],
-		"indentHtmlTag":     s?.["indentHtmlTag"]     ?? d["indentHtmlTag"],
-		"newlineString":     s?.["newlineString"]     ?? d["newlineString"],
-		"trailingSlash":     s?.["trailingSlash"]     ?? d["trailingSlash"],
+		"allCapsDoctype":    s["allCapsDoctype"]    ?? d["allCapsDoctype"],
+		"finalNewline":      s["finalNewline"]      ?? d["finalNewline"],
+		"indentationString": s["indentationString"] ?? d["indentationString"],
+		"indentHtmlTag":     s["indentHtmlTag"]     ?? d["indentHtmlTag"],
+		"newlineString":     s["newlineString"]     ?? d["newlineString"],
+		"trailingSlash":     s["trailingSlash"]     ?? d["trailingSlash"],
 	};
 }
 
@@ -2626,8 +2636,11 @@ async function validateSettings(
 			"newlineString": newlineString,
 		}));
 	} else {
+		const additionalEscapesList = Object.entries<string>(
+			additionalEscapes,
+		);
 		const maybeInvalidEscape = (
-			Object.entries(additionalEscapes)
+			additionalEscapesList
 			.find(([escapand, escape]) => (
 				[...escapand].length !== 1 ||
 				!LuxRegex.characterReference.test(escape)
@@ -2660,7 +2673,8 @@ export async function renderSite(
 ): Promise<LuxRendererCookedPageRecord> {
 	return Object.fromEntries<string>(
 		await Promise.all(
-			Object.entries(pages).map<Promise<readonly [string, string]>>(
+			Object.entries<LuxComponent<{}, undefined>>(pages)
+			.map<Promise<readonly [string, string]>>(
 				async ([fileName, page]) => {
 					const document     = await $(page, null);
 					const renderedPage = await render(document, settings);
@@ -2679,7 +2693,7 @@ export async function runSite(
 ): Promise<void> {
 	const cookedSite = await renderSite(pages, settings);
 	await Promise.all(
-		Object.entries(cookedSite)
+		Object.entries<string>(cookedSite)
 		.map(([name, contents]) => callback(name, contents))
 	);
 }
@@ -2932,7 +2946,7 @@ namespace LuxRegex {
 		")"           /* end. (the actual capture is an empty string)     */ ,
 	"g");
 
-	// adapted from https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
+	// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
 	export const attributeName = new RegExp(
 		"^"                  /* beginning of text,                        */ +
 		"[^"                 /* then not one of:                          */ +
@@ -2946,7 +2960,7 @@ namespace LuxRegex {
 		"$"                  /* then end of text.                         */ ,
 	"u");
 
-	// adapted from https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
+	// https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
 	export const characterReference = new RegExp(
 		"^"                    /* beginning of text,                      */ +
 		"&"                    /* then literal `&`,                       */ +
@@ -2977,7 +2991,7 @@ namespace LuxRegex {
 		"\\+*"    /* then literal `+`, any number of times.               */ ,
 	"g");
 
-	// adapted from https://dom.spec.whatwg.org/#namespaces
+	// https://dom.spec.whatwg.org/#namespaces
 	export const tagName = new RegExp(
 		"^"                         /* beginning of text,                 */ +
 		"(?:"                       /* then:                              */ +
@@ -3176,11 +3190,12 @@ namespace LuxError {
 
 	export const multipleIds: ErrorOf<{
 		"annotation": string;
-		"ids":        string[];
+		"segments":   string[];
 	}> = luxError(
 		"an annotation may only have at most 1 ID, but " +
 		"multiple IDs were found inside of " +
-		"annotation {{annotation|d}}: {{ids|d}}."
+		"annotation {{annotation|d}}. " +
+		"the list of segments was {{segments|d}}."
 	);
 
 
@@ -3239,7 +3254,7 @@ namespace LuxError {
 
 	export const settingsBadAdditionalEscapes: ErrorOf<{
 		"additionalEscapes": LuxHtmlEscapes;
-		"invalidEscape":     [string, string];
+		"invalidEscape":     [string, unknown];
 		"settings":          LuxRendererSettings;
 	}> = luxError(
 		"the 'additionalEscapes' setting was found to contain malformed " +
@@ -3301,7 +3316,7 @@ namespace LuxError {
 	);
 
 
-	export const styleHasNonString: ErrorOf<{
+	export const styleHasNonPrimitive: ErrorOf<{
 		"key":   string;
 		"tag":   string;
 		"type":  string;
@@ -3338,7 +3353,7 @@ namespace LuxParadox {
 	);
 
 
-	export const createElementNullPropsArentNullProps: ParadoxOf<void> = luxParadox(
+	export const createElementNullProps: ParadoxOf<void> = luxParadox(
 		"something is wrong with the element factory internally! " +
 		"one of two equal copies of the second argument is apparently " +
 		"nullish, while the other isn't."
