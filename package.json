@@ -1,11 +1,28 @@
 {
 	"name": "luxscript",
-	"description": "possibly the most minimal SSG out there.",
-	"version": "1.0.0",
 	"type": "module",
+	"version": "1.0.0",
+	"description": "possibly the most minimal SSG out there.",
+	"keywords": [
+		"ssg",
+		"static site generator",
+		"jsx",
+		"tsx",
+		"html",
+		"lux"
+	],
+	"homepage": "https://github.com/lucillablessing/luxscript",
+	"bugs": "https://github.com/lucillablessing/luxscript/issues",
 	"license": "Unlicense",
-	"main": "index.js",
+	"author": "Lucilla Blessing",
+	"files": [
+		"UNLICENSE",
+		"**/*.js",
+		"**/*.d.ts"
+	],
 	"exports": "./index.js",
+	"main": "index.js",
+	"repository": "github:lucillablessing/luxscript",
 	"optionalDependencies": {
 		"@rgrove/parse-xml": "^4.2.0"
 	}
