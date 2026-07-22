@@ -2,6 +2,7 @@
 	"compilerOptions": {
 		"allowUnusedLabels": false,
 		"allowUnreachableCode": false,
+		"declaration": true,
 		"exactOptionalPropertyTypes": true,
 		"lib": ["dom", "esnext"],
 		"module": "nodenext",

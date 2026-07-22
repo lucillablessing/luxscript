@@ -1,7 +1,7 @@
 {
 	"name": "luxscript",
 	"description": "possibly the most minimal SSG out there.",
-	"version": "0.0.0",
+	"version": "1.0.0",
 	"type": "module",
 	"license": "Unlicense",
 	"main": "index.js",

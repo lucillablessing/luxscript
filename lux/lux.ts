@@ -251,13 +251,13 @@ export namespace JSX {
 
 
 
-const $commentKey:  unique symbol = Symbol("$comment");
-const $fragmentKey: unique symbol = Symbol("$fragment");
-const $doctypeKey:  unique symbol = Symbol("$doctype");
-const $contextKey:  unique symbol = Symbol("$context");
+export const $commentKey:  unique symbol = Symbol("$comment");
+export const $fragmentKey: unique symbol = Symbol("$fragment");
+export const $doctypeKey:  unique symbol = Symbol("$doctype");
+export const $contextKey:  unique symbol = Symbol("$context");
 
-const $key:  unique symbol = Symbol("key");
-const $with: unique symbol = Symbol("with");
+export const $key:  unique symbol = Symbol("key");
+export const $with: unique symbol = Symbol("with");
 
 type LuxSpecialKey = (
 	| {
