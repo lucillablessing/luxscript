@@ -6,7 +6,7 @@
 	"license": "Unlicense",
 	"main": "index.js",
 	"exports": "./index.js",
-	"dependencies": {
+	"optionalDependencies": {
 		"@rgrove/parse-xml": "^4.2.0"
 	}
 }
