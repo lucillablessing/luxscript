@@ -1088,10 +1088,9 @@ async function resolveName({
 		},
 		Ok(new Map()),
 	);
-	const resolvedName = name.replaceAll(
-		LuxRegex.directivesSlot,
-		match => replacements.get(match) ?? match,
-	);
+	const resolvedName = name.replaceAll(LuxRegex.directivesSlot, match => (
+		replacements.get(match) ?? panic(LuxParadox.impossibleResolvandName())
+	));
 	return (
 		AnnotationBannedCharacters.some(sigil => (
 			resolvedName.includes(sigil)
@@ -1785,7 +1784,10 @@ export abstract class LuxTraverser<T> {
 	#setParentChainToPop: SyncAction<LuxNodeInterface> = node => {
 		const tag = getTag(node);
 		if (tag !== "") {
-			const [, ...parentChainTail] = this.parentChain;
+			const [parentChainHead, ...parentChainTail] = this.parentChain;
+			if (parentChainHead !== node) {
+				panic(LuxParadox.asymmetricParentChain());
+			}
 			this.parentChain = parentChainTail;
 		}
 	}
@@ -2187,8 +2189,8 @@ async function drawProp({
 			name === "id"    ||
 			name === "class" ||
 			name === "style"  ? (
-				prop["type"] !== "string" ||
-				prop["value"] === ""       ?
+				prop["type"]  !== "string" ||
+				prop["value"] === ""        ?
 				undefined :
 				drawFullProp({
 					"name":  name,
@@ -2296,7 +2298,7 @@ function drawComment({
 	"settings":    LuxRendererSettings;
 }): Promise<string> {
 	const indentationString = (
-		WhenToNewlineBetweenChildren[metadata?.["layout"]] ?
+		WhenToNewlineBetweenChildren[metadata["layout"]] ?
 		indentationStringAtDepth({
 			"indentation": indentation,
 			"settings":    settings,
@@ -2747,7 +2749,10 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 	#setStateToWriteText: SyncAction<string | number | bigint> = text => {
-		this.state += escapeHtml(String(text), this.#settings["additionalEscapes"]);
+		this.state += escapeHtml(
+			String(text),
+			this.#settings["additionalEscapes"],
+		);
 	}
 
 
@@ -2768,38 +2773,38 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doAtRawHtml: SyncAction<LuxNodeInterface<"html">> = node => {
-		this.#setStateToWriteRawText(node.inner.content ?? "");
+	#doAtRawHtml: SyncAction<LuxNodeInterface<"html">> = it => {
+		this.#setStateToWriteRawText(it.inner.content ?? "");
 	}
 
 
-	#doAtDoctype: SyncAction<LuxNodeInterface<"doctype">> = node => {
+	#doAtDoctype: SyncAction<LuxNodeInterface<"doctype">> = it => {
 		this.#setStateToWriteRawText(drawDoctypeTag({
-			"doctype":  node.inner.doctype,
+			"doctype":  it.inner.doctype,
 			"settings": this.#settings,
 		}));
 	}
 
 
-	#asyncDoAtComment: AsyncAction<LuxNodeInterface<"comment">> = async node => {
-		const resolvedNode = await this.#resolve(node);
-		await this.#asyncDoBeforeLeaf(node);
+	#asyncDoAtComment: AsyncAction<LuxNodeInterface<"comment">> = async it => {
+		const resolvedNode = await this.#resolve(it);
+		await this.#asyncDoBeforeLeaf(it);
 		this.#setStateToWriteRawText(await drawComment({
-			"children":    node.inner.children,
+			"children":    it.inner.children,
 			"indentation": this.#indentation,
 			"metadata":    resolvedNode["metadata"],
 			"settings":    this.#settings,
 		}));
-		await this.#asyncDoAfterLeaf(node);
+		await this.#asyncDoAfterLeaf(it);
 	}
 
 
-	#asyncDoBeforeLeaf: AsyncAction<LuxNodeInterface> = async node => {
-		const type          = node.type;
-		const tag           = getTag(node);
-		const children      = getChildren(node);
+	#asyncDoBeforeLeaf: AsyncAction<LuxNodeInterface> = async it => {
+		const type          = it.type;
+		const tag           = getTag(it);
+		const children      = getChildren(it);
 		const childrenExist = children != null && children.length > 0;
-		const resolvedNode  = await this.#resolve(node);
+		const resolvedNode  = await this.#resolve(it);
 		const {
 			"metadata": {
 				"layout": layout,
@@ -2840,18 +2845,18 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#asyncDoAmidstLeaf: AsyncAction<LuxNodeInterface> = async node => {
-		const { "metadata": { layout } } = await this.#resolve(node);
+	#asyncDoAmidstLeaf: AsyncAction<LuxNodeInterface> = async it => {
+		const { "metadata": { layout } } = await this.#resolve(it);
 		if (WhenToNewlineBetweenChildren[layout]) {
 			this.#setStateToWriteNewline();
 		}
 	}
 
 
-	#asyncDoAfterLeaf: AsyncAction<LuxNodeInterface> = async node => {
-		const type          = node.type;
-		const tag           = getTag(node);
-		const children      = getChildren(node);
+	#asyncDoAfterLeaf: AsyncAction<LuxNodeInterface> = async it => {
+		const type          = it.type;
+		const tag           = getTag(it);
+		const children      = getChildren(it);
 		const childrenExist = children != null && children.length > 0;
 		const {
 			"metadata": {
@@ -2860,7 +2865,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				"right":   right,
 				"void":    Void,
 			},
-		} = await this.#resolve(node);
+		} = await this.#resolve(it);
 		if (childrenExist || type === "comment") {
 			if (WhenToIndentChildren[layout]) {
 				this.#setIndentationToLower();
@@ -3353,9 +3358,22 @@ namespace LuxParadox {
 	);
 
 
+	export const asymmetricParentChain: ParadoxOf<void> = luxParadox(
+		"something is wrong with the Traverser class internally! " +
+		"a parent chain was popped more often than it was pushed."
+	);
+
+
 	export const createElementNullProps: ParadoxOf<void> = luxParadox(
 		"something is wrong with the element factory internally! " +
 		"one of two equal copies of the second argument is apparently " +
 		"nullish, while the other isn't."
+	);
+
+
+	export const impossibleResolvandName: ParadoxOf<void> = luxParadox(
+		"something is wrong with directives name resolution internally! " +
+		"a placeholder slot was found in the second traversal through a " +
+		"resolvand name, but not in the first traversal."
 	);
 }
