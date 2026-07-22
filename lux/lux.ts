@@ -1191,7 +1191,7 @@ async function resolveDirectives({
 
 const $children = "$$";
 
-type LuxChildrenKeys = typeof $children;
+type LuxChildrenKey = typeof $children;
 
 type LuxChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
@@ -1225,7 +1225,9 @@ type LuxChildrenAddedTo<
 	C extends LuxRenderable = LuxRenderable,
 > = P & Partial<LuxChildrenPropOfShape<C>>;
 
-type LuxChildrenRemovedFrom<P extends Props = Props> = Omit<P, LuxChildrenKeys>;
+type LuxChildrenRemovedFrom<
+	P extends Props = Props,
+> = Omit<P, LuxChildrenKey>;
 
 
 export function childIsEmpty(it: LuxRenderable): boolean {

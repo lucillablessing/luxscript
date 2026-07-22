@@ -183,7 +183,7 @@ export declare function withClassesReplacedBy(directives: LuxDirectivesLike, new
 export declare function withStyles(directives: LuxDirectivesLike, newStyleSet: LuxStyleSetLike): LuxDirectives;
 export declare function withStylesReplacedBy(directives: LuxDirectivesLike, newStyleSet: LuxStyleSetLike): LuxDirectives;
 declare const $children = "$$";
-type LuxChildrenKeys = typeof $children;
+type LuxChildrenKey = typeof $children;
 type LuxChildrenOfShape<C extends LuxRenderable = LuxRenderable> = undefined | C | C[];
 type LuxAsyncChildrenOfShape<C extends LuxRenderable = LuxRenderable> = (undefined | Promise<undefined> | C | Promise<C> | (C | Promise<C>)[] | Promise<(C | Promise<C>)[]>);
 type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
@@ -193,7 +193,7 @@ type LuxChildrenPropOfShape<C extends LuxRenderable = LuxRenderable> = {
 type LuxChildrenProp = LuxChildrenPropOfShape<LuxRenderable>;
 type LuxMaybeChildrenProp = Partial<LuxChildrenProp>;
 type LuxChildrenAddedTo<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = P & Partial<LuxChildrenPropOfShape<C>>;
-type LuxChildrenRemovedFrom<P extends Props = Props> = Omit<P, LuxChildrenKeys>;
+type LuxChildrenRemovedFrom<P extends Props = Props> = Omit<P, LuxChildrenKey>;
 export declare function childIsEmpty(it: LuxRenderable): boolean;
 export declare function childIsDempty(it: LuxRenderable): boolean;
 export declare function childIsPrimitive(it: LuxRenderable): boolean;
