@@ -40,7 +40,7 @@ function asciiWords(
 			input :
 			[firstMapper(first, 0), ...rest.map(restMapper)].join(joinand)
 		);
-	}
+	};
 }
 
 

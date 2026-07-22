@@ -1321,7 +1321,7 @@ export async function flatAwaitChildren<C extends LuxRenderable>(
 				awaitedChild != null ?
 				[...result, awaitedChild] :
 				result
-			)
+			);
 		},
 		Ok([]),
 	);
@@ -1524,7 +1524,7 @@ class LuxContext<V extends ContextValue> {
 				const [, ...stackTail] = stack;
 				outer.#setStack(id, stackTail);
 			}
-		}
+		};
 	}
 
 
