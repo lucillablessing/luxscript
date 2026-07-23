@@ -74,6 +74,7 @@ export type LuxRenderable = (undefined | null | boolean | string | number | bigi
 export declare namespace JSX {
     type Element = LuxNodeInterface;
     type ElementChildrenAttribute = LuxChildrenProp;
+    type ElementClass = never;
     type ElementType = LuxElementType;
     type IntrinsicAttributes = LuxDirectivesLike;
     type IntrinsicElements = LuxIntrinsicElementsInternal;

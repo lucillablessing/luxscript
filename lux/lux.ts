@@ -229,6 +229,7 @@ export type LuxRenderable = (
 export namespace JSX {
 	export type Element                  = LuxNodeInterface;
 	export type ElementChildrenAttribute = LuxChildrenProp;
+	export type ElementClass             = never;
 	export type ElementType              = LuxElementType;
 	export type IntrinsicAttributes      = LuxDirectivesLike;
 	export type IntrinsicElements        = LuxIntrinsicElementsInternal;
