@@ -1700,12 +1700,12 @@ type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
 type It = Omit<LuxTraverserCallbackFrame, "it">;
 
-const AtText         = { "at": "text" }    as const satisfies It;
-const AtStart        = { "at": "start" }   as const satisfies It;
-const AtEnd          = { "at": "end" }     as const satisfies It;
-const AtRawHtml      = { "at": "html" }    as const satisfies It;
-const AtDoctype      = { "at": "doctype" } as const satisfies It;
-const AtComment      = { "at": "comment" } as const satisfies It;
+const AtText    = { "at": "text" }    as const satisfies It;
+const AtStart   = { "at": "start" }   as const satisfies It;
+const AtEnd     = { "at": "end" }     as const satisfies It;
+const AtRawHtml = { "at": "html" }    as const satisfies It;
+const AtDoctype = { "at": "doctype" } as const satisfies It;
+const AtComment = { "at": "comment" } as const satisfies It;
 
 const BeforeFragment = {
 	"at":   "fragment",
@@ -1752,7 +1752,7 @@ const AfterAtomic = {
 	"when": "after",
 } as const satisfies It;
 
-const BeforeVirtual  = {
+const BeforeVirtual = {
 	"at":   "virtual",
 	"when": "before",
 } as const satisfies It;
@@ -2266,7 +2266,7 @@ function drawDoctypeTag({
 	"doctype":   Nullish<string>;
 	"settings"?: Partial<LuxRendererSettings>;
 }): string {
-	const zoDoctype  = settings?.["allCapsDoctype"] ? "DOCTYPE" : "doctype";
+	const zoDoctype = settings?.["allCapsDoctype"] ? "DOCTYPE" : "doctype";
 	// only allow case variants of zo html.
 	// any other doctype is either invalid or disrecommended by html5
 	const theDoctype = (
@@ -2323,8 +2323,8 @@ function drawComment({
 			?.map(it => it.trimEnd())
 			?.join(indentationString)
 		) ?? "";
-		const commentStart    = drawCommentStart();
-		const commentEnd      = drawCommentEnd();
+		const commentStart = drawCommentStart();
+		const commentEnd   = drawCommentEnd();
 		const trimmedContents = (
 			deprefix(commentStart, desuffix(commentEnd, contents))
 		);
