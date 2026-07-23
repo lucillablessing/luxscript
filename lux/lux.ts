@@ -165,7 +165,7 @@ type LuxCommentNodeInnerInterface = LuxNodeInnerCommonKeys;
 type LuxFragmentNodeInnerInterface = LuxNodeInnerCommonKeys;
 
 type LuxContextNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
-	context: LuxActiveContextInterface,
+	context: LuxActiveContextInterface;
 }>;
 
 type LuxAtomicNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
@@ -863,9 +863,9 @@ type LuxDirectivesKeys = (
 type LuxStyleSetLike = Nullish<Record<string, string>>;
 
 type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
-	[$annotation]: LuxAnnotationLike,
-	[$classList]:  LuxClassesLike,
-	[$styleSet]:   LuxStyleSetLike,
+	[$annotation]: LuxAnnotationLike;
+	[$classList]:  LuxClassesLike;
+	[$styleSet]:   LuxStyleSetLike;
 }>;
 
 export type LuxDirectives = Undepartial<LuxFullDirectives>;
@@ -945,8 +945,8 @@ async function styleObjectToString({
 	styles,
 	tag,
 }: {
-	"styles": object,
-	"tag":    string,
+	"styles": object;
+	"tag":    string;
 }): Promise<string> {
 	const styleEntries: [string, unknown][] = Object.entries(styles);
 	const verifiedStyles = await Promise.all(
@@ -982,8 +982,8 @@ function stylesToString({
 	styles,
 	tag,
 }: {
-	"styles": NonNullable<unknown>,
-	"tag":    string,
+	"styles": NonNullable<unknown>;
+	"tag":    string;
 }): Promise<Nullish<string>> {
 	return (
 		// parsing ready-made CSS strings to see if they're valid CSS
@@ -1119,8 +1119,8 @@ async function resolveDirectives({
 	"parentChain": LuxParentChain;
 	"tag":         string;
 }): Promise<{
-	"props":    Props & Record<string, NonNullable<unknown>>,
-	"metadata": LuxNodeMetadata,
+	"props":    Props & Record<string, NonNullable<unknown>>;
+	"metadata": LuxNodeMetadata;
 }> {
 	const p = props;
 	const propsId    = p != null && "id"    in p ? p["id"]    : undefined;
@@ -1606,8 +1606,8 @@ async function picoparseAndConvert({
 	input,
 	components,
 }: {
-	"input":      string,
-	"components": LuxPicoparserComponentRecord,
+	"input":      string;
+	"components": LuxPicoparserComponentRecord;
 }): Promise<LuxRenderable[]> {
 	const document = await picoparse(input);
 	const nodes    = await convertToLux({
@@ -2069,8 +2069,8 @@ function checkPropName({
 	name,
 	tag,
 }: {
-	"name": string,
-	"tag":  string,
+	"name": string;
+	"tag":  string;
 }): Promise<string> {
 	return (
 		LuxRegex.attributeName.test(name) ?
@@ -2085,9 +2085,9 @@ function getPropType({
 	tag,
 	value,
 }: {
-	"name":  string,
-	"tag":   string,
-	"value": unknown,
+	"name":  string;
+	"tag":   string;
+	"value": unknown;
 }): Promise<LuxPrimitiveProp> {
 	return (
 		value == null             ||
@@ -2145,8 +2145,8 @@ function indentationStringAtDepth({
 	indentation,
 	settings,
 }: {
-	"indentation": number,
-	"settings":    LuxRendererSettings,
+	"indentation": number;
+	"settings":    LuxRendererSettings;
 }): string {
 	return (
 		settings["newlineString"] +
@@ -2160,9 +2160,9 @@ async function drawFullProp({
 	tag,
 	value,
 }: {
-	"name":  string,
-	"tag":   string,
-	"value": string,
+	"name":  string;
+	"tag":   string;
+	"value": string;
 }): Promise<string> {
 	const left = await checkPropName({ "name": name, "tag": tag });
 	const right = escapeHtml(value, AlwaysEscapeInProps);
@@ -2175,9 +2175,9 @@ async function drawProp({
 	tag,
 	value,
 }: {
-	"name":  string,
-	"tag":   string,
-	"value": unknown,
+	"name":  string;
+	"tag":   string;
+	"value": unknown;
 }): Promise<Nullish<string>> {
 	if (name === $children) {
 		return undefined;
@@ -2233,8 +2233,8 @@ async function drawProps({
 	tag,
 	props,
 }: {
-	"tag":    string,
-	"props"?: Nullish<Props>,
+	"tag":    string;
+	"props"?: Nullish<Props>;
 }): Promise<Nullish<string[]>> {
 	if (props == null) {
 		return undefined;
@@ -2263,8 +2263,8 @@ function drawDoctypeTag({
 	doctype,
 	settings,
 }: {
-	"doctype":   Nullish<string>,
-	"settings"?: Partial<LuxRendererSettings>,
+	"doctype":   Nullish<string>;
+	"settings"?: Partial<LuxRendererSettings>;
 }): string {
 	const zoDoctype  = settings?.["allCapsDoctype"] ? "DOCTYPE" : "doctype";
 	// only allow case variants of zo html.
@@ -2389,10 +2389,10 @@ async function drawStartingTag({
 	settings,
 	indentation,
 }: {
-	"tag":         string,
-	"props"?:      Nullish<Props>,
-	"metadata":    LuxNodeMetadata,
-	"settings":    LuxRendererSettings,
+	"tag":         string;
+	"props"?:      Nullish<Props>;
+	"metadata":    LuxNodeMetadata;
+	"settings":    LuxRendererSettings;
 	"indentation": number;
 }): Promise<string> {
 	if (!LuxRegex.tagName.test(tag)) {
