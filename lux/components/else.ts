@@ -3,8 +3,8 @@ import { $ }    from "../exports.ts";
 
 
 
-const Else: Lux.Component = (_, lux) => (
-	$("", lux.directives, lux.children)
-);
+const Else: Lux.Component = (_, lux) => {
+	return $("", lux.directives, lux.children);
+};
 
 export default Else;

@@ -13,8 +13,8 @@ namespace Doctype {
 
 const Doctype: Lux.Component<Doctype.Props, Doctype.Children> = ({
 	is,
-}, lux) => (
-	$($doctype(is), lux.directives, lux.children)
-);
+}, lux) => {
+	return $($doctype(is), lux.directives, lux.children);
+};
 
 export default Doctype;

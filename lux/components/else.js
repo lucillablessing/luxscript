@@ -1,3 +1,5 @@
 import { $ } from "../exports.js";
-const Else = (_, lux) => ($("", lux.directives, lux.children));
+const Else = (_, lux) => {
+    return $("", lux.directives, lux.children);
+};
 export default Else;
