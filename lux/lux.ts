@@ -86,7 +86,7 @@ type LuxEnrichedProps<
 > = P & LuxDirectivesAndChildren;
 
 export type LuxDeclareIntrinsicElements<
-	E extends Record<string, AnyObject>
+	E extends Record<string, AnyObject>,
 > = {
 	[T in keyof E]: LuxEnrichedProps<Undepartial<E[T]>>;
 };
@@ -271,8 +271,8 @@ type LuxSpecialKey = (
 		[$with]: string | undefined;
 	}
 	| {
-		[$key]:  typeof $contextKey,
-		[$with]: LuxActiveContextInterface,
+		[$key]:  typeof $contextKey;
+		[$with]: LuxActiveContextInterface;
 	}
 );
 
@@ -558,7 +558,7 @@ function run(
 
 
 export function unsafe<T>(
-	block: (html: (string: string) => LuxRawHtmlNode) => T
+	block: (html: (string: string) => LuxRawHtmlNode) => T,
 ): T {
 	return block(string => new LuxRawHtmlNode({ content: string }));
 }
@@ -764,7 +764,8 @@ function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
 					"metadata":   { ...metadata, ...meaning },
 				} : state
 			);
-		}, { "annotation": annotation }
+		},
+		{ "annotation": annotation },
 	);
 }
 
@@ -1062,9 +1063,7 @@ async function resolveName({
 	"tag":         string;
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
-		name
-		.matchAll(LuxRegex.directivesSlot)
-		.map(([match, ]) => match),
+		name.matchAll(LuxRegex.directivesSlot).map(([match, ]) => match),
 		(state, match) => {
 			const index       = match.length - 1;
 			const isStarMatch = match[0] === "*";
@@ -1838,7 +1837,7 @@ export abstract class LuxTraverser<T> {
 
 	#asyncDoText: AsyncAction<string | number | bigint> = async text => {
 		await this.#asyncDoRunCallback({ ...AtText, "it": String(text) });
-	};
+	}
 
 
 	#asyncDoRawHtml: AsyncAction<LuxNodeInterface<"html">> = async it => {
@@ -2125,13 +2124,14 @@ function hasCharacterReferenceAtOffset(offset: number, string: string) {
 
 
 function escapeLooseAmpersands(string: string): string {
-	return string.replaceAll("&",
+	return string.replaceAll(
+		"&",
 		(_, offset: unknown) => (
 			typeof offset !== "number" ||
 			hasCharacterReferenceAtOffset(offset, string) ?
 			"&" :
 			"&amp;"
-		)
+		),
 	);
 }
 
@@ -2698,7 +2698,7 @@ export async function runSite(
 	const cookedSite = await renderSite(pages, settings);
 	await Promise.all(
 		Object.entries<string>(cookedSite)
-		.map(([name, contents]) => callback(name, contents))
+		.map(([name, contents]) => callback(name, contents)),
 	);
 }
 
@@ -2706,20 +2706,18 @@ export async function runSite(
 class LuxRenderer extends LuxTraverser<string> {
 	readonly #settings: LuxRendererSettings;
 	#indentation:       number = 0;
-
-	constructor(settings?: Undepartial<LuxRendererSettings> | undefined) {
-		super("");
-		this.#settings = initSettings(settings);
-	}
-
-
-	#resolve: LuxResolverFunction = cache(node => (
+	#resolve:           LuxResolverFunction = cache(node => (
 		resolveNode({
 			"node":        node,
 			"parentChain": this.parentChain,
 			"settings":    this.#settings,
 		})
 	));
+
+	constructor(settings?: Undepartial<LuxRendererSettings> | undefined) {
+		super("");
+		this.#settings = initSettings(settings);
+	}
 
 
 	#setIndentationToHigher: SyncAction<void> = () => {
@@ -3090,7 +3088,7 @@ namespace LuxError {
 		"the following children would have been rendered:\n" +
 		"<>\n" +
 		"{{shallowChildren|S}}" +
-		"</>"
+		"</>",
 	);
 
 
@@ -3103,7 +3101,7 @@ namespace LuxError {
 		"the following children would have been rendered:\n" +
 		"<>\n" +
 		"{{shallowChildren|S}}" +
-		"</>"
+		"</>",
 	);
 
 
@@ -3111,7 +3109,7 @@ namespace LuxError {
 		"contextName": string;
 	}> = luxError(
 		"context {{contextName|d}} was accessed in a component that " +
-		"wasn't located inside a provider for the context"
+		"wasn't located inside a provider for the context",
 	);
 
 
@@ -3132,7 +3130,7 @@ namespace LuxError {
 		"hint: if the tag was 'undefined', perhaps you wrote " +
 		"a JSX fragment ('<>...</>') and your JSX transpiler is " +
 		"configured wrong. make sure your `jsxFragmentFactory` or similar " +
-		"is defined correctly."
+		"is defined correctly.",
 	);
 
 
@@ -3146,7 +3144,7 @@ namespace LuxError {
 		"source code of the function:\n" +
 		"```\n" +
 		"{{fn|S}}\n" +
-		"```"
+		"```",
 	);
 
 
@@ -3157,7 +3155,7 @@ namespace LuxError {
 		"substring `-->`: \n" +
 		"```\n" +
 		"{{contents|S}}\n" +
-		"```"
+		"```",
 	);
 
 
@@ -3172,7 +3170,7 @@ namespace LuxError {
 		"on element <{{tag}}/> after resolving placeholders " +
 		"(original string with placeholders was {{name|d}}; " +
 		"list of replacements detected was {{replacements|d}}; " +
-		"the parent chain was {{parentNames|d}})"
+		"the parent chain was {{parentNames|d}})",
 	);
 
 
@@ -3181,7 +3179,7 @@ namespace LuxError {
 	}> = luxError(
 		"an element with an invalid tag name {{tag|d}} was found. " +
 		"tag names must be non-empty and may not contain certain " +
-		"characters such as `/` or `>`"
+		"characters such as `/` or `>`",
 	);
 
 
@@ -3191,7 +3189,7 @@ namespace LuxError {
 	}> = luxError(
 		"a malformed attribute name {{name|d}} was found on " +
 		"element <{{tag}}/>. attribute names must be non-empty and " +
-		"may not contain certain characters such as `/`, `=`, or `>`"
+		"may not contain certain characters such as `/`, `=`, or `>`",
 	);
 
 
@@ -3202,7 +3200,7 @@ namespace LuxError {
 		"an annotation may only have at most 1 ID, but " +
 		"multiple IDs were found inside of " +
 		"annotation {{annotation|d}}. " +
-		"the list of segments was {{segments|d}}."
+		"the list of segments was {{segments|d}}.",
 	);
 
 
@@ -3217,7 +3215,7 @@ namespace LuxError {
 		"<{{tag}}/> when resolving name {{name|d}}; " +
 		"required parent chain length {{requiredLength}}; " +
 		"found actual parent chain length {{length}}).\n" +
-		"the parent chain was {{parentNames|d}}"
+		"the parent chain was {{parentNames|d}}",
 	);
 
 
@@ -3227,7 +3225,7 @@ namespace LuxError {
 	}> = luxError(
 		"Picoparser encountered a tag named {{tag|d}} " +
 		"that was not found in the component record.\n" +
-		"the set of components was {{componentSet|d}}"
+		"the set of components was {{componentSet|d}}",
 	);
 
 
@@ -3241,7 +3239,7 @@ namespace LuxError {
 		"the following snippet was passed:\n" +
 		"```\n" +
 		"{{snippet|S}}\n" +
-		"```"
+		"```",
 	);
 
 
@@ -3255,7 +3253,7 @@ namespace LuxError {
 		"when rendering element <{{tag}}/> " +
 		"(prop name was {{name|d}}, value was {{value|d}}). " +
 		"primitive attributes may only be undefined, null, " +
-		"booleans, strings, numbers, or bigints"
+		"booleans, strings, numbers, or bigints",
 	);
 
 
@@ -3272,7 +3270,7 @@ namespace LuxError {
 		"the first invalid escape pair found was {{invalidEscape|d}}.\n" +
 		"the passed 'additionalEscapes' object was " +
 		"{{additionalEscapes|d}}.\n" +
-		"the full settings object was {{settings|d}}"
+		"the full settings object was {{settings|d}}",
 	);
 
 
@@ -3283,7 +3281,7 @@ namespace LuxError {
 		"the 'indentationString' setting was found to consist of " +
 		"not only whitespace. this can lead to invalid HTML. " +
 		"the string was {{indentationString|d}}. " +
-		"the full settings object was {{settings|d}}"
+		"the full settings object was {{settings|d}}",
 	);
 
 
@@ -3294,7 +3292,7 @@ namespace LuxError {
 		"the 'newlineString' setting was found to consist of " +
 		"not only whitespace. this can lead to invalid HTML. " +
 		"the string was {{newlineString|d}}. " +
-		"the full settings object was {{settings|d}}"
+		"the full settings object was {{settings|d}}",
 	);
 
 
@@ -3308,7 +3306,7 @@ namespace LuxError {
 		"the setting '{{key}}' was found to have the wrong type " +
 		"(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
 		"actual type: {{type|d}}). " +
-		"the full settings object was {{settings|d}}"
+		"the full settings object was {{settings|d}}",
 	);
 
 
@@ -3319,7 +3317,7 @@ namespace LuxError {
 	}> = luxError(
 		"a 'style:set' directive on element <{{tag}}/> was set to " +
 		"something other than a string or plain JavaScript object; " +
-		"found type: {{type|d}}. the exact value was: {{value|d}}"
+		"found type: {{type|d}}. the exact value was: {{value|d}}",
 	);
 
 
@@ -3333,7 +3331,7 @@ namespace LuxError {
 		"object with a key {{key|d}} mapped to a non-primitive value; " +
 		"found type {{type|d}}. properties in a 'style:set' object " +
 		"may only be undefined, null, booleans, strings, numbers, " +
-		"or bigints. the exact value found was: {{value|d}}"
+		"or bigints. the exact value found was: {{value|d}}",
 	);
 
 
@@ -3348,7 +3346,7 @@ namespace LuxError {
 		"hint: if this was an array, flatten it; the element factory can " +
 		"accept single-depth arrays among its children, but not higher.\n" +
 		"hint: if this was a Promise, await it; you can always make the " +
-		"containing component async."
+		"containing component async.",
 	);
 }
 
@@ -3356,26 +3354,26 @@ namespace LuxError {
 namespace LuxParadox {
 	export const asymmetricContexts: ParadoxOf<void> = luxParadox(
 		"something is wrong with contexts internally! " +
-		"a context was popped more often than it was pushed."
+		"a context was popped more often than it was pushed.",
 	);
 
 
 	export const asymmetricParentChain: ParadoxOf<void> = luxParadox(
 		"something is wrong with the Traverser class internally! " +
-		"a parent chain was popped more often than it was pushed."
+		"a parent chain was popped more often than it was pushed.",
 	);
 
 
 	export const createElementNullProps: ParadoxOf<void> = luxParadox(
 		"something is wrong with the element factory internally! " +
 		"one of two equal copies of the second argument is apparently " +
-		"nullish, while the other isn't."
+		"nullish, while the other isn't.",
 	);
 
 
 	export const impossibleResolvandName: ParadoxOf<void> = luxParadox(
 		"something is wrong with directives name resolution internally! " +
 		"a placeholder slot was found in the second traversal through a " +
-		"resolvand name, but not in the first traversal."
+		"resolvand name, but not in the first traversal.",
 	);
 }

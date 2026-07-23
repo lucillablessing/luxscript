@@ -375,9 +375,7 @@ async function unpackDirectives(directives) {
     };
 }
 async function resolveName({ name, parentChain, tag, }) {
-    const replacements = await promiseReduce(name
-        .matchAll(LuxRegex.directivesSlot)
-        .map(([match,]) => match), (state, match) => {
+    const replacements = await promiseReduce(name.matchAll(LuxRegex.directivesSlot).map(([match,]) => match), (state, match) => {
         const index = match.length - 1;
         const isStarMatch = match[0] === "*";
         const parentNode = (isStarMatch ?
@@ -1246,15 +1244,15 @@ export async function runSite(pages, settings, callback) {
 class LuxRenderer extends LuxTraverser {
     #settings;
     #indentation = 0;
-    constructor(settings) {
-        super("");
-        this.#settings = initSettings(settings);
-    }
     #resolve = cache(node => (resolveNode({
         "node": node,
         "parentChain": this.parentChain,
         "settings": this.#settings,
     })));
+    constructor(settings) {
+        super("");
+        this.#settings = initSettings(settings);
+    }
     #setIndentationToHigher = () => {
         this.#indentation++;
     };
