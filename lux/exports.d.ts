@@ -11,7 +11,7 @@ export import ForwardPipeIn = Lux.LuxForwardPipeIn;
 export import ForwardPipeOut = Lux.LuxForwardPipeOut;
 export import IntrinsicElements = Lux.LuxIntrinsicElements;
 export import Layout = Lux.LuxComponent;
-export import Node = Lux.LuxNodeInterface;
+export import NodeType = Lux.LuxNodeInterface;
 export import Page = Lux.LuxComponent;
 export import Prop = Lux.Prop;
 export import Props = Lux.Props;
@@ -42,6 +42,9 @@ export declare namespace Children {
 }
 export declare namespace Directives {
     const withAnnotation: typeof Lux.withAnnotation, withAnnotationReplacedBy: typeof Lux.withAnnotationReplacedBy, withClasses: typeof Lux.withClasses, withClassesReplacedBy: typeof Lux.withClassesReplacedBy, withStyles: typeof Lux.withStyles, withStylesReplacedBy: typeof Lux.withStylesReplacedBy;
+}
+export declare namespace Node {
+    const getTag: typeof Lux.getTag, getProps: typeof Lux.getProps, getDirectives: typeof Lux.getDirectives, getChildren: typeof Lux.getChildren;
 }
 export declare namespace Picoparser {
     const from: typeof Lux.picoparserFrom;

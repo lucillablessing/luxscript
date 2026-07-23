@@ -3,7 +3,17 @@ import { $, $doctype } from "../exports.ts";
 
 
 
-const Doctype: Lux.Component<{ "is"?: string }, string> = ({ is }, lux) => (
+namespace Doctype {
+	export type Props = {
+		"is"?: string;
+	};
+
+	export type Children = string;
+}
+
+const Doctype: Lux.Component<Doctype.Props, Doctype.Children> = ({
+	is,
+}, lux) => (
 	$($doctype(is), lux.directives, lux.children)
 );
 

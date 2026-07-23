@@ -10,7 +10,7 @@ export function display(it) {
                         String(it));
 }
 export function displayArray(items) {
-    const inner = items.map(it => `${display(it)}`).join(", ");
+    const inner = items.map(display).join(", ");
     return `[${inner}]`;
 }
 export function displayFunction(fn) {

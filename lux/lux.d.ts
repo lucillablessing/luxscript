@@ -122,6 +122,10 @@ export declare const $context: (it: LuxActiveContextInterface) => {
 };
 export declare function createElement<P extends Props, C extends LuxRenderable>(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface>;
 export declare const $: typeof createElement;
+export declare function getTag(node: LuxNodeInterface): string;
+export declare function getProps(node: LuxNodeInterface): Nullish<object>;
+export declare function getDirectives(node: LuxNodeInterface): LuxDirectivesLike;
+export declare function getChildren(node: LuxNodeInterface): LuxRenderable[] | undefined;
 export declare function unsafe<T>(block: (html: (string: string) => LuxRawHtmlNode) => T): T;
 export declare class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
     readonly inner: LuxRawHtmlNodeInnerInterface;

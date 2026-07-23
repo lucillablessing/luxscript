@@ -14,7 +14,7 @@ export import ForwardPipeIn            = Lux.LuxForwardPipeIn;
 export import ForwardPipeOut           = Lux.LuxForwardPipeOut;
 export import IntrinsicElements        = Lux.LuxIntrinsicElements;
 export import Layout                   = Lux.LuxComponent;
-export import Node                     = Lux.LuxNodeInterface;
+export import NodeType                 = Lux.LuxNodeInterface;
 export import Page                     = Lux.LuxComponent;
 export import Prop                     = Lux.Prop;
 export import Props                    = Lux.Props;
@@ -68,6 +68,16 @@ export namespace Directives {
 		withClassesReplacedBy,
 		withStyles,
 		withStylesReplacedBy,
+	} = Lux;
+}
+
+
+export namespace Node {
+	export const {
+		getTag,
+		getProps,
+		getDirectives,
+		getChildren,
 	} = Lux;
 }
 

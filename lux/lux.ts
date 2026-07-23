@@ -2,7 +2,7 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }                       from "@rgrove/parse-xml";
+         XmlText }                               from "@rgrove/parse-xml";
 import { AllKeysFrom,
          AnyObject,
          AssertExtends,
@@ -16,17 +16,14 @@ import { AllKeysFrom,
          Undepartial,
          assertExtends,
          panic,
-         unreachable }                   from "./helpers/types.ts";
-import { kebabCase }                     from "./helpers/casing.ts";
-import { compare, putFirst, putLastIf }  from "./helpers/compare.ts";
-import { displayFunction, format }       from "./helpers/display.ts";
-import { cache }                         from "./helpers/misc.ts";
-import { Fail, Ok, promiseReduce }       from "./helpers/promise.ts";
-import { isEmptyRecord,
-         isRecord,
-         recordReduce,
-         typeOf }                        from "./helpers/record.ts";
-import { deprefix, desuffix, replaceBy } from "./helpers/string.ts";
+         unreachable }                           from "./helpers/types.ts";
+import { kebabCase }                             from "./helpers/casing.ts";
+import { compare, putFirst, putLastIf }          from "./helpers/compare.ts";
+import { displayFunction, format }               from "./helpers/display.ts";
+import { cache, typeOf }                         from "./helpers/misc.ts";
+import { Fail, Ok, promiseReduce }               from "./helpers/promise.ts";
+import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.ts";
+import { deprefix, desuffix, replaceBy }         from "./helpers/string.ts";
 
 
 
@@ -487,7 +484,7 @@ export const $ = createElement;
 
 
 
-function getTag(node: LuxNodeInterface): string {
+export function getTag(node: LuxNodeInterface): string {
 	return (
 		node.type === "atomic"  ? node.inner.tag :
 		node.type === "virtual" ? node.inner(it => it.tag.name) :
@@ -496,7 +493,7 @@ function getTag(node: LuxNodeInterface): string {
 }
 
 
-function getProps(node: LuxNodeInterface): Nullish<object> {
+export function getProps(node: LuxNodeInterface): Nullish<object> {
 	return (
 		node.type === "atomic"  ? node.inner.props :
 		node.type === "virtual" ? node.inner(it => it.props) :
@@ -505,7 +502,7 @@ function getProps(node: LuxNodeInterface): Nullish<object> {
 }
 
 
-function getDirectives(node: LuxNodeInterface): LuxDirectivesLike {
+export function getDirectives(node: LuxNodeInterface): LuxDirectivesLike {
 	return (
 		node.type === "comment"  ||
 		node.type === "fragment" ||
@@ -517,7 +514,9 @@ function getDirectives(node: LuxNodeInterface): LuxDirectivesLike {
 }
 
 
-function getChildren(node: LuxNodeInterface): LuxRenderable[] | undefined {
+export function getChildren(
+	node: LuxNodeInterface,
+): LuxRenderable[] | undefined {
 	return (
 		node.type === "comment"  ||
 		node.type === "fragment" ||

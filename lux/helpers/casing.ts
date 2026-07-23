@@ -21,9 +21,9 @@ function asciiUppercase(input: string): string {
 
 
 function asciiWords(
-	joinand: string,
-	firstMapper:  (it: string, index: number) => string,
-	restMapper:   (it: string, index: number) => string = firstMapper,
+	joinand:     string,
+	firstMapper: (it: string, index: number) => string,
+	restMapper:  (it: string, index: number) => string = firstMapper,
 ): (input: string) => string {
 	return function(input) {
 		const splitWords = (

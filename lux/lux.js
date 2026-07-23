@@ -3,9 +3,9 @@ import { assertExtends, panic, unreachable } from "./helpers/types.js";
 import { kebabCase } from "./helpers/casing.js";
 import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
-import { cache } from "./helpers/misc.js";
+import { cache, typeOf } from "./helpers/misc.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
-import { isEmptyRecord, isRecord, recordReduce, typeOf } from "./helpers/record.js";
+import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
 export const $commentKey = Symbol("$comment");
 export const $fragmentKey = Symbol("$fragment");
@@ -96,17 +96,17 @@ export function createElement(...inputs) {
             }))));
 }
 export const $ = createElement;
-function getTag(node) {
+export function getTag(node) {
     return (node.type === "atomic" ? node.inner.tag :
         node.type === "virtual" ? node.inner(it => it.tag.name) :
             "");
 }
-function getProps(node) {
+export function getProps(node) {
     return (node.type === "atomic" ? node.inner.props :
         node.type === "virtual" ? node.inner(it => it.props) :
             undefined);
 }
-function getDirectives(node) {
+export function getDirectives(node) {
     return (node.type === "comment" ||
         node.type === "fragment" ||
         node.type === "atomic" ||
@@ -114,7 +114,7 @@ function getDirectives(node) {
         node.type === "virtual" ? node.inner(it => it.directives) :
             undefined);
 }
-function getChildren(node) {
+export function getChildren(node) {
     return (node.type === "comment" ||
         node.type === "fragment" ||
         node.type === "atomic" ||

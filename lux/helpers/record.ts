@@ -31,15 +31,3 @@ export function recordReduce<T, U>(
 	}
 	return state;
 }
-
-
-export function typeOf(it: unknown): string {
-	if (it === null) {
-		return "null";
-	} else if (typeof it === "object" && !isRecord(it)) {
-		const proto: unknown = Object.getPrototypeOf(it);
-		return proto?.constructor.name ?? "object";
-	} else {
-		return typeof it;
-	}
-}

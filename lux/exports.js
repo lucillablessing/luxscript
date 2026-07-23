@@ -8,6 +8,10 @@ export var Directives;
 (function (Directives) {
     Directives.withAnnotation = Lux.withAnnotation, Directives.withAnnotationReplacedBy = Lux.withAnnotationReplacedBy, Directives.withClasses = Lux.withClasses, Directives.withClassesReplacedBy = Lux.withClassesReplacedBy, Directives.withStyles = Lux.withStyles, Directives.withStylesReplacedBy = Lux.withStylesReplacedBy;
 })(Directives || (Directives = {}));
+export var Node;
+(function (Node) {
+    Node.getTag = Lux.getTag, Node.getProps = Lux.getProps, Node.getDirectives = Lux.getDirectives, Node.getChildren = Lux.getChildren;
+})(Node || (Node = {}));
 export var Picoparser;
 (function (Picoparser) {
     Picoparser.from = Lux.picoparserFrom;

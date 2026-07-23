@@ -16,7 +16,7 @@ export function display(it: unknown): string {
 
 
 export function displayArray(items: unknown[] | readonly unknown[]): string {
-	const inner = items.map(it => `${display(it)}`).join(", ");
+	const inner = items.map(display).join(", ");
 	return `[${inner}]`;
 }
 

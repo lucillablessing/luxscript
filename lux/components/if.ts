@@ -1,6 +1,5 @@
-import * as Lux        from "../exports.ts";
-import { $, Children } from "../exports.ts";
-import Else            from "./else.ts";
+import * as Lux              from "../exports.ts";
+import { $, Children, Node } from "../exports.ts";
 
 
 
@@ -12,17 +11,16 @@ namespace If {
 }
 
 const If: Lux.Component<If.Props> = (props, lux) => {
-	const children = Children.toArray(lux.children);
+	const children    = Children.toArray(lux.children);
 	const checkPassed = Boolean(
 		(!("true"  in props) ||  props["true"]) &&
-		(!("false" in props) || !props["false"])
+		(!("false" in props) || !props["false"]),
 	);
 	const filteredChildren = children.filter(child => (
 		checkPassed !== (
-			child != null             &&
+			child != null &&
 			typeof child === "object" &&
-			child.type === "virtual"  &&
-			child.inner(({ tag }) => tag === Else)
+			Node.getTag(child) === "Else"
 		)
 	));
 	return $("", lux.directives, filteredChildren);
