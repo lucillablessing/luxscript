@@ -81,11 +81,6 @@ export type LuxPureProps<
 	P extends Props = Props,
 > = LuxDirectivesRemovedFrom<LuxChildrenRemovedFrom<P>>;
 
-type LuxComponentProps<
-	P extends Props         = Props,
-	C extends LuxRenderable = LuxRenderable,
-> = LuxChildrenAddedTo<LuxPureProps<P>, C>;
-
 type LuxEnrichedProps<
 	P extends Props = Props,
 > = P & LuxDirectivesAndChildren;
@@ -101,11 +96,16 @@ export type Prop<
 	K extends keyof LuxIntrinsicElementsInternal[T] | undefined,
 > = LuxIntrinsicElementsInternal[T][NonNullable<K>];
 
+type LuxComponentProps<
+	P extends Props         = Props,
+	C extends LuxRenderable = LuxRenderable,
+> = LuxChildrenAddedTo<LuxPureProps<P>, C>;
+
 type LuxComponentIntrinsicProps<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = LuxChildrenAddedTo<PropsOf<T, P>, C>;
+> = LuxChildrenAddedTo<PropsOf<T, P>, C> & LuxIntrinsicElementsInternal[T];
 
 export type LuxComponentIn<
 	P extends Props         = Props,

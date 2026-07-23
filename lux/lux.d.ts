@@ -9,13 +9,13 @@ export type Props = object;
 export type AnyProps = AnyObject;
 export type PropsOf<T extends TagName, P extends Props = Props> = (AreIntrinsicElementTypingsGiven extends true ? LuxIntrinsicElementsInternal[T] : {}) & LuxPureProps<P>;
 export type LuxPureProps<P extends Props = Props> = LuxDirectivesRemovedFrom<LuxChildrenRemovedFrom<P>>;
-type LuxComponentProps<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = LuxChildrenAddedTo<LuxPureProps<P>, C>;
 type LuxEnrichedProps<P extends Props = Props> = P & LuxDirectivesAndChildren;
 export type LuxDeclareIntrinsicElements<E extends Record<string, AnyObject>> = {
     [T in keyof E]: LuxEnrichedProps<Undepartial<E[T]>>;
 };
 export type Prop<T extends TagName, K extends keyof LuxIntrinsicElementsInternal[T] | undefined> = LuxIntrinsicElementsInternal[T][NonNullable<K>];
-type LuxComponentIntrinsicProps<T extends TagName = TagName, P extends Props = Props, C extends LuxRenderable = LuxRenderable> = LuxChildrenAddedTo<PropsOf<T, P>, C>;
+type LuxComponentProps<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = LuxChildrenAddedTo<LuxPureProps<P>, C>;
+type LuxComponentIntrinsicProps<T extends TagName = TagName, P extends Props = Props, C extends LuxRenderable = LuxRenderable> = LuxChildrenAddedTo<PropsOf<T, P>, C> & LuxIntrinsicElementsInternal[T];
 export type LuxComponentIn<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = [
     LuxComponentProps<P, C>,
     LuxComponentKernelInterface<P, C>
