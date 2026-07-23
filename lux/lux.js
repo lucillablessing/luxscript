@@ -963,6 +963,7 @@ async function drawProps({ tag, props, }) {
     }
     else {
         const drawnProps = await Promise.all(sortProps(props)
+            .map(([key, value]) => ([deprefix("_", key), value]))
             .map(([key, value]) => drawProp({
             "name": key,
             "tag": tag,
