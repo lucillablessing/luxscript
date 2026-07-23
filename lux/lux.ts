@@ -1992,7 +1992,8 @@ type LuxResolverFunction = (
 
 type LuxHtmlEscapes = Record<string, string>;
 
-type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
+type LuxRendererPageRecord = Record<string, LuxComponent<{}, undefined>>;
+
 type LuxRendererCookedPageRecord = Record<string, string>;
 
 type LuxRendererSettings = {
@@ -2310,7 +2311,9 @@ function drawComment({
 		""
 	);
 	const demptyChildren = children?.filter(childIsDempty);
-	const stringChildren = demptyChildren?.filter(it => typeof it === "string");
+	const stringChildren = demptyChildren?.filter(it => (
+		typeof it === "string"
+	));
 	if (
 		demptyChildren != null &&
 		stringChildren != null &&

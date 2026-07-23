@@ -995,7 +995,7 @@ function drawComment({ children, indentation, metadata, settings, }) {
         }) :
         "");
     const demptyChildren = children?.filter(childIsDempty);
-    const stringChildren = demptyChildren?.filter(it => typeof it === "string");
+    const stringChildren = demptyChildren?.filter(it => (typeof it === "string"));
     if (demptyChildren != null &&
         stringChildren != null &&
         demptyChildren.length !== stringChildren.length) {
