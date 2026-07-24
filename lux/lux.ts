@@ -776,7 +776,9 @@ function parseAnnotationSegments(
 	if (annotation === "") {
 		return Ok({ "classes": [] });
 	} else {
-		const segments = annotation.split(LuxRegex.annotationSegmentBorder);
+		const segments = annotation.split(
+			new RegExp(LuxRegex.annotationSegmentBorder, "g"),
+		);
 		return promiseReduce<string, Omit<LuxParsedAnnotation, "metadata">>(
 			segments,
 			(state, segment) => {
@@ -1063,7 +1065,9 @@ async function resolveName({
 	"tag":         string;
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
-		name.matchAll(LuxRegex.directivesSlot).map(([match, ]) => match),
+		name.matchAll(
+			new RegExp(LuxRegex.directivesSlot, "g"),
+		).map(([match, ]) => match),
 		(state, match) => {
 			const index       = match.length - 1;
 			const isStarMatch = match[0] === "*";
@@ -1087,9 +1091,13 @@ async function resolveName({
 		},
 		Ok(new Map()),
 	);
-	const resolvedName = name.replaceAll(LuxRegex.directivesSlot, match => (
-		replacements.get(match) ?? panic(LuxParadox.impossibleResolvandName())
-	));
+	const resolvedName = name.replaceAll(
+		new RegExp(LuxRegex.directivesSlot, "g"),
+		match => (
+			replacements.get(match) ??
+			panic(LuxParadox.impossibleResolvandName())
+		),
+	);
 	return (
 		AnnotationBannedCharacters.some(sigil => (
 			resolvedName.includes(sigil)
@@ -2955,7 +2963,7 @@ namespace LuxRegex {
 			"[#.]"    /*     literal `#` (ID segment)
 			.                or literal `.` (class segment)               */ +
 		")"           /* end. (the actual capture is an empty string)     */ ,
-	"g");
+	"");
 
 	// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
 	export const attributeName = new RegExp(
@@ -3000,7 +3008,7 @@ namespace LuxRegex {
 		"[&*]"    /* literal `&` (parent from the virtual ones only),
 		.            or literal `*` (atomic or virtual parent),           */ +
 		"\\+*"    /* then literal `+`, any number of times.               */ ,
-	"g");
+	"");
 
 	// https://dom.spec.whatwg.org/#namespaces
 	export const tagName = new RegExp(
