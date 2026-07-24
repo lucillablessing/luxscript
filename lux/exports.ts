@@ -35,6 +35,7 @@ export const {
 	$doctype:      $doctype,
 	$context:      $context,
 	LuxTraverser:  Traverser,
+	anonymous:     anonymous,
 	createContext: createContext,
 	createElement: createElement,
 	forward:       forward,

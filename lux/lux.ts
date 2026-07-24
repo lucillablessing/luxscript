@@ -564,6 +564,11 @@ export function unsafe<T>(
 }
 
 
+export function anonymous<F extends Function>(fn: F): F {
+	return fn;
+}
+
+
 export class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
 	readonly type = "html";
 	constructor(readonly inner: LuxRawHtmlNodeInnerInterface) {}

@@ -36,7 +36,7 @@ export declare const $: typeof Lux.createElement, $key: symbol, $with: symbol, $
         push: (id: symbol) => void;
         pop: (id: symbol) => void;
     };
-}, Traverser: typeof Lux.LuxTraverser, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
+}, Traverser: typeof Lux.LuxTraverser, anonymous: typeof Lux.anonymous, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
 export declare namespace Children {
     const isEmpty: typeof Lux.childIsEmpty, isDempty: typeof Lux.childIsDempty, isPrimitive: typeof Lux.childIsPrimitive, isDprimitive: typeof Lux.childIsDprimitive, allEmpty: typeof Lux.childrenAllEmpty, allPrimitive: typeof Lux.childrenAllPrimitive, toArray: typeof Lux.childrenToArray, demptyToArray: typeof Lux.demptyChildrenToArray, filterDempty: typeof Lux.childrenFilterDempty, flat: typeof Lux.flatChildren, flatDempty: typeof Lux.flatDemptyChildren, join: typeof Lux.joinChildren;
 }

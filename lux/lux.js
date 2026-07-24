@@ -141,6 +141,9 @@ function run(id, node) {
 export function unsafe(block) {
     return block(string => new LuxRawHtmlNode({ content: string }));
 }
+export function anonymous(fn) {
+    return fn;
+}
 export class LuxRawHtmlNode {
     inner;
     type = "html";
