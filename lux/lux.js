@@ -253,7 +253,7 @@ function parseAnnotationSegments(annotation) {
         return Ok({ "classes": [] });
     }
     else {
-        const segments = annotation.split(LuxRegex.annotationSegmentBorder);
+        const segments = annotation.split(new RegExp(LuxRegex.annotationSegmentBorder, "g"));
         return promiseReduce(segments, (state, segment) => {
             const { id, classes } = state;
             return (segment.startsWith("#") ? (id != null ? Fail(LuxError.multipleIds({
@@ -375,7 +375,7 @@ async function unpackDirectives(directives) {
     };
 }
 async function resolveName({ name, parentChain, tag, }) {
-    const replacements = await promiseReduce(name.matchAll(LuxRegex.directivesSlot).map(([match,]) => match), (state, match) => {
+    const replacements = await promiseReduce(name.matchAll(new RegExp(LuxRegex.directivesSlot, "g")).map(([match,]) => match), (state, match) => {
         const index = match.length - 1;
         const isStarMatch = match[0] === "*";
         const parentNode = (isStarMatch ?
@@ -392,7 +392,8 @@ async function resolveName({ name, parentChain, tag, }) {
             [match, kebabCase(getTag(parentNode))],
         ])));
     }, Ok(new Map()));
-    const resolvedName = name.replaceAll(LuxRegex.directivesSlot, match => (replacements.get(match) ?? panic(LuxParadox.impossibleResolvandName())));
+    const resolvedName = name.replaceAll(new RegExp(LuxRegex.directivesSlot, "g"), match => (replacements.get(match) ??
+        panic(LuxParadox.impossibleResolvandName())));
     return (AnnotationBannedCharacters.some(sigil => (resolvedName.includes(sigil))) ?
         Fail(LuxError.invalidResolvedName({
             "name": name,
@@ -1451,7 +1452,7 @@ var LuxRegex;
         "(?=" +
         "[#.]"
         +
-            ")", "g");
+            ")", "");
     LuxRegex.attributeName = new RegExp("^" +
         "[^" +
         "\\x00-\\x20" +
@@ -1485,7 +1486,7 @@ var LuxRegex;
         "$", "");
     LuxRegex.directivesSlot = new RegExp("[&*]"
         +
-            "\\+*", "g");
+            "\\+*", "");
     LuxRegex.tagName = new RegExp("^" +
         "(?:" +
         "[A-Za-z]" +
