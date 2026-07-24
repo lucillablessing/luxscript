@@ -974,7 +974,7 @@ async function styleObjectToString({
 		verifiedStyles
 		.filter(it => it != null)
 		.toSorted(([a, ], [b, ]) => compare(a, b))
-		.map(([key, value]) => `${kebabCase(key)}: ${value.trim()}`)
+		.map(([key, value]) => `${key.trim()}: ${value.trim()}`)
 		.join("; ")
 	);
 }
