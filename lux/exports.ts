@@ -25,15 +25,14 @@ export import TagName                  = Lux.TagName;
 export import JSX                      = Lux.JSX;
 
 
-
 export const {
 	$:             $,
+	$fragment:     $fragment,
+	$comment:      $comment,
+	$context:      $context,
+	$doctype:      $doctype,
 	$key:          $key,
 	$with:         $with,
-	$comment:      $comment,
-	$fragment:     $fragment,
-	$doctype:      $doctype,
-	$context:      $context,
 	LuxTraverser:  Traverser,
 	anonymous:     anonymous,
 	createContext: createContext,

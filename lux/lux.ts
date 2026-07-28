@@ -14,7 +14,6 @@ import { AllKeysFrom,
          ReplaceParameter,
          Tail,
          Undepartial,
-         assertExtends,
          panic,
          unreachable }                           from "./helpers/types.ts";
 import { kebabCase }                             from "./helpers/casing.ts";
@@ -532,7 +531,7 @@ export function getChildren(
 function run(
 	id:   symbol,
 	node: LuxNodeInterface,
-): Promise<LuxRenderable> {
+): Promise<Exclude<LuxRenderable, undefined>> {
 	return (
 		node.type !== "virtual" ? Ok(node) : node.inner(async ({
 			tag,
@@ -551,7 +550,16 @@ function run(
 				children:   children,
 				directives: isolateDirectives(directives),
 			});
-			return await tag(extendedProps, lux);
+			const result = await tag(extendedProps, lux);
+			return (
+				result === undefined ?
+				Fail(LuxError.componentReturnedUndefined({
+					"tag": getTag(node),
+					"lux": lux,
+					"fn":  tag,
+				})) :
+				result
+			);
 		})
 	);
 }
@@ -748,7 +756,8 @@ function annotationFrom(
 ): LuxAnnotationIntermediate {
 	return (
 		source == null              ? [] :
-		typeof source === "boolean" ? [".&"] :
+		source === false            ? [] :
+		source === true             ? [".&"] :
 		typeof source === "string"  ? [source] :
 		[...source].flat(Infinity).flatMap(annotationFrom)
 	);
@@ -979,7 +988,9 @@ async function styleObjectToString({
 		verifiedStyles
 		.filter(it => it != null)
 		.toSorted(([a, ], [b, ]) => compare(a, b))
-		.map(([key, value]) => `${key.trim()}: ${value.trim()}`)
+		.map(([key, value]) => (
+			`${key.trim().replaceAll("_", "-")}: ${value.trim()}`
+		))
 		.join("; ")
 	);
 }
@@ -1777,10 +1788,10 @@ const AfterVirtual = {
 
 
 export abstract class LuxTraverser<T> {
-	abstract readonly run: LuxTraverserCallback;
-	protected readonly id: symbol = Symbol();
-	protected state:       T;
-	protected parentChain: LuxParentChain = [];
+	readonly #id:                    symbol = Symbol();
+	protected abstract readonly run: LuxTraverserCallback;
+	protected state:                 T;
+	protected parentChain:           LuxParentChain = [];
 
 	constructor(initialState: T) {
 		this.state = initialState;
@@ -1810,14 +1821,14 @@ export abstract class LuxTraverser<T> {
 	#doContextPush: (
 		node: LuxNodeInterface<"context">,
 	) => void = node => {
-		node.inner.context.push(this.id);
+		node.inner.context.push(this.#id);
 	}
 
 
 	#doContextPop: (
 		context: LuxNodeInterface<"context">,
 	) => void = node => {
-		node.inner.context.pop(this.id);
+		node.inner.context.pop(this.#id);
 	}
 
 
@@ -1896,7 +1907,7 @@ export abstract class LuxTraverser<T> {
 	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">> = async it => {
 		this.#setParentChainToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
-		await this.#asyncDoNode(await run(this.id, it));
+		await this.#asyncDoNode(await run(this.#id, it));
 		await this.#asyncDoRunCallback({ ...AfterVirtual, it });
 		this.#setParentChainToPop(it);
 	}
@@ -1918,7 +1929,13 @@ export abstract class LuxTraverser<T> {
 					case "comment":  await this.#asyncDoComment(it);  break;
 					case "doctype":  await this.#asyncDoDoctype(it);  break;
 					case "html":     await this.#asyncDoRawHtml(it);  break;
-					default: unreachable(it);
+					default: {
+						unreachable(it);
+						return Fail(LuxError.traversedChildWrongType({
+							"child": it,
+							"type":  typeOf(it),
+						}));
+					}
 				}
 			} break;
 			case typeof it === "function": {
@@ -2568,62 +2585,76 @@ function resolveNode({
 }
 
 
+function mergeSetting<K extends keyof LuxRendererSettings>(
+	a:   Undepartial<LuxRendererSettings>,
+	b:   LuxRendererSettings,
+	key: K,
+): LuxRendererSettings[K] {
+	const first  = a[key];
+	const second = b[key];
+	return (
+		typeof first  === "object" &&
+		typeof second === "object" &&
+		first  != null &&
+		second != null
+	) ? { ...first, ...second } : (first ?? second);
+}
+
+
 function initSettings(
 	settings: Undepartial<LuxRendererSettings> | undefined,
 ): LuxRendererSettings {
-	const s = settings ?? DefaultSettings;
-	const d = DefaultSettings;
+	const a = settings ?? DefaultSettings;
+	const b = DefaultSettings;
 	return {
-		"additionalEscapes": {
-			...s["additionalEscapes"],
-			...d["additionalEscapes"],
-		},
-		"allCapsDoctype":    s["allCapsDoctype"]    ?? d["allCapsDoctype"],
-		"finalNewline":      s["finalNewline"]      ?? d["finalNewline"],
-		"indentationString": s["indentationString"] ?? d["indentationString"],
-		"indentHtmlTag":     s["indentHtmlTag"]     ?? d["indentHtmlTag"],
-		"newlineString":     s["newlineString"]     ?? d["newlineString"],
-		"trailingSlash":     s["trailingSlash"]     ?? d["trailingSlash"],
+		"additionalEscapes": mergeSetting(a, b, "additionalEscapes"),
+		"allCapsDoctype":    mergeSetting(a, b, "allCapsDoctype"),
+		"finalNewline":      mergeSetting(a, b, "finalNewline"),
+		"indentationString": mergeSetting(a, b, "indentationString"),
+		"indentHtmlTag":     mergeSetting(a, b, "indentHtmlTag"),
+		"newlineString":     mergeSetting(a, b, "newlineString"),
+		"trailingSlash":     mergeSetting(a, b, "trailingSlash"),
 	};
 }
 
 
-function validateSettingTypes(
+function checkSettingType<K extends keyof LuxRendererSettings>(
+	settings:     LuxRendererSettings,
+	key:          K,
+	expectedType: string,
+	predicate?:   FunctionOf<[LuxRendererSettings[K]], boolean>,
+) : [K, string] | undefined {
+	return (
+		predicate?.(settings[key]) ?? typeof settings[key] === expectedType ?
+		undefined :
+		[key, expectedType]
+	);
+}
+
+
+function checkSettingTypes(
 	settings: LuxRendererSettings,
 ): Promise<LuxRendererSettings> {
-	const {
-		additionalEscapes,
-		allCapsDoctype,
-		finalNewline,
-		indentationString,
-		indentHtmlTag,
-		newlineString,
-		trailingSlash,
-		...nothingElse
-	} = settings;
-	// make sure `nothingElse` is an empty object
-	// (if a setting is added in the future, typescript will
-	// fail to typecheck this)
-	assertExtends<keyof typeof nothingElse, never>();
+	const s = settings;
+	const isPlainObject = [
+		"plain object",
+		isRecord,
+	] as const;
+	const isTrailingSlashMode = [
+		TrailingSlashModes.join(" | "),
+		(it: LuxTrailingSlashMode) => TrailingSlashModes.includes(it),
+	] as const;
 	const maybeWrongTypeKey: (
 		| [keyof LuxRendererSettings, string]
 		| undefined
 	) = (
-		!isRecord(additionalEscapes) ?
-		["additionalEscapes", "simple object"] :
-		typeof allCapsDoctype !== "boolean" ?
-		["allCapsDoctype", "boolean"] :
-		typeof finalNewline !== "boolean" ?
-		["finalNewline", "boolean"] :
-		typeof indentationString !== "string" ?
-		["indentationString", "string"] :
-		typeof indentHtmlTag !== "boolean" ?
-		["indentHtmlTag", "boolean"] :
-		typeof newlineString !== "string" ?
-		["newlineString", "string"] :
-		!TrailingSlashModes.includes(trailingSlash) ?
-		["trailingSlash", TrailingSlashModes.join(" | ")] :
-		undefined
+		checkSettingType(s, "additionalEscapes", ...isPlainObject) ??
+		checkSettingType(s, "allCapsDoctype",    "boolean")        ??
+		checkSettingType(s, "finalNewline",      "boolean")        ??
+		checkSettingType(s, "indentationString", "string")         ??
+		checkSettingType(s, "indentHtmlTag",     "boolean")        ??
+		checkSettingType(s, "newlineString",     "string")         ??
+		checkSettingType(s, "trailingSlash",     ...isTrailingSlashMode)
 	);
 	if (maybeWrongTypeKey == null) {
 		return Ok(settings);
@@ -2640,6 +2671,28 @@ function validateSettingTypes(
 }
 
 
+function isBadCharacterReference(
+	escapand: string,
+	escape:   string,
+): boolean {
+	if ([...escapand].length !== 1) {
+		return false;
+	} else {
+		const match  = LuxRegex.characterReference.exec(escape);
+		const groups = match?.["groups"];
+		return (
+			match == null ?
+			false :
+			groups?.["decimal"] != null ?
+			escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
+			groups?.["hex"] != null ?
+			escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
+			true
+		);
+	}
+}
+
+
 async function validateSettings(
 	settings: LuxRendererSettings,
 ): Promise<void> {
@@ -2647,13 +2700,13 @@ async function validateSettings(
 		additionalEscapes,
 		indentationString,
 		newlineString,
-	} = await validateSettingTypes(settings);
-	if (!/^\s+$/.test(indentationString)) {
+	} = await checkSettingTypes(settings);
+	if (!/^[ \t]*$/.test(indentationString)) {
 		return Fail(LuxError.settingsIndentationStringNotWhitespace({
 			"settings":          settings,
 			"indentationString": indentationString,
 		}));
-	} else if (!/^\s+$/.test(newlineString)) {
+	} else if (!/^[\r\n]*$/.test(newlineString)) {
 		return Fail(LuxError.settingsNewlineStringNotWhitespace({
 			"settings":      settings,
 			"newlineString": newlineString,
@@ -2662,13 +2715,10 @@ async function validateSettings(
 		const additionalEscapesList = Object.entries<string>(
 			additionalEscapes,
 		);
-		const maybeInvalidEscape = (
-			additionalEscapesList
-			.find(([escapand, escape]) => (
-				[...escapand].length !== 1 ||
-				!LuxRegex.characterReference.test(escape)
-			))
-		);
+		const maybeInvalidEscape = additionalEscapesList.find(([
+			escapand,
+			escape,
+		]) => isBadCharacterReference(escapand, escape));
 		return (
 			maybeInvalidEscape != null ?
 			Fail(LuxError.settingsBadAdditionalEscapes({
@@ -2682,11 +2732,11 @@ async function validateSettings(
 }
 
 
-export function render(
-	children:  LuxChildren,
+export async function render(
+	children:  LuxChildren | Promise<LuxChildren>,
 	settings?: Partial<LuxRendererSettings>,
 ): Promise<string> {
-	return new LuxRenderer(settings).traverse(children);
+	return new LuxRenderer(settings).traverse(await children);
 }
 
 
@@ -2699,7 +2749,7 @@ export async function renderSite(
 			Object.entries<LuxComponent<{}, undefined>>(pages)
 			.map<Promise<readonly [string, string]>>(
 				async ([fileName, page]) => {
-					const document     = await $(page, null);
+					const document     = $(page, null);
 					const renderedPage = await render(document, settings);
 					return [fileName, renderedPage] as const;
 				},
@@ -2986,27 +3036,30 @@ namespace LuxRegex {
 
 	// https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
 	export const characterReference = new RegExp(
-		"^"                    /* beginning of text,                      */ +
-		"&"                    /* then literal `&`,                       */ +
-		"(?:"                  /* then:                                   */ +
-			"["                /*     one of:                             */ +
-				"A-Za-z0-9"    /*         ASCII letters/digits            */ +
-			"]+"               /*     end, some number of times
-			.                         (named character references);       */ +
-			"|#"               /*     or else literal `#`,                */ +
-			"["                /*     then one of:                        */ +
-				"0-9"          /*         ASCII digits                    */ +
-			"]+"               /*     end, some number of times
-			.                         (decimal character references);     */ +
-			"|#"               /*     or else literal `#`,                */ +
-			"[xX]"             /*     then letter `x` ignoring case,      */ +
-			"["                /*     then one of:                        */ +
-				"0-9A-Fa-f"    /*         ASCII hex digits                */ +
-			"]+"               /*     end, some number of times
-			.                         (hex character references)          */ +
-		")"                    /* end,                                    */ +
-		";"                    /* then literal `;`,                       */ +
-		"$"                    /* then end of text.                       */ ,
+		"^"                        /* beginning of text,                  */ +
+		"&"                        /* then literal `&`,                   */ +
+		"(?:"                      /* then:                               */ +
+			"["                    /*     one of:                         */ +
+				"A-Za-z0-9"        /*         ASCII letters/digits        */ +
+			"]+"                   /*     end, some number of times
+			.                             (named character references),   */ +
+			"|#"                   /*     or else literal `#`,            */ +
+			"(?<decimal>"          /*     then a group called “decimal”   */ +
+				"["                /*         with one of:                */ +
+					"0-9"          /*             ASCII digits            */ +
+				"]+"               /*         end, some number of times   */ +
+			")"                    /*     end
+			.                             (decimal character references), */ +
+			"|#"                   /*     or else literal `#`,            */ +
+			"[xX]"                 /*     then letter `x` ignoring case,  */ +
+			"(?<hex>"              /*     then a group called “hex”       */ +
+				"["                /*         with one of:                */ +
+					"0-9A-Fa-f"    /*             ASCII hex digits        */ +
+				"]+"               /*         end, some number of times   */ +
+			")"                    /*     end (hex character references)  */ +
+		")"                        /* end,                                */ +
+		";"                        /* then literal `;`,                   */ +
+		"$"                        /* then end of text.                   */ ,
 	"");
 
 	export const directivesSlot = new RegExp(
@@ -3121,6 +3174,23 @@ namespace LuxError {
 		"<>\n" +
 		"{{shallowChildren|S}}" +
 		"</>",
+	);
+
+
+	export const componentReturnedUndefined: ErrorOf<{
+		"tag": string;
+		"lux": LuxComponentKernelInterface;
+		"fn":  Function;
+	}> = luxError(
+		"the custom component <{{tag}}/> returned `undefined`, " +
+		"which is disallowed by luxscript in order to prevent the common " +
+		"mistake of returning nothing from a curly-brace arrow function. " +
+		"if you really intend to render nothing, return `null` instead.\n" +
+		"the following `lux` object was passed: {{lux|d}}.\n" +
+		"source code of the component:\n" +
+		"```\n" +
+		"{{fn|S}}\n" +
+		"```",
 	);
 
 

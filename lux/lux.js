@@ -1,5 +1,5 @@
 import { parseXml, XmlElement, XmlText } from "@rgrove/parse-xml";
-import { assertExtends, panic, unreachable } from "./helpers/types.js";
+import { panic, unreachable } from "./helpers/types.js";
 import { kebabCase } from "./helpers/casing.js";
 import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
@@ -135,7 +135,14 @@ function run(id, node) {
             children: children,
             directives: isolateDirectives(directives),
         });
-        return await tag(extendedProps, lux);
+        const result = await tag(extendedProps, lux);
+        return (result === undefined ?
+            Fail(LuxError.componentReturnedUndefined({
+                "tag": getTag(node),
+                "lux": lux,
+                "fn": tag,
+            })) :
+            result);
     }));
 }
 export function unsafe(block) {
@@ -235,9 +242,10 @@ const SigilMeanings = {
 };
 function annotationFrom(source) {
     return (source == null ? [] :
-        typeof source === "boolean" ? [".&"] :
-            typeof source === "string" ? [source] :
-                [...source].flat(Infinity).flatMap(annotationFrom));
+        source === false ? [] :
+            source === true ? [".&"] :
+                typeof source === "string" ? [source] :
+                    [...source].flat(Infinity).flatMap(annotationFrom));
 }
 function desigilAnnotation(annotation) {
     return recordReduce(SigilMeanings, (state, [sigil, meaning]) => {
@@ -332,7 +340,7 @@ async function styleObjectToString({ styles, tag, }) {
     return (verifiedStyles
         .filter(it => it != null)
         .toSorted(([a,], [b,]) => compare(a, b))
-        .map(([key, value]) => `${key.trim()}: ${value.trim()}`)
+        .map(([key, value]) => (`${key.trim().replaceAll("_", "-")}: ${value.trim()}`))
         .join("; "));
 }
 function stylesToString({ styles, tag, }) {
@@ -668,7 +676,7 @@ const AfterVirtual = {
     "when": "after",
 };
 export class LuxTraverser {
-    id = Symbol();
+    #id = Symbol();
     state;
     parentChain = [];
     constructor(initialState) {
@@ -691,10 +699,10 @@ export class LuxTraverser {
         }
     };
     #doContextPush = node => {
-        node.inner.context.push(this.id);
+        node.inner.context.push(this.#id);
     };
     #doContextPop = node => {
-        node.inner.context.pop(this.id);
+        node.inner.context.pop(this.#id);
     };
     #asyncDoRunCallback = async (frame) => {
         await this.run(frame);
@@ -745,7 +753,7 @@ export class LuxTraverser {
     #asyncDoVirtual = async (it) => {
         this.#setParentChainToPush(it);
         await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
-        await this.#asyncDoNode(await run(this.id, it));
+        await this.#asyncDoNode(await run(this.#id, it));
         await this.#asyncDoRunCallback({ ...AfterVirtual, it });
         this.#setParentChainToPop(it);
     };
@@ -786,7 +794,13 @@ export class LuxTraverser {
                         case "html":
                             await this.#asyncDoRawHtml(it);
                             break;
-                        default: unreachable(it);
+                        default: {
+                            unreachable(it);
+                            return Fail(LuxError.traversedChildWrongType({
+                                "child": it,
+                                "type": typeOf(it),
+                            }));
+                        }
                     }
                 }
                 break;
@@ -911,8 +925,8 @@ function escapeHtml(string, replacements) {
     return replaceBy(escapeLooseAmpersands(string), replacements);
 }
 function indentationStringAtDepth({ indentation, settings, }) {
-    return (settings["newlineString"] +
-        settings["indentationString"].repeat(indentation));
+    const { newlineString, indentationString } = settings;
+    return newlineString + indentationString.repeat(indentation);
 }
 async function drawFullProp({ name, tag, value, }) {
     const left = await checkPropName({ "name": name, "tag": tag });
@@ -1154,40 +1168,49 @@ function resolveNode({ node, parentChain, settings, }) {
         "tag": tag,
     });
 }
+function mergeSetting(a, b, key) {
+    const first = a[key];
+    const second = b[key];
+    return (typeof first === "object" &&
+        typeof second === "object" &&
+        first != null &&
+        second != null) ? { ...first, ...second } : (first ?? second);
+}
 function initSettings(settings) {
-    const s = settings ?? DefaultSettings;
-    const d = DefaultSettings;
+    const a = settings ?? DefaultSettings;
+    const b = DefaultSettings;
     return {
-        "additionalEscapes": {
-            ...s["additionalEscapes"],
-            ...d["additionalEscapes"],
-        },
-        "allCapsDoctype": s["allCapsDoctype"] ?? d["allCapsDoctype"],
-        "finalNewline": s["finalNewline"] ?? d["finalNewline"],
-        "indentationString": s["indentationString"] ?? d["indentationString"],
-        "indentHtmlTag": s["indentHtmlTag"] ?? d["indentHtmlTag"],
-        "newlineString": s["newlineString"] ?? d["newlineString"],
-        "trailingSlash": s["trailingSlash"] ?? d["trailingSlash"],
+        "additionalEscapes": mergeSetting(a, b, "additionalEscapes"),
+        "allCapsDoctype": mergeSetting(a, b, "allCapsDoctype"),
+        "finalNewline": mergeSetting(a, b, "finalNewline"),
+        "indentationString": mergeSetting(a, b, "indentationString"),
+        "indentHtmlTag": mergeSetting(a, b, "indentHtmlTag"),
+        "newlineString": mergeSetting(a, b, "newlineString"),
+        "trailingSlash": mergeSetting(a, b, "trailingSlash"),
     };
 }
-function validateSettingTypes(settings) {
-    const { additionalEscapes, allCapsDoctype, finalNewline, indentationString, indentHtmlTag, newlineString, trailingSlash, ...nothingElse } = settings;
-    assertExtends();
-    const maybeWrongTypeKey = (!isRecord(additionalEscapes) ?
-        ["additionalEscapes", "simple object"] :
-        typeof allCapsDoctype !== "boolean" ?
-            ["allCapsDoctype", "boolean"] :
-            typeof finalNewline !== "boolean" ?
-                ["finalNewline", "boolean"] :
-                typeof indentationString !== "string" ?
-                    ["indentationString", "string"] :
-                    typeof indentHtmlTag !== "boolean" ?
-                        ["indentHtmlTag", "boolean"] :
-                        typeof newlineString !== "string" ?
-                            ["newlineString", "string"] :
-                            !TrailingSlashModes.includes(trailingSlash) ?
-                                ["trailingSlash", TrailingSlashModes.join(" | ")] :
-                                undefined);
+function checkSettingType(settings, key, expectedType, predicate) {
+    return (predicate?.(settings[key]) ?? typeof settings[key] === expectedType ?
+        undefined :
+        [key, expectedType]);
+}
+function checkSettingTypes(settings) {
+    const s = settings;
+    const isPlainObject = [
+        "plain object",
+        isRecord,
+    ];
+    const isTrailingSlashMode = [
+        TrailingSlashModes.join(" | "),
+        (it) => TrailingSlashModes.includes(it),
+    ];
+    const maybeWrongTypeKey = (checkSettingType(s, "additionalEscapes", ...isPlainObject) ??
+        checkSettingType(s, "allCapsDoctype", "boolean") ??
+        checkSettingType(s, "finalNewline", "boolean") ??
+        checkSettingType(s, "indentationString", "string") ??
+        checkSettingType(s, "indentHtmlTag", "boolean") ??
+        checkSettingType(s, "newlineString", "string") ??
+        checkSettingType(s, "trailingSlash", ...isTrailingSlashMode));
     if (maybeWrongTypeKey == null) {
         return Ok(settings);
     }
@@ -1202,15 +1225,35 @@ function validateSettingTypes(settings) {
         }));
     }
 }
+function isBadCharacterReference(escapand, escape) {
+    if ([...escapand].length !== 1) {
+        return false;
+    }
+    else {
+        const match = LuxRegex.characterReference.exec(escape);
+        const groups = match?.groups;
+        if (match == null || groups == null) {
+            return false;
+        }
+        else {
+            const codePoint = escapand.codePointAt(0);
+            return ((groups["decimal"] != null) ?
+                parseInt(groups["decimal"], 10) === codePoint :
+                (groups["hex"] != null) ?
+                    parseInt(groups["hex"], 16) === codePoint :
+                    true);
+        }
+    }
+}
 async function validateSettings(settings) {
-    const { additionalEscapes, indentationString, newlineString, } = await validateSettingTypes(settings);
-    if (!/^\s+$/.test(indentationString)) {
+    const { additionalEscapes, indentationString, newlineString, } = await checkSettingTypes(settings);
+    if (!/^[ \t]*$/.test(indentationString)) {
         return Fail(LuxError.settingsIndentationStringNotWhitespace({
             "settings": settings,
             "indentationString": indentationString,
         }));
     }
-    else if (!/^\s+$/.test(newlineString)) {
+    else if (!/^[\r\n]*$/.test(newlineString)) {
         return Fail(LuxError.settingsNewlineStringNotWhitespace({
             "settings": settings,
             "newlineString": newlineString,
@@ -1218,9 +1261,7 @@ async function validateSettings(settings) {
     }
     else {
         const additionalEscapesList = Object.entries(additionalEscapes);
-        const maybeInvalidEscape = (additionalEscapesList
-            .find(([escapand, escape]) => ([...escapand].length !== 1 ||
-            !LuxRegex.characterReference.test(escape))));
+        const maybeInvalidEscape = additionalEscapesList.find(([escapand, escape,]) => isBadCharacterReference(escapand, escape));
         return (maybeInvalidEscape != null ?
             Fail(LuxError.settingsBadAdditionalEscapes({
                 "additionalEscapes": additionalEscapes,
@@ -1230,13 +1271,13 @@ async function validateSettings(settings) {
             undefined);
     }
 }
-export function render(children, settings) {
-    return new LuxRenderer(settings).traverse(children);
+export async function render(children, settings) {
+    return new LuxRenderer(settings).traverse(await children);
 }
 export async function renderSite(pages, settings) {
     return Object.fromEntries(await Promise.all(Object.entries(pages)
         .map(async ([fileName, page]) => {
-        const document = await $(page, null);
+        const document = $(page, null);
         const renderedPage = await render(document, settings);
         return [fileName, renderedPage];
     })));
@@ -1474,17 +1515,20 @@ var LuxRegex;
         "]+"
         +
             "|#" +
+        "(?<decimal>" +
         "[" +
         "0-9" +
-        "]+"
+        "]+" +
+        ")"
         +
             "|#" +
         "[xX]" +
+        "(?<hex>" +
         "[" +
         "0-9A-Fa-f" +
-        "]+"
-        +
-            ")" +
+        "]+" +
+        ")" +
+        ")" +
         ";" +
         "$", "");
     LuxRegex.directivesSlot = new RegExp("[&*]"
@@ -1542,6 +1586,15 @@ class LuxParadox extends Error {
         "<>\n" +
         "{{shallowChildren|S}}" +
         "</>");
+    LuxError.componentReturnedUndefined = luxError("the custom component <{{tag}}/> returned `undefined`, " +
+        "which is disallowed by luxscript in order to prevent the common " +
+        "mistake of returning nothing from a curly-brace arrow function. " +
+        "if you really intend to render nothing, return `null` instead.\n" +
+        "the following `lux` object was passed: {{lux|d}}.\n" +
+        "source code of the component:\n" +
+        "```\n" +
+        "{{fn|S}}\n" +
+        "```");
     LuxError.contextNotProvided = luxError("context {{contextName|d}} was accessed in a component that " +
         "wasn't located inside a provider for the context");
     LuxError.createElementWrongTypes = luxError("element factory was passed arguments of wrong types " +

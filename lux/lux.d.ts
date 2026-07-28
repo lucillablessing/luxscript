@@ -287,8 +287,7 @@ type LuxTraverserCallbackFrame = ({
 type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 export declare abstract class LuxTraverser<T> {
     #private;
-    abstract readonly run: LuxTraverserCallback;
-    protected readonly id: symbol;
+    protected abstract readonly run: LuxTraverserCallback;
     protected state: T;
     protected parentChain: LuxParentChain;
     constructor(initialState: T);
@@ -309,7 +308,7 @@ type LuxRendererSettings = {
     "newlineString": string;
     "trailingSlash": LuxTrailingSlashMode;
 };
-export declare function render(children: LuxChildren, settings?: Partial<LuxRendererSettings>): Promise<string>;
+export declare function render(children: LuxChildren | Promise<LuxChildren>, settings?: Partial<LuxRendererSettings>): Promise<string>;
 export declare function renderSite(pages: LuxRendererPageRecord, settings?: Partial<LuxRendererSettings> | undefined): Promise<LuxRendererCookedPageRecord>;
 export declare function runSite(pages: LuxRendererPageRecord, settings: Partial<LuxRendererSettings> | undefined, callback: (fileName: string, contents: string) => void | Promise<void>): Promise<void>;
 export {};

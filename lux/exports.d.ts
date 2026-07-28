@@ -20,13 +20,10 @@ export import Pure = Lux.LuxPureProps;
 export import Renderable = Lux.LuxRenderable;
 export import TagName = Lux.TagName;
 export import JSX = Lux.JSX;
-export declare const $: typeof Lux.createElement, $key: symbol, $with: symbol, $comment: {
-    readonly [$key]: typeof Lux.$commentKey;
-}, $fragment: {
+export declare const $: typeof Lux.createElement, $fragment: {
     readonly [$key]: typeof Lux.$fragmentKey;
-}, $doctype: (it: string | undefined) => {
-    readonly [$key]: typeof Lux.$doctypeKey;
-    readonly [$with]: string | undefined;
+}, $comment: {
+    readonly [$key]: typeof Lux.$commentKey;
 }, $context: (it: {
     push: (id: symbol) => void;
     pop: (id: symbol) => void;
@@ -36,7 +33,10 @@ export declare const $: typeof Lux.createElement, $key: symbol, $with: symbol, $
         push: (id: symbol) => void;
         pop: (id: symbol) => void;
     };
-}, Traverser: typeof Lux.LuxTraverser, anonymous: typeof Lux.anonymous, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
+}, $doctype: (it: string | undefined) => {
+    readonly [$key]: typeof Lux.$doctypeKey;
+    readonly [$with]: string | undefined;
+}, $key: symbol, $with: symbol, Traverser: typeof Lux.LuxTraverser, anonymous: typeof Lux.anonymous, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
 export declare namespace Children {
     const isEmpty: typeof Lux.childIsEmpty, isDempty: typeof Lux.childIsDempty, isPrimitive: typeof Lux.childIsPrimitive, isDprimitive: typeof Lux.childIsDprimitive, allEmpty: typeof Lux.childrenAllEmpty, allPrimitive: typeof Lux.childrenAllPrimitive, toArray: typeof Lux.childrenToArray, demptyToArray: typeof Lux.demptyChildrenToArray, filterDempty: typeof Lux.childrenFilterDempty, flat: typeof Lux.flatChildren, flatDempty: typeof Lux.flatDemptyChildren, join: typeof Lux.joinChildren;
 }
