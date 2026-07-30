@@ -99,7 +99,7 @@ type LuxSpecialKey = ({
 type LuxFactoryInputsFrom<T extends LuxTrueElementType, P extends Nullish<Props>, C extends LuxRenderable> = [
     T,
     P,
-    ...LuxAsyncChildrenOfShape<C>[]
+    ...LuxChildrenOfShape<C>[]
 ];
 type LuxFactoryAtomicInputs<T extends TagName, C extends LuxRenderable> = LuxFactoryInputsFrom<T, LuxNullishDirectivesAnd<PropsOf<T>>, C>;
 type LuxFactoryAtomicInputsDistributive<T extends TagName, C extends LuxRenderable> = T extends T ? LuxFactoryAtomicInputs<T, C> : never;
@@ -121,7 +121,7 @@ export declare const $context: (it: LuxActiveContextInterface) => {
     readonly [$key]: typeof $contextKey;
     readonly [$with]: LuxActiveContextInterface;
 };
-export declare function createElement<P extends Props, C extends LuxRenderable>(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface>;
+export declare function createElement<P extends Props, C extends LuxRenderable>(...inputs: LuxFactoryInputs<P, C>): LuxNodeInterface;
 export declare const $: typeof createElement;
 export declare function getTag(node: LuxNodeInterface): string;
 export declare function getProps(node: LuxNodeInterface): Nullish<object>;
@@ -230,7 +230,7 @@ export type LuxForwardPipeIn<T extends TagName = TagName, P extends Props = Prop
 export type LuxForwardPipeOut<T extends TagName = TagName, C extends LuxRenderable = LuxRenderable> = LuxForwardPipeIn<T, {}, C>;
 export type LuxForwardPipe<T extends TagName = TagName, P extends Props = Props, C extends LuxRenderable = LuxRenderable> = FunctionOf<LuxForwardPipeIn<T, P, C>, LuxForwardPipeOut<T, C>>;
 export declare function forward<T extends TagName, P extends Props, C extends LuxRenderable>(lux: Pick<LuxComponentKernelIntrinsicInterface<T, P, C>, "props" | "directives" | "children">, f?: Nullish<LuxForwardPipe<T, P, C>>): Tail<LuxFactoryAtomicInputs<T, C>>;
-type ContextValue = NonNullable<unknown>;
+type ContextValue = unknown;
 type LuxContextAction = (id: symbol) => void;
 type LuxContextAccessor<V extends ContextValue> = (lux: Pick<LuxComponentKernelInterface, "__id">) => Promise<V>;
 type LuxActiveContextInterface = {
@@ -247,7 +247,7 @@ export declare function createContext<V extends ContextValue>(name?: string): {
 type LuxPicoparserComponentRecord = Record<string, LuxComponent<Record<string, string>, LuxRenderable>>;
 export declare function picoparserFrom(components: LuxPicoparserComponentRecord): (input: string) => Promise<LuxRenderable[]>;
 type Action<T> = FunctionOf<[T], void | Promise<void>>;
-type LuxTraverserCallbackFrame = ({
+export type LuxTraverserCallbackFrame = ({
     "at": "text";
     "when"?: never;
     "it": string;
@@ -284,7 +284,7 @@ type LuxTraverserCallbackFrame = ({
     "when"?: never;
     "it"?: never;
 });
-type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
+export type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 export declare abstract class LuxTraverser<T> {
     #private;
     protected abstract readonly run: LuxTraverserCallback;

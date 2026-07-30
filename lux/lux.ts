@@ -280,7 +280,7 @@ type LuxFactoryInputsFrom<
 > = [
 	T,
 	P,
-	...LuxAsyncChildrenOfShape<C>[],
+	...LuxChildrenOfShape<C>[],
 ];
 
 type LuxFactoryAtomicInputs<
@@ -343,17 +343,17 @@ export const $context = (it: LuxActiveContextInterface) => ({
 
 
 
-async function createPrimitiveElement<
+function createPrimitiveElement<
 	C extends LuxRenderable,
 >(...inputs: ExtractWhereKeyIs<
 	0,
 	string | LuxSpecialKey,
 	LuxFactoryInputs<Props, C>
->): Promise<LuxNodeInterface> {
+>): LuxNodeInterface {
 	const [tag, props, ...childrenren] = inputs;
 	const cleansedProps = cleanseDirectives(props ?? {});
 	const directives    = isolateDirectives(props);
-	const children      = await flatAwaitDemptyChildren(childrenren);
+	const children      = flatDemptyChildren(childrenren);
 	return (
 		tag === "" ? (
 			new LuxFragmentNode({
@@ -387,7 +387,7 @@ async function createPrimitiveElement<
 				directives: directives,
 				children:   children,
 			})
-		) : Fail(LuxError.createElementWrongTypes({
+		) : panic(LuxError.createElementWrongTypes({
 			"tag":       unreachable(tag),
 			"props":     props,
 			"tagType":   typeOf(tag),
@@ -397,14 +397,14 @@ async function createPrimitiveElement<
 }
 
 
-async function createVirtualElement<
+function createVirtualElement<
 	P extends Props,
 	C extends LuxRenderable,
 >(...inputs: ExtractWhereKeyIs<
 	0,
 	Function,
 	LuxFactoryInputs<P, C>
->): Promise<LuxNodeInterface> {
+>): LuxNodeInterface {
 	const alsoInputs: (
 		| LuxFactoryVirtualInputsNullProps<C>
 		| LuxFactoryVirtualInputsOpaqueProps<P, C>
@@ -412,7 +412,7 @@ async function createVirtualElement<
 	const [ , props, ...childrenren] = inputs;
 	const [tag, alsoProps]           = alsoInputs;
 	const directives = isolateDirectives(props);
-	const children   = await flatAwaitDemptyChildren(childrenren);
+	const children   = flatDemptyChildren(childrenren);
 	return (
 		props == null && alsoProps == null ? (
 			new LuxVirtualNode({
@@ -439,7 +439,7 @@ async function createVirtualElement<
 export function createElement<
 	P extends Props,
 	C extends LuxRenderable,
->(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface> {
+>(...inputs: LuxFactoryInputs<P, C>): LuxNodeInterface {
 	const [tag, props] = inputs;
 	return (
 		tag == null || (
@@ -447,7 +447,7 @@ export function createElement<
 				typeof props !== "object" || !isRecord(props)
 			)
 		) ? (
-			Fail(LuxError.createElementWrongTypes({
+			panic(LuxError.createElementWrongTypes({
 				"tag":       tag,
 				"props":     props,
 				"tagType":   typeOf(tag),
@@ -457,7 +457,7 @@ export function createElement<
 			typeof tag === "function" ? createVirtualElement(...inputs) :
 			typeof tag === "string"  ||
 			typeof tag === "object"   ? createPrimitiveElement(...inputs) :
-			Fail(LuxError.createElementWrongTypes({
+			panic(LuxError.createElementWrongTypes({
 				"tag":       unreachable(tag),
 				"props":     unreachable(props),
 				"tagType":   typeOf(tag),
@@ -1480,7 +1480,7 @@ class LuxComponentKernel<
 
 
 
-type ContextValue = NonNullable<unknown>;
+type ContextValue = unknown;
 
 type LuxContextAction                         = (id: symbol) => void;
 type LuxContextPeeker<V extends ContextValue> = (id: symbol) => Promise<V>;
@@ -1672,7 +1672,7 @@ type SyncAction<T>  = FunctionOf<[T], void>;
 type AsyncAction<T> = FunctionOf<[T], Promise<void>>;
 type Action<T>      = FunctionOf<[T], void | Promise<void>>;
 
-type LuxTraverserCallbackFrame = (
+export type LuxTraverserCallbackFrame = (
 	| {
 		"at":    "text";
 		"when"?: never;
@@ -1720,7 +1720,7 @@ type LuxTraverserCallbackFrame = (
 	}
 );
 
-type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
+export type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
 type It = Omit<LuxTraverserCallbackFrame, "it">;
 

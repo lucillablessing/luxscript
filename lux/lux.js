@@ -27,11 +27,11 @@ export const $context = (it) => ({
     [$key]: $contextKey,
     [$with]: it,
 });
-async function createPrimitiveElement(...inputs) {
+function createPrimitiveElement(...inputs) {
     const [tag, props, ...childrenren] = inputs;
     const cleansedProps = cleanseDirectives(props ?? {});
     const directives = isolateDirectives(props);
-    const children = await flatAwaitDemptyChildren(childrenren);
+    const children = flatDemptyChildren(childrenren);
     return (tag === "" ? (new LuxFragmentNode({
         directives: directives,
         children: children,
@@ -52,19 +52,19 @@ async function createPrimitiveElement(...inputs) {
     })) : tag[$key] === $fragmentKey ? (new LuxFragmentNode({
         directives: directives,
         children: children,
-    })) : Fail(LuxError.createElementWrongTypes({
+    })) : panic(LuxError.createElementWrongTypes({
         "tag": unreachable(tag),
         "props": props,
         "tagType": typeOf(tag),
         "propsType": typeOf(props),
     })));
 }
-async function createVirtualElement(...inputs) {
+function createVirtualElement(...inputs) {
     const alsoInputs = inputs;
     const [, props, ...childrenren] = inputs;
     const [tag, alsoProps] = alsoInputs;
     const directives = isolateDirectives(props);
-    const children = await flatAwaitDemptyChildren(childrenren);
+    const children = flatDemptyChildren(childrenren);
     return (props == null && alsoProps == null ? (new LuxVirtualNode({
         tag: tag,
         directives: directives,
@@ -80,7 +80,7 @@ async function createVirtualElement(...inputs) {
 }
 export function createElement(...inputs) {
     const [tag, props] = inputs;
-    return (tag == null || (props != null && (typeof props !== "object" || !isRecord(props))) ? (Fail(LuxError.createElementWrongTypes({
+    return (tag == null || (props != null && (typeof props !== "object" || !isRecord(props))) ? (panic(LuxError.createElementWrongTypes({
         "tag": tag,
         "props": props,
         "tagType": typeOf(tag),
@@ -88,7 +88,7 @@ export function createElement(...inputs) {
     }))) : (typeof tag === "function" ? createVirtualElement(...inputs) :
         typeof tag === "string" ||
             typeof tag === "object" ? createPrimitiveElement(...inputs) :
-            Fail(LuxError.createElementWrongTypes({
+            panic(LuxError.createElementWrongTypes({
                 "tag": unreachable(tag),
                 "props": unreachable(props),
                 "tagType": typeOf(tag),
