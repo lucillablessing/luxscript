@@ -2671,7 +2671,7 @@ function checkSettingTypes(
 }
 
 
-function isBadCharacterReference(
+function isValidCharacterReference(
 	escapand: string,
 	escape:   string,
 ): boolean {
@@ -2718,7 +2718,7 @@ async function validateSettings(
 		const maybeInvalidEscape = additionalEscapesList.find(([
 			escapand,
 			escape,
-		]) => isBadCharacterReference(escapand, escape));
+		]) => !isValidCharacterReference(escapand, escape));
 		return (
 			maybeInvalidEscape != null ?
 			Fail(LuxError.settingsBadAdditionalEscapes({

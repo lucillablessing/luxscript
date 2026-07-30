@@ -925,8 +925,8 @@ function escapeHtml(string, replacements) {
     return replaceBy(escapeLooseAmpersands(string), replacements);
 }
 function indentationStringAtDepth({ indentation, settings, }) {
-    const { newlineString, indentationString } = settings;
-    return newlineString + indentationString.repeat(indentation);
+    return (settings["newlineString"] +
+        settings["indentationString"].repeat(indentation));
 }
 async function drawFullProp({ name, tag, value, }) {
     const left = await checkPropName({ "name": name, "tag": tag });
@@ -1225,24 +1225,20 @@ function checkSettingTypes(settings) {
         }));
     }
 }
-function isBadCharacterReference(escapand, escape) {
+function isValidCharacterReference(escapand, escape) {
     if ([...escapand].length !== 1) {
         return false;
     }
     else {
         const match = LuxRegex.characterReference.exec(escape);
-        const groups = match?.groups;
-        if (match == null || groups == null) {
-            return false;
-        }
-        else {
-            const codePoint = escapand.codePointAt(0);
-            return ((groups["decimal"] != null) ?
-                parseInt(groups["decimal"], 10) === codePoint :
-                (groups["hex"] != null) ?
-                    parseInt(groups["hex"], 16) === codePoint :
+        const groups = match?.["groups"];
+        return (match == null ?
+            false :
+            groups?.["decimal"] != null ?
+                escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
+                groups?.["hex"] != null ?
+                    escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
                     true);
-        }
     }
 }
 async function validateSettings(settings) {
@@ -1261,7 +1257,7 @@ async function validateSettings(settings) {
     }
     else {
         const additionalEscapesList = Object.entries(additionalEscapes);
-        const maybeInvalidEscape = additionalEscapesList.find(([escapand, escape,]) => isBadCharacterReference(escapand, escape));
+        const maybeInvalidEscape = additionalEscapesList.find(([escapand, escape,]) => !isValidCharacterReference(escapand, escape));
         return (maybeInvalidEscape != null ?
             Fail(LuxError.settingsBadAdditionalEscapes({
                 "additionalEscapes": additionalEscapes,
