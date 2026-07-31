@@ -11,7 +11,7 @@ declare namespace Each {
         "last": boolean;
         "even": boolean;
         "odd": boolean;
-    }) => Lux.NodeType;
+    }) => Lux.ComponentOut;
 }
 declare const Each: <T>(...inputs: Lux.ComponentIn<Each.Props<T>, Each.Children<T>>) => Lux.ComponentOut;
 export default Each;

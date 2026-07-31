@@ -52,6 +52,7 @@ type LuxAtomicNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
 type LuxVirtualNodeInnerInterface<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = Merge<LuxNodeInnerCommonKeys<C>, {
     tag: LuxComponent<P, C>;
     props: LuxPureProps<P>;
+    children: C[];
 }>;
 type LuxVirtualNodeInnerExistential = <R>(resolver: <P extends Props, C extends LuxRenderable>(inner: LuxVirtualNodeInnerInterface<P, C>) => R) => R;
 type LuxNodeKind = ("html" | "doctype" | "comment" | "fragment" | "context" | "atomic" | "virtual");
@@ -72,7 +73,7 @@ export type LuxNodeInterface<K extends LuxNodeKind = LuxNodeKind> = {
 }[K];
 export type LuxRenderable = (undefined | null | boolean | string | number | bigint | Function | LuxNodeInterface);
 export declare namespace JSX {
-    type Element = LuxNodeInterface;
+    type Element = LuxComponentOut;
     type ElementChildrenAttribute = LuxChildrenProp;
     type ElementClass = never;
     type ElementType = LuxElementType;
@@ -99,7 +100,7 @@ type LuxSpecialKey = ({
 type LuxFactoryInputsFrom<T extends LuxTrueElementType, P extends Nullish<Props>, C extends LuxRenderable> = [
     T,
     P,
-    ...LuxChildrenOfShape<C>[]
+    ...LuxAsyncChildrenOfShape<C>[]
 ];
 type LuxFactoryAtomicInputs<T extends TagName, C extends LuxRenderable> = LuxFactoryInputsFrom<T, LuxNullishDirectivesAnd<PropsOf<T>>, C>;
 type LuxFactoryAtomicInputsDistributive<T extends TagName, C extends LuxRenderable> = T extends T ? LuxFactoryAtomicInputs<T, C> : never;
@@ -121,7 +122,7 @@ export declare const $context: (it: LuxActiveContextInterface) => {
     readonly [$key]: typeof $contextKey;
     readonly [$with]: LuxActiveContextInterface;
 };
-export declare function createElement<P extends Props, C extends LuxRenderable>(...inputs: LuxFactoryInputs<P, C>): LuxNodeInterface;
+export declare function createElement<P extends Props, C extends LuxRenderable>(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface>;
 export declare const $: typeof createElement;
 export declare function getTag(node: LuxNodeInterface): string;
 export declare function getProps(node: LuxNodeInterface): Nullish<object>;
@@ -194,7 +195,7 @@ type LuxChildrenOfShape<C extends LuxRenderable = LuxRenderable> = undefined | C
 type LuxAsyncChildrenOfShape<C extends LuxRenderable = LuxRenderable> = (undefined | Promise<undefined> | C | Promise<C> | (C | Promise<C>)[] | Promise<(C | Promise<C>)[]>);
 type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
 type LuxChildrenPropOfShape<C extends LuxRenderable = LuxRenderable> = {
-    [$children]: LuxChildrenOfShape<C>;
+    [$children]: LuxAsyncChildrenOfShape<C>;
 };
 type LuxChildrenProp = LuxChildrenPropOfShape<LuxRenderable>;
 type LuxMaybeChildrenProp = Partial<LuxChildrenProp>;
@@ -203,23 +204,21 @@ type LuxChildrenRemovedFrom<P extends Props = Props> = Omit<P, LuxChildrenKey>;
 export declare function childIsEmpty(it: LuxRenderable): boolean;
 export declare function childIsDempty(it: LuxRenderable): boolean;
 export declare function childIsPrimitive(it: LuxRenderable): boolean;
-export declare function childIsDprimitive(it: LuxRenderable): boolean;
-export declare function childrenAllEmpty(children: LuxChildren): boolean;
-export declare function childrenAllPrimitive(children: LuxChildren): boolean;
-export declare function childrenFilterDempty<C extends LuxRenderable>(children: C[]): C[];
+export declare function childIsNotPrimitive(it: LuxRenderable): boolean;
 export declare function childrenToArray<C extends LuxRenderable>(children: LuxChildrenOfShape<C>): C[];
 export declare function demptyChildrenToArray<C extends LuxRenderable>(children: LuxChildrenOfShape<C>): C[];
+export declare function childrenToAwaitedArray<C extends LuxRenderable>(children: LuxAsyncChildrenOfShape<C>): Promise<C[]>;
+export declare function demptyChildrenToAwaitedArray<C extends LuxRenderable>(children: LuxAsyncChildrenOfShape<C>): Promise<C[]>;
 export declare function flatChildren<C extends LuxRenderable>(childrenren: LuxChildrenOfShape<C>[]): C[];
 export declare function flatDemptyChildren<C extends LuxRenderable>(childrenren: LuxChildrenOfShape<C>[]): C[];
-export declare function flatAwaitChildren<C extends LuxRenderable>(childrenren: LuxAsyncChildrenOfShape<C>[]): Promise<C[]>;
-export declare function flatAwaitDemptyChildren<C extends LuxRenderable>(childrenren: LuxAsyncChildrenOfShape<C>[]): Promise<C[]>;
-export declare function joinChildren<C extends LuxRenderable>(children: LuxChildrenOfShape<C>, joiner?: string): string;
+export declare function flatAwaitedChildren<C extends LuxRenderable>(childrenren: LuxAsyncChildrenOfShape<C>[]): Promise<C[]>;
+export declare function flatAwaitedDemptyChildren<C extends LuxRenderable>(childrenren: LuxAsyncChildrenOfShape<C>[]): Promise<C[]>;
 type LuxComponentKernelInterface<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = {
     __id: symbol;
     name: string;
     props: LuxPureProps<P>;
     directives: LuxDirectivesLike;
-    children: LuxChildrenOfShape<C>;
+    children: C[];
 };
 type LuxComponentKernelIntrinsicInterface<T extends TagName = TagName, P extends Props = Props, C extends LuxRenderable = LuxRenderable> = LuxComponentKernelInterface<PropsOf<T, P>, C>;
 export type LuxForwardPipeIn<T extends TagName = TagName, P extends Props = Props, C extends LuxRenderable = LuxRenderable> = [
@@ -291,7 +290,7 @@ export declare abstract class LuxTraverser<T> {
     protected state: T;
     protected parentChain: LuxParentChain;
     constructor(initialState: T);
-    traverse: (children: LuxChildren) => Promise<T>;
+    traverse: (children: LuxChildren | Promise<LuxChildren>) => Promise<T>;
 }
 declare const TrailingSlashModes: readonly ["none", "compact", "comfortable", "spacious"];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];

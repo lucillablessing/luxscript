@@ -10,7 +10,6 @@ import { AllKeysFrom,
          FunctionOf,
          Merge,
          Nullish,
-         PartialIn,
          ReplaceParameter,
          Tail,
          Undepartial,
@@ -173,8 +172,9 @@ type LuxVirtualNodeInnerInterface<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
 > = Merge<LuxNodeInnerCommonKeys<C>, {
-	tag:   LuxComponent<P, C>;
-	props: LuxPureProps<P>;
+	tag:      LuxComponent<P, C>;
+	props:    LuxPureProps<P>;
+	children: C[];
 }>;
 
 type LuxVirtualNodeInnerExistential = <R>(
@@ -226,7 +226,7 @@ export type LuxRenderable = (
 );
 
 export namespace JSX {
-	export type Element                  = LuxNodeInterface;
+	export type Element                  = LuxComponentOut;
 	export type ElementChildrenAttribute = LuxChildrenProp;
 	export type ElementClass             = never;
 	export type ElementType              = LuxElementType;
@@ -280,7 +280,7 @@ type LuxFactoryInputsFrom<
 > = [
 	T,
 	P,
-	...LuxChildrenOfShape<C>[],
+	...LuxAsyncChildrenOfShape<C>[],
 ];
 
 type LuxFactoryAtomicInputs<
@@ -343,17 +343,17 @@ export const $context = (it: LuxActiveContextInterface) => ({
 
 
 
-function createPrimitiveElement<
+async function createPrimitiveElement<
 	C extends LuxRenderable,
 >(...inputs: ExtractWhereKeyIs<
 	0,
 	string | LuxSpecialKey,
 	LuxFactoryInputs<Props, C>
->): LuxNodeInterface {
+>): Promise<LuxNodeInterface> {
 	const [tag, props, ...childrenren] = inputs;
 	const cleansedProps = cleanseDirectives(props ?? {});
 	const directives    = isolateDirectives(props);
-	const children      = flatDemptyChildren(childrenren);
+	const children      = await flatAwaitedDemptyChildren(childrenren);
 	return (
 		tag === "" ? (
 			new LuxFragmentNode({
@@ -387,7 +387,7 @@ function createPrimitiveElement<
 				directives: directives,
 				children:   children,
 			})
-		) : panic(LuxError.createElementWrongTypes({
+		) : Fail(LuxError.createElementWrongTypes({
 			"tag":       unreachable(tag),
 			"props":     props,
 			"tagType":   typeOf(tag),
@@ -397,14 +397,14 @@ function createPrimitiveElement<
 }
 
 
-function createVirtualElement<
+async function createVirtualElement<
 	P extends Props,
 	C extends LuxRenderable,
 >(...inputs: ExtractWhereKeyIs<
 	0,
 	Function,
 	LuxFactoryInputs<P, C>
->): LuxNodeInterface {
+>): Promise<LuxNodeInterface> {
 	const alsoInputs: (
 		| LuxFactoryVirtualInputsNullProps<C>
 		| LuxFactoryVirtualInputsOpaqueProps<P, C>
@@ -412,7 +412,7 @@ function createVirtualElement<
 	const [ , props, ...childrenren] = inputs;
 	const [tag, alsoProps]           = alsoInputs;
 	const directives = isolateDirectives(props);
-	const children   = flatDemptyChildren(childrenren);
+	const children   = await flatAwaitedDemptyChildren(childrenren);
 	return (
 		props == null && alsoProps == null ? (
 			new LuxVirtualNode({
@@ -439,7 +439,7 @@ function createVirtualElement<
 export function createElement<
 	P extends Props,
 	C extends LuxRenderable,
->(...inputs: LuxFactoryInputs<P, C>): LuxNodeInterface {
+>(...inputs: LuxFactoryInputs<P, C>): Promise<LuxNodeInterface> {
 	const [tag, props] = inputs;
 	return (
 		tag == null || (
@@ -447,7 +447,7 @@ export function createElement<
 				typeof props !== "object" || !isRecord(props)
 			)
 		) ? (
-			panic(LuxError.createElementWrongTypes({
+			Fail(LuxError.createElementWrongTypes({
 				"tag":       tag,
 				"props":     props,
 				"tagType":   typeOf(tag),
@@ -457,7 +457,7 @@ export function createElement<
 			typeof tag === "function" ? createVirtualElement(...inputs) :
 			typeof tag === "string"  ||
 			typeof tag === "object"   ? createPrimitiveElement(...inputs) :
-			panic(LuxError.createElementWrongTypes({
+			Fail(LuxError.createElementWrongTypes({
 				"tag":       unreachable(tag),
 				"props":     unreachable(props),
 				"tagType":   typeOf(tag),
@@ -1236,7 +1236,7 @@ type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
 type LuxChildrenPropOfShape<
 	C extends LuxRenderable = LuxRenderable,
 > = {
-	[$children]: LuxChildrenOfShape<C>;
+	[$children]: LuxAsyncChildrenOfShape<C>;
 };
 
 type LuxChildrenProp = LuxChildrenPropOfShape<LuxRenderable>;
@@ -1274,25 +1274,8 @@ export function childIsPrimitive(it: LuxRenderable): boolean {
 }
 
 
-export function childIsDprimitive(it: LuxRenderable): boolean {
+export function childIsNotPrimitive(it: LuxRenderable): boolean {
 	return !childIsPrimitive(it);
-}
-
-
-export function childrenAllEmpty(children: LuxChildren): boolean {
-	return childrenToArray(children).every(childIsEmpty);
-}
-
-
-export function childrenAllPrimitive(children: LuxChildren): boolean {
-	return childrenToArray(children).every(childIsPrimitive);
-}
-
-
-export function childrenFilterDempty<C extends LuxRenderable>(
-	children: C[],
-): C[] {
-	return children.filter(childIsDempty);
 }
 
 
@@ -1310,7 +1293,26 @@ export function childrenToArray<C extends LuxRenderable>(
 export function demptyChildrenToArray<C extends LuxRenderable>(
 	children: LuxChildrenOfShape<C>,
 ): C[] {
-	return childrenFilterDempty(childrenToArray(children));
+	return childrenToArray(children).filter(childIsDempty);
+}
+
+
+export async function childrenToAwaitedArray<C extends LuxRenderable>(
+	children: LuxAsyncChildrenOfShape<C>,
+): Promise<C[]> {
+	const awaitedChildren = await children;
+	return (
+		Array.isArray(awaitedChildren) ? Promise.all(awaitedChildren) :
+		awaitedChildren != null        ? [awaitedChildren] :
+		[]
+	);
+}
+
+
+export async function demptyChildrenToAwaitedArray<C extends LuxRenderable>(
+	children: LuxAsyncChildrenOfShape<C>,
+): Promise<C[]> {
+	return (await childrenToAwaitedArray(children)).filter(childIsDempty);
 }
 
 
@@ -1328,11 +1330,11 @@ export function flatChildren<C extends LuxRenderable>(
 export function flatDemptyChildren<C extends LuxRenderable>(
 	childrenren: LuxChildrenOfShape<C>[],
 ): C[] {
-	return childrenFilterDempty(flatChildren(childrenren));
+	return flatChildren(childrenren).filter(childIsDempty);
 }
 
 
-export async function flatAwaitChildren<C extends LuxRenderable>(
+export async function flatAwaitedChildren<C extends LuxRenderable>(
 	childrenren: LuxAsyncChildrenOfShape<C>[],
 ): Promise<C[]> {
 	return promiseReduce<LuxAsyncChildrenOfShape<C>, C[]>(
@@ -1352,19 +1354,11 @@ export async function flatAwaitChildren<C extends LuxRenderable>(
 }
 
 
-export async function flatAwaitDemptyChildren<C extends LuxRenderable>(
+export async function flatAwaitedDemptyChildren<C extends LuxRenderable>(
+	// teenage mutant ninja turtles
 	childrenren: LuxAsyncChildrenOfShape<C>[],
 ): Promise<C[]> {
-	const children = await flatAwaitChildren(childrenren);
-	return childrenFilterDempty(children);
-}
-
-
-export function joinChildren<C extends LuxRenderable>(
-	children: LuxChildrenOfShape<C>,
-	joiner:   string = " ",
-): string {
-	return childrenToArray(children).join(joiner);
+	return (await flatAwaitedChildren(childrenren)).filter(childIsDempty);
 }
 
 
@@ -1389,7 +1383,7 @@ type LuxComponentKernelInterface<
 	name:       string;
 	props:      LuxPureProps<P>;
 	directives: LuxDirectivesLike;
-	children:   LuxChildrenOfShape<C>;
+	children:   C[];
 };
 
 type LuxComponentKernelIntrinsicInterface<
@@ -1446,7 +1440,7 @@ class LuxComponentKernel<
 	readonly name:       string;
 	readonly props:      LuxPureProps<P>;
 	readonly directives: LuxDirectivesLike;
-	readonly children:   LuxChildrenOfShape<C>;
+	readonly children:   C[];
 
 	constructor({
 		__id,
@@ -1454,10 +1448,7 @@ class LuxComponentKernel<
 		props,
 		directives,
 		children,
-	}: PartialIn<
-		LuxComponentKernelInterface<P, C>,
-		"directives" | "children"
-	>) {
+	}: LuxComponentKernelInterface<P, C>) {
 		this.__id       = __id;
 		this.name       = name;
 		this.props      = props;
@@ -1954,9 +1945,11 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	traverse: (children: LuxChildren) => Promise<T> = async children => {
+	traverse: (
+		children: LuxChildren | Promise<LuxChildren>,
+	) => Promise<T> = async children => {
 		await this.#asyncDoRunCallback(AtStart);
-		for (const node of childrenToArray(children)) {
+		for (const node of childrenToArray(await children)) {
 			await this.#asyncDoNode(node);
 		}
 		await this.#asyncDoRunCallback(AtEnd);
@@ -2563,7 +2556,7 @@ function resolveNode({
 	const props         = getProps(node);
 	const directives    = getDirectives(node);
 	const children      = getChildren(node);
-	const hasOnlyText   = childrenAllPrimitive(children);
+	const hasOnlyText   = children?.every(childIsPrimitive) ?? true;
 	const flatHtmlTag   = tag === "html" && !settings["indentHtmlTag"];
 	const defaultLayout = (
 		tag === ""  ? "fragment" :

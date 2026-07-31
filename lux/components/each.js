@@ -1,6 +1,6 @@
-import { $, Children } from "../exports.js";
+import { $ } from "../exports.js";
 const Each = async ({ "in": them, }, lux) => {
-    const mappedChildren = Children.toArray(lux.children).map(template => {
+    const mappedChildren = lux.children.flatMap(template => {
         const items = [...them];
         const count = items.length;
         const countMinusOne = count - 1;
@@ -14,6 +14,6 @@ const Each = async ({ "in": them, }, lux) => {
             "odd": index % 2 !== 0,
         }));
     });
-    return $("", lux.directives, ...mappedChildren);
+    return $("", lux.directives, mappedChildren);
 };
 export default Each;

@@ -46,18 +46,16 @@ export const {
 
 export namespace Children {
 	export const {
-		childIsEmpty:          isEmpty,
-		childIsDempty:         isDempty,
-		childIsPrimitive:      isPrimitive,
-		childIsDprimitive:     isDprimitive,
-		childrenAllEmpty:      allEmpty,
-		childrenAllPrimitive:  allPrimitive,
-		childrenToArray:       toArray,
-		demptyChildrenToArray: demptyToArray,
-		childrenFilterDempty:  filterDempty,
-		flatChildren:          flat,
-		flatDemptyChildren:    flatDempty,
-		joinChildren:          join,
+		childIsEmpty:              isEmpty,
+		childIsDempty:             isDempty,
+		childIsPrimitive:          isPrimitive,
+		childIsNotPrimitive:       isNotPrimitive,
+		childrenToArray:           toArray,
+		demptyChildrenToArray:     demptyToArray,
+		flatChildren:              flat,
+		flatDemptyChildren:        flatDempty,
+		flatAwaitedChildren:       flatAwaited,
+		flatAwaitedDemptyChildren: flatAwaitedDempty,
 	} = Lux;
 }
 

@@ -27,11 +27,11 @@ export const $context = (it) => ({
     [$key]: $contextKey,
     [$with]: it,
 });
-function createPrimitiveElement(...inputs) {
+async function createPrimitiveElement(...inputs) {
     const [tag, props, ...childrenren] = inputs;
     const cleansedProps = cleanseDirectives(props ?? {});
     const directives = isolateDirectives(props);
-    const children = flatDemptyChildren(childrenren);
+    const children = await flatAwaitedDemptyChildren(childrenren);
     return (tag === "" ? (new LuxFragmentNode({
         directives: directives,
         children: children,
@@ -52,19 +52,19 @@ function createPrimitiveElement(...inputs) {
     })) : tag[$key] === $fragmentKey ? (new LuxFragmentNode({
         directives: directives,
         children: children,
-    })) : panic(LuxError.createElementWrongTypes({
+    })) : Fail(LuxError.createElementWrongTypes({
         "tag": unreachable(tag),
         "props": props,
         "tagType": typeOf(tag),
         "propsType": typeOf(props),
     })));
 }
-function createVirtualElement(...inputs) {
+async function createVirtualElement(...inputs) {
     const alsoInputs = inputs;
     const [, props, ...childrenren] = inputs;
     const [tag, alsoProps] = alsoInputs;
     const directives = isolateDirectives(props);
-    const children = flatDemptyChildren(childrenren);
+    const children = await flatAwaitedDemptyChildren(childrenren);
     return (props == null && alsoProps == null ? (new LuxVirtualNode({
         tag: tag,
         directives: directives,
@@ -80,7 +80,7 @@ function createVirtualElement(...inputs) {
 }
 export function createElement(...inputs) {
     const [tag, props] = inputs;
-    return (tag == null || (props != null && (typeof props !== "object" || !isRecord(props))) ? (panic(LuxError.createElementWrongTypes({
+    return (tag == null || (props != null && (typeof props !== "object" || !isRecord(props))) ? (Fail(LuxError.createElementWrongTypes({
         "tag": tag,
         "props": props,
         "tagType": typeOf(tag),
@@ -88,7 +88,7 @@ export function createElement(...inputs) {
     }))) : (typeof tag === "function" ? createVirtualElement(...inputs) :
         typeof tag === "string" ||
             typeof tag === "object" ? createPrimitiveElement(...inputs) :
-            panic(LuxError.createElementWrongTypes({
+            Fail(LuxError.createElementWrongTypes({
                 "tag": unreachable(tag),
                 "props": unreachable(props),
                 "tagType": typeOf(tag),
@@ -467,17 +467,8 @@ export function childIsPrimitive(it) {
         typeof it === "bigint" ||
         (typeof it === "object" && it?.type === "html"));
 }
-export function childIsDprimitive(it) {
+export function childIsNotPrimitive(it) {
     return !childIsPrimitive(it);
-}
-export function childrenAllEmpty(children) {
-    return childrenToArray(children).every(childIsEmpty);
-}
-export function childrenAllPrimitive(children) {
-    return childrenToArray(children).every(childIsPrimitive);
-}
-export function childrenFilterDempty(children) {
-    return children.filter(childIsDempty);
 }
 export function childrenToArray(children) {
     return (Array.isArray(children) ? children :
@@ -485,7 +476,16 @@ export function childrenToArray(children) {
             []);
 }
 export function demptyChildrenToArray(children) {
-    return childrenFilterDempty(childrenToArray(children));
+    return childrenToArray(children).filter(childIsDempty);
+}
+export async function childrenToAwaitedArray(children) {
+    const awaitedChildren = await children;
+    return (Array.isArray(awaitedChildren) ? Promise.all(awaitedChildren) :
+        awaitedChildren != null ? [awaitedChildren] :
+            []);
+}
+export async function demptyChildrenToAwaitedArray(children) {
+    return (await childrenToAwaitedArray(children)).filter(childIsDempty);
 }
 export function flatChildren(childrenren) {
     return childrenren.reduce((result, child) => (Array.isArray(child) ? [...result, ...child] :
@@ -493,9 +493,9 @@ export function flatChildren(childrenren) {
             result), []);
 }
 export function flatDemptyChildren(childrenren) {
-    return childrenFilterDempty(flatChildren(childrenren));
+    return flatChildren(childrenren).filter(childIsDempty);
 }
-export async function flatAwaitChildren(childrenren) {
+export async function flatAwaitedChildren(childrenren) {
     return promiseReduce(childrenren, async (result, child) => {
         const awaitedChild = await child;
         return (Array.isArray(awaitedChild) ?
@@ -505,12 +505,8 @@ export async function flatAwaitChildren(childrenren) {
                 result);
     }, Ok([]));
 }
-export async function flatAwaitDemptyChildren(childrenren) {
-    const children = await flatAwaitChildren(childrenren);
-    return childrenFilterDempty(children);
-}
-export function joinChildren(children, joiner = " ") {
-    return childrenToArray(children).join(joiner);
+export async function flatAwaitedDemptyChildren(childrenren) {
+    return (await flatAwaitedChildren(childrenren)).filter(childIsDempty);
 }
 export function forward(lux, f) {
     const preforwarded = [lux.props, lux.directives, lux.children];
@@ -820,7 +816,7 @@ export class LuxTraverser {
     };
     traverse = async (children) => {
         await this.#asyncDoRunCallback(AtStart);
-        for (const node of childrenToArray(children)) {
+        for (const node of childrenToArray(await children)) {
             await this.#asyncDoNode(node);
         }
         await this.#asyncDoRunCallback(AtEnd);
@@ -1150,7 +1146,7 @@ function resolveNode({ node, parentChain, settings, }) {
     const props = getProps(node);
     const directives = getDirectives(node);
     const children = getChildren(node);
-    const hasOnlyText = childrenAllPrimitive(children);
+    const hasOnlyText = children?.every(childIsPrimitive) ?? true;
     const flatHtmlTag = tag === "html" && !settings["indentHtmlTag"];
     const defaultLayout = (tag === "" ? "fragment" :
         hasOnlyText ? "inline" :
