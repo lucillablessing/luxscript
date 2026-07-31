@@ -1,3 +1,3 @@
-import * as Lux from "./exports.js";
-export * from "./exports.js";
+import * as Lux from "./lux/index.js";
+export * from "./lux/index.js";
 export default Lux;
