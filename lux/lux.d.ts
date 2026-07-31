@@ -1,7 +1,7 @@
 import { AllKeysFrom, AnyObject, AssertExtends, FunctionOf, Merge, Nullish, ReplaceParameter, Tail, Undepartial } from "./helpers/types.ts";
 export interface LuxIntrinsicElements {
 }
-type LuxIntrinsicElementsDefault = Record<(keyof HTMLElementTagNameMap | keyof HTMLElementDeprecatedTagNameMap | keyof SVGElementTagNameMap | keyof MathMLElementTagNameMap), AnyObject>;
+type LuxIntrinsicElementsDefault = Record<string, AnyObject>;
 type AreIntrinsicElementTypingsGiven = ({} extends LuxIntrinsicElements ? false : true);
 type LuxIntrinsicElementsInternal = (AreIntrinsicElementTypingsGiven extends true ? LuxIntrinsicElements : LuxIntrinsicElementsDefault);
 export type TagName = Extract<keyof LuxIntrinsicElementsInternal, string>;

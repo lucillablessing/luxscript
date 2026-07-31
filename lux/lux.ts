@@ -39,12 +39,7 @@ import { deprefix, desuffix, replaceBy }         from "./helpers/string.ts";
 
 export interface LuxIntrinsicElements {}
 
-type LuxIntrinsicElementsDefault = Record<(
-	| keyof HTMLElementTagNameMap
-	| keyof HTMLElementDeprecatedTagNameMap
-	| keyof SVGElementTagNameMap
-	| keyof MathMLElementTagNameMap
-), AnyObject>;
+type LuxIntrinsicElementsDefault = Record<string, AnyObject>;
 
 type AreIntrinsicElementTypingsGiven = (
 	{} extends LuxIntrinsicElements ?
