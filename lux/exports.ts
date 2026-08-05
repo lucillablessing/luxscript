@@ -33,8 +33,6 @@ export const {
 	$comment:      $comment,
 	$context:      $context,
 	$doctype:      $doctype,
-	$key:          $key,
-	$with:         $with,
 	LuxTraverser:  Traverser,
 	anonymous:     anonymous,
 	createContext: createContext,
@@ -128,3 +126,7 @@ export namespace Types {
 	export import UndepartialRecord   = LuxTypes.UndepartialRecord;
 	export import Values              = LuxTypes.Values;
 }
+
+
+import $key  = Lux.$key;  void $key;
+import $with = Lux.$with; void $with;

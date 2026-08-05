@@ -516,7 +516,10 @@ export function createContext(name) {
     const context = new LuxContext(name);
     return {
         "use": lux => context.peek(lux.__id),
-        "layer": ({ value }, lux) => ($($context(context.load(value)), lux.directives, lux.children)),
+        "layer": ({ value }, lux) => {
+            const loadedContext = context.load(value);
+            return $($context(loadedContext), lux.directives, lux.children);
+        },
     };
 }
 class LuxContext {
@@ -985,6 +988,14 @@ function drawCommentStart() {
 function drawCommentEnd() {
     return "-->";
 }
+function isInvalidComment(content) {
+    return (content.startsWith(">") ||
+        content.startsWith("->") ||
+        content.endsWith("<!-") ||
+        content.includes("<!--") ||
+        content.includes("-->") ||
+        content.includes("--!>"));
+}
 function drawComment({ children, indentation, metadata, settings, }) {
     const indentationString = (WhenToNewlineBetweenChildren[metadata["layout"]] ?
         indentationStringAtDepth({
@@ -1008,7 +1019,7 @@ function drawComment({ children, indentation, metadata, settings, }) {
         const commentStart = drawCommentStart();
         const commentEnd = drawCommentEnd();
         const trimmedContents = (deprefix(commentStart, desuffix(commentEnd, contents)));
-        return (trimmedContents.includes(commentEnd) ?
+        return (isInvalidComment(trimmedContents) ?
             Fail(LuxError.invalidComment({ "contents": contents })) :
             Ok(trimmedContents));
     }
@@ -1593,8 +1604,8 @@ class LuxParadox extends Error {
         "```\n" +
         "{{fn|S}}\n" +
         "```");
-    LuxError.invalidComment = luxError("found invalid comment contents, containing the forbidden " +
-        "substring `-->`: \n" +
+    LuxError.invalidComment = luxError("found invalid comment contents, containing forbidden substrings " +
+        "that look like comment node delimiters: \n" +
         "```\n" +
         "{{contents|S}}\n" +
         "```");

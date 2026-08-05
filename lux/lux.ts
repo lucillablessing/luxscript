@@ -61,11 +61,7 @@ export type AnyProps = AnyObject;
 export type PropsOf<
 	T extends TagName,
 	P extends Props = Props,
-> = (
-	AreIntrinsicElementTypingsGiven extends true ?
-	LuxIntrinsicElementsInternal[T] :
-	{}
-) & LuxPureProps<P>;
+> = LuxIntrinsicElementsInternal[T] & LuxPureProps<P>;
 
 export type LuxPureProps<
 	P extends Props = Props,
@@ -326,7 +322,7 @@ export const $fragment = {
 	[$key]: $fragmentKey,
 } as const satisfies LuxSpecialKey;
 
-export const $doctype = (it: string | undefined) => ({
+export const $doctype = (it?: string | undefined) => ({
 	[$key]:  $doctypeKey,
 	[$with]: it,
 } as const satisfies LuxSpecialKey);
@@ -1451,9 +1447,10 @@ export function createContext<V extends ContextValue>(name?: string): {
 	const context = new LuxContext<V>(name);
 	return {
 		"use":   lux => context.peek(lux.__id),
-		"layer": ({ value }, lux) => (
-			$($context(context.load(value)), lux.directives, lux.children)
-		),
+		"layer": ({ value }, lux) => {
+			const loadedContext = context.load(value);
+			return $($context(loadedContext), lux.directives, lux.children);
+		},
 	};
 }
 
@@ -2269,6 +2266,19 @@ function drawCommentEnd(): string {
 }
 
 
+function isInvalidComment(content: string): boolean {
+	// https://html.spec.whatwg.org/multipage/syntax.html#comments
+	return (
+		content.startsWith(">")  ||
+		content.startsWith("->") ||
+		content.endsWith("<!-")  ||
+		content.includes("<!--") ||
+		content.includes("-->")  ||
+		content.includes("--!>")
+	);
+}
+
+
 function drawComment({
 	children,
 	indentation,
@@ -2312,7 +2322,7 @@ function drawComment({
 			deprefix(commentStart, desuffix(commentEnd, contents))
 		);
 		return (
-			trimmedContents.includes(commentEnd) ?
+			isInvalidComment(trimmedContents) ?
 			Fail(LuxError.invalidComment({ "contents": contents })) :
 			Ok(trimmedContents)
 		);
@@ -3187,8 +3197,8 @@ namespace LuxError {
 	export const invalidComment: ErrorOf<{
 		"contents": string;
 	}> = luxError(
-		"found invalid comment contents, containing the forbidden " +
-		"substring `-->`: \n" +
+		"found invalid comment contents, containing forbidden substrings " +
+		"that look like comment node delimiters: \n" +
 		"```\n" +
 		"{{contents|S}}\n" +
 		"```",

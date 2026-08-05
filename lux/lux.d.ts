@@ -7,7 +7,7 @@ type LuxIntrinsicElementsInternal = (AreIntrinsicElementTypingsGiven extends tru
 export type TagName = Extract<keyof LuxIntrinsicElementsInternal, string>;
 export type Props = object;
 export type AnyProps = AnyObject;
-export type PropsOf<T extends TagName, P extends Props = Props> = (AreIntrinsicElementTypingsGiven extends true ? LuxIntrinsicElementsInternal[T] : {}) & LuxPureProps<P>;
+export type PropsOf<T extends TagName, P extends Props = Props> = LuxIntrinsicElementsInternal[T] & LuxPureProps<P>;
 export type LuxPureProps<P extends Props = Props> = LuxDirectivesRemovedFrom<LuxChildrenRemovedFrom<P>>;
 type LuxEnrichedProps<P extends Props = Props> = P & LuxDirectivesAndChildren;
 export type LuxDeclareIntrinsicElements<E extends Record<string, AnyObject>> = {
@@ -114,7 +114,7 @@ export declare const $comment: {
 export declare const $fragment: {
     readonly [$key]: typeof $fragmentKey;
 };
-export declare const $doctype: (it: string | undefined) => {
+export declare const $doctype: (it?: string | undefined) => {
     readonly [$key]: typeof $doctypeKey;
     readonly [$with]: string | undefined;
 };
