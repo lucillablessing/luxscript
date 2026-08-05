@@ -2,7 +2,7 @@ import * as Lux from "./lux.js";
 export const { $: $, $fragment: $fragment, $comment: $comment, $context: $context, $doctype: $doctype, $key: $key, $with: $with, LuxTraverser: Traverser, anonymous: anonymous, createContext: createContext, createElement: createElement, forward: forward, unsafe: unsafe, } = Lux;
 export var Children;
 (function (Children) {
-    Children.isEmpty = Lux.childIsEmpty, Children.isDempty = Lux.childIsDempty, Children.isPrimitive = Lux.childIsPrimitive, Children.isNotPrimitive = Lux.childIsNotPrimitive, Children.toArray = Lux.childrenToArray, Children.demptyToArray = Lux.demptyChildrenToArray;
+    Children.isEmpty = Lux.childIsEmpty, Children.isDempty = Lux.childIsDempty, Children.isPrimitive = Lux.childIsPrimitive, Children.isNotPrimitive = Lux.childIsNotPrimitive, Children.toArray = Lux.childrenToArray, Children.demptyToArray = Lux.demptyChildrenToArray, Children.toAwaitedArray = Lux.childrenToAwaitedArray, Children.demptyToAwaitedArray = Lux.demptyChildrenToAwaitedArray;
 })(Children || (Children = {}));
 export var Directives;
 (function (Directives) {

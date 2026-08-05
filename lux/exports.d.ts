@@ -40,7 +40,7 @@ export declare const $: typeof Lux.createElement, $fragment: {
     readonly [$with]: string | undefined;
 }, $key: symbol, $with: symbol, Traverser: typeof Lux.LuxTraverser, anonymous: typeof Lux.anonymous, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
 export declare namespace Children {
-    const isEmpty: typeof Lux.childIsEmpty, isDempty: typeof Lux.childIsDempty, isPrimitive: typeof Lux.childIsPrimitive, isNotPrimitive: typeof Lux.childIsNotPrimitive, toArray: typeof Lux.childrenToArray, demptyToArray: typeof Lux.demptyChildrenToArray;
+    const isEmpty: typeof Lux.childIsEmpty, isDempty: typeof Lux.childIsDempty, isPrimitive: typeof Lux.childIsPrimitive, isNotPrimitive: typeof Lux.childIsNotPrimitive, toArray: typeof Lux.childrenToArray, demptyToArray: typeof Lux.demptyChildrenToArray, toAwaitedArray: typeof Lux.childrenToAwaitedArray, demptyToAwaitedArray: typeof Lux.demptyChildrenToAwaitedArray;
 }
 export declare namespace Directives {
     const withAnnotation: typeof Lux.withAnnotation, withAnnotationReplacedBy: typeof Lux.withAnnotationReplacedBy, withClasses: typeof Lux.withClasses, withClassesReplacedBy: typeof Lux.withClassesReplacedBy, withStyles: typeof Lux.withStyles, withStylesReplacedBy: typeof Lux.withStylesReplacedBy;
