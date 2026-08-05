@@ -112,7 +112,7 @@ type LuxComponentIntrinsicIn<
 
 export type LuxComponentOut = Exclude<
 	LuxRenderable | Promise<LuxRenderable>,
-	undefined
+	undefined | Promise<undefined>
 >;
 
 export type LuxComponent<
@@ -2085,15 +2085,19 @@ function getPropType({
 
 
 function hasCharacterReferenceAtOffset(offset: number, string: string) {
-	const nextSemicolonIndex = string.indexOf(";", offset);
-	if (string[offset] !== "&" || nextSemicolonIndex < 0) {
+	if (string[offset] !== "&") {
 		return false;
 	} else {
-		const maybeCharacterReference = string.slice(
-			offset,
-			nextSemicolonIndex + 1,
-		);
-		return LuxRegex.characterReference.test(maybeCharacterReference);
+		const nextSemicolonIndex = string.indexOf(";", offset);
+		if (nextSemicolonIndex < 0) {
+			return false;
+		} else {
+			const maybeCharacterReference = string.slice(
+				offset,
+				nextSemicolonIndex + 1,
+			);
+			return LuxRegex.characterReference.test(maybeCharacterReference);
+		}
 	}
 }
 

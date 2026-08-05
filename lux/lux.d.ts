@@ -24,7 +24,7 @@ type LuxComponentIntrinsicIn<T extends TagName = TagName, P extends Props = Prop
     LuxComponentIntrinsicProps<T, P, C>,
     LuxComponentKernelIntrinsicInterface<T, P, C>
 ];
-export type LuxComponentOut = Exclude<LuxRenderable | Promise<LuxRenderable>, undefined>;
+export type LuxComponentOut = Exclude<LuxRenderable | Promise<LuxRenderable>, undefined | Promise<undefined>>;
 export type LuxComponent<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = FunctionOf<LuxComponentIn<P, C>, LuxComponentOut>;
 export type LuxComponentOf<T extends TagName = TagName, P extends Props = Props, C extends LuxRenderable = LuxRenderable> = FunctionOf<LuxComponentIntrinsicIn<T, P, C>, LuxComponentOut>;
 type LuxAnyComponent = ReplaceParameter<0, never, LuxComponent<never, never>>;
@@ -167,6 +167,9 @@ export declare class LuxVirtualNode<P extends Props, C extends LuxRenderable> im
     constructor(inner: LuxVirtualNodeInnerInterface<P, C>);
 }
 type LuxClassesLike = (undefined | null | boolean | string | object | Iterable<LuxClassesLike>);
+type LuxClassesIntermediate = string[];
+export declare function classesFrom(source: LuxClassesLike): LuxClassesIntermediate;
+export declare function classesToString(classes: LuxClassesIntermediate): string | undefined;
 type LuxAnnotationLike = (undefined | null | boolean | string | Iterable<LuxAnnotationLike>);
 declare const $annotation = "_";
 declare const $classList = "class:list";

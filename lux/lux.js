@@ -212,14 +212,14 @@ function classesFromObject(source) {
 function classesFromString(source) {
     return source.trim().split(/\s+/);
 }
-function classesFrom(source) {
+export function classesFrom(source) {
     return (source == null ? [] :
         typeof source === "boolean" ? [] :
             typeof source === "string" ? classesFromString(source) :
                 !(Symbol.iterator in source) ? classesFromObject(source) :
                     [...source].flat(Infinity).flatMap(classesFrom));
 }
-function classesToString(classes) {
+export function classesToString(classes) {
     const trimmedClasses = (classes
         .map(it => it.trim())
         .filter(it => it !== ""));
@@ -889,13 +889,18 @@ function getPropType({ name, tag, value, }) {
                 })));
 }
 function hasCharacterReferenceAtOffset(offset, string) {
-    const nextSemicolonIndex = string.indexOf(";", offset);
-    if (string[offset] !== "&" || nextSemicolonIndex < 0) {
+    if (string[offset] !== "&") {
         return false;
     }
     else {
-        const maybeCharacterReference = string.slice(offset, nextSemicolonIndex + 1);
-        return LuxRegex.characterReference.test(maybeCharacterReference);
+        const nextSemicolonIndex = string.indexOf(";", offset);
+        if (nextSemicolonIndex < 0) {
+            return false;
+        }
+        else {
+            const maybeCharacterReference = string.slice(offset, nextSemicolonIndex + 1);
+            return LuxRegex.characterReference.test(maybeCharacterReference);
+        }
     }
 }
 function escapeLooseAmpersands(string) {
