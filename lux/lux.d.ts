@@ -128,8 +128,9 @@ export declare function getTag(node: LuxNodeInterface): string;
 export declare function getProps(node: LuxNodeInterface): Nullish<object>;
 export declare function getDirectives(node: LuxNodeInterface): LuxDirectivesLike;
 export declare function getChildren(node: LuxNodeInterface): LuxRenderable[] | undefined;
-export declare function unsafe<T>(block: (html: (string: string) => LuxRawHtmlNode) => T): T;
 export declare function anonymous<F extends Function>(fn: F): F;
+declare function rawHtml(string: string): LuxRawHtmlNode;
+export declare function unsafe<T>(block: (html: typeof rawHtml) => T): T;
 export declare class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
     readonly inner: LuxRawHtmlNodeInnerInterface;
     readonly type = "html";

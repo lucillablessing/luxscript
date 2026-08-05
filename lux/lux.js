@@ -122,6 +122,15 @@ export function getChildren(node) {
         node.type === "virtual" ? node.inner(it => it.children) :
             undefined);
 }
+export function anonymous(fn) {
+    return fn;
+}
+function rawHtml(string) {
+    return new LuxRawHtmlNode({ content: string });
+}
+export function unsafe(block) {
+    return block(rawHtml);
+}
 function run(id, node) {
     return (node.type !== "virtual" ? Ok(node) : node.inner(async ({ tag, props, directives, children, }) => {
         const extendedProps = {
@@ -144,12 +153,6 @@ function run(id, node) {
             })) :
             result);
     }));
-}
-export function unsafe(block) {
-    return block(string => new LuxRawHtmlNode({ content: string }));
-}
-export function anonymous(fn) {
-    return fn;
 }
 export class LuxRawHtmlNode {
     inner;

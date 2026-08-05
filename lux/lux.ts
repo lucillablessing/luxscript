@@ -523,6 +523,21 @@ export function getChildren(
 }
 
 
+export function anonymous<F extends Function>(fn: F): F {
+	return fn;
+}
+
+
+function rawHtml(string: string): LuxRawHtmlNode {
+	return new LuxRawHtmlNode({ content: string });
+}
+
+
+export function unsafe<T>(block: (html: typeof rawHtml) => T): T {
+	return block(rawHtml);
+}
+
+
 function run(
 	id:   symbol,
 	node: LuxNodeInterface,
@@ -557,18 +572,6 @@ function run(
 			);
 		})
 	);
-}
-
-
-export function unsafe<T>(
-	block: (html: (string: string) => LuxRawHtmlNode) => T,
-): T {
-	return block(string => new LuxRawHtmlNode({ content: string }));
-}
-
-
-export function anonymous<F extends Function>(fn: F): F {
-	return fn;
 }
 
 
