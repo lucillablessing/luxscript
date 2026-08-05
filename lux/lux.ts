@@ -348,7 +348,7 @@ async function createPrimitiveElement<
 	const [tag, props, ...childrenren] = inputs;
 	const cleansedProps = cleanseDirectives(props ?? {});
 	const directives    = isolateDirectives(props);
-	const children      = await flatAwaitedDemptyChildren(childrenren);
+	const children      = await demptyChildrenToAwaitedArray(childrenren);
 	return (
 		tag === "" ? (
 			new LuxFragmentNode({
@@ -407,7 +407,7 @@ async function createVirtualElement<
 	const [ , props, ...childrenren] = inputs;
 	const [tag, alsoProps]           = alsoInputs;
 	const directives = isolateDirectives(props);
-	const children   = await flatAwaitedDemptyChildren(childrenren);
+	const children   = await demptyChildrenToAwaitedArray(childrenren);
 	return (
 		props == null && alsoProps == null ? (
 			new LuxVirtualNode({
@@ -1213,7 +1213,7 @@ type LuxChildrenKey = typeof $children;
 
 type LuxChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
-> = undefined | C | C[];
+> = undefined | C | Array<LuxChildrenOfShape<C>>
 
 type LuxAsyncChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
@@ -1222,8 +1222,8 @@ type LuxAsyncChildrenOfShape<
 	| Promise<undefined>
 	| C
 	| Promise<C>
-	| (C | Promise<C>)[]
-	| Promise<(C | Promise<C>)[]>
+	| Array<LuxAsyncChildrenOfShape<C>>
+	| Promise<Array<LuxAsyncChildrenOfShape<C>>>
 );
 
 type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
@@ -1278,7 +1278,7 @@ export function childrenToArray<C extends LuxRenderable>(
 	children: LuxChildrenOfShape<C>,
 ): C[] {
 	return (
-		Array.isArray(children) ? children :
+		Array.isArray(children) ? children.flatMap(childrenToArray) :
 		children != null        ? [children] :
 		[]
 	);
@@ -1295,10 +1295,12 @@ export function demptyChildrenToArray<C extends LuxRenderable>(
 export async function childrenToAwaitedArray<C extends LuxRenderable>(
 	children: LuxAsyncChildrenOfShape<C>,
 ): Promise<C[]> {
-	const awaitedChildren = await children;
+	const awaited = await children;
 	return (
-		Array.isArray(awaitedChildren) ? Promise.all(awaitedChildren) :
-		awaitedChildren != null        ? [awaitedChildren] :
+		Array.isArray(awaited) ?
+		(await Promise.all(awaited.map(childrenToAwaitedArray))).flat() :
+		awaited != null ?
+		[awaited] :
 		[]
 	);
 }
@@ -1308,52 +1310,6 @@ export async function demptyChildrenToAwaitedArray<C extends LuxRenderable>(
 	children: LuxAsyncChildrenOfShape<C>,
 ): Promise<C[]> {
 	return (await childrenToAwaitedArray(children)).filter(childIsDempty);
-}
-
-
-export function flatChildren<C extends LuxRenderable>(
-	childrenren: LuxChildrenOfShape<C>[],
-): C[] {
-	return childrenren.reduce<C[]>((result, child) => (
-		Array.isArray(child) ? [...result, ...child] :
-		child != null        ? [...result, child] :
-		result
-	), []);
-}
-
-
-export function flatDemptyChildren<C extends LuxRenderable>(
-	childrenren: LuxChildrenOfShape<C>[],
-): C[] {
-	return flatChildren(childrenren).filter(childIsDempty);
-}
-
-
-export async function flatAwaitedChildren<C extends LuxRenderable>(
-	childrenren: LuxAsyncChildrenOfShape<C>[],
-): Promise<C[]> {
-	return promiseReduce<LuxAsyncChildrenOfShape<C>, C[]>(
-		childrenren,
-		async (result, child) => {
-			const awaitedChild = await child;
-			return (
-				Array.isArray(awaitedChild) ?
-				[...result, ...await Promise.all(awaitedChild)] :
-				awaitedChild != null ?
-				[...result, awaitedChild] :
-				result
-			);
-		},
-		Ok([]),
-	);
-}
-
-
-export async function flatAwaitedDemptyChildren<C extends LuxRenderable>(
-	// teenage mutant ninja turtles
-	childrenren: LuxAsyncChildrenOfShape<C>[],
-): Promise<C[]> {
-	return (await flatAwaitedChildren(childrenren)).filter(childIsDempty);
 }
 
 

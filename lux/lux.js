@@ -31,7 +31,7 @@ async function createPrimitiveElement(...inputs) {
     const [tag, props, ...childrenren] = inputs;
     const cleansedProps = cleanseDirectives(props ?? {});
     const directives = isolateDirectives(props);
-    const children = await flatAwaitedDemptyChildren(childrenren);
+    const children = await demptyChildrenToAwaitedArray(childrenren);
     return (tag === "" ? (new LuxFragmentNode({
         directives: directives,
         children: children,
@@ -64,7 +64,7 @@ async function createVirtualElement(...inputs) {
     const [, props, ...childrenren] = inputs;
     const [tag, alsoProps] = alsoInputs;
     const directives = isolateDirectives(props);
-    const children = await flatAwaitedDemptyChildren(childrenren);
+    const children = await demptyChildrenToAwaitedArray(childrenren);
     return (props == null && alsoProps == null ? (new LuxVirtualNode({
         tag: tag,
         directives: directives,
@@ -471,7 +471,7 @@ export function childIsNotPrimitive(it) {
     return !childIsPrimitive(it);
 }
 export function childrenToArray(children) {
-    return (Array.isArray(children) ? children :
+    return (Array.isArray(children) ? children.flatMap(childrenToArray) :
         children != null ? [children] :
             []);
 }
@@ -479,34 +479,15 @@ export function demptyChildrenToArray(children) {
     return childrenToArray(children).filter(childIsDempty);
 }
 export async function childrenToAwaitedArray(children) {
-    const awaitedChildren = await children;
-    return (Array.isArray(awaitedChildren) ? Promise.all(awaitedChildren) :
-        awaitedChildren != null ? [awaitedChildren] :
+    const awaited = await children;
+    return (Array.isArray(awaited) ?
+        (await Promise.all(awaited.map(childrenToAwaitedArray))).flat() :
+        awaited != null ?
+            [awaited] :
             []);
 }
 export async function demptyChildrenToAwaitedArray(children) {
     return (await childrenToAwaitedArray(children)).filter(childIsDempty);
-}
-export function flatChildren(childrenren) {
-    return childrenren.reduce((result, child) => (Array.isArray(child) ? [...result, ...child] :
-        child != null ? [...result, child] :
-            result), []);
-}
-export function flatDemptyChildren(childrenren) {
-    return flatChildren(childrenren).filter(childIsDempty);
-}
-export async function flatAwaitedChildren(childrenren) {
-    return promiseReduce(childrenren, async (result, child) => {
-        const awaitedChild = await child;
-        return (Array.isArray(awaitedChild) ?
-            [...result, ...await Promise.all(awaitedChild)] :
-            awaitedChild != null ?
-                [...result, awaitedChild] :
-                result);
-    }, Ok([]));
-}
-export async function flatAwaitedDemptyChildren(childrenren) {
-    return (await flatAwaitedChildren(childrenren)).filter(childIsDempty);
 }
 export function forward(lux, f) {
     const preforwarded = [lux.props, lux.directives, lux.children];
