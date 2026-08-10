@@ -6,7 +6,7 @@ export var Children;
 })(Children || (Children = {}));
 export var Directives;
 (function (Directives) {
-    Directives.withAnnotation = Lux.withAnnotation, Directives.withAnnotationReplacedBy = Lux.withAnnotationReplacedBy, Directives.withClasses = Lux.withClasses, Directives.withClassesReplacedBy = Lux.withClassesReplacedBy, Directives.withStyles = Lux.withStyles, Directives.withStylesReplacedBy = Lux.withStylesReplacedBy;
+    Directives.withAnnotation = Lux.withAnnotation, Directives.withAnnotationPlus = Lux.withAnnotationPlus, Directives.withClasses = Lux.withClasses, Directives.withClassesPlus = Lux.withClassesPlus, Directives.withStyles = Lux.withStyles, Directives.withStylesPlus = Lux.withStylesPlus;
 })(Directives || (Directives = {}));
 export var Node;
 (function (Node) {

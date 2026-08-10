@@ -621,71 +621,6 @@ export class LuxVirtualNode<
 
 
 
-/*╶──────────────────────────────────────────────────────────────────────╴*\
-│                                                                          │
-│        %%%%%   %%        %%%%     %%%%%    %%%%%   %%%%%%    %%%%%       │
-│       %%       %%       %%  %%   %%       %%       %%       %%           │
-│       %%       %%       %%%%%%    %%%%     %%%%    %%%%%     %%%%        │
-│       %%       %%       %%  %%       %%       %%   %%           %%       │
-│        %%%%%   %%%%%%   %%  %%   %%%%%    %%%%%    %%%%%%   %%%%%        │
-│                                                                          │
-\*╶──────────────────────────────────────────────────────────────────────╴*/
-
-
-
-type LuxClassesLike = (
-	| undefined | null | boolean
-	| string
-	| object
-	| Iterable<LuxClassesLike>
-);
-
-type LuxClassesIntermediate = string[];
-
-
-function classesFromObject(source: object): LuxClassesIntermediate {
-	const sourceList: [string, unknown][] = Object.entries(source);
-	return (
-		sourceList
-		.filter(([, value]) => Boolean(value))
-		.map(([key, ]) => key)
-	);
-}
-
-
-function classesFromString(source: string): LuxClassesIntermediate {
-	return source.trim().split(/\s+/);
-}
-
-
-function classesFrom(source: LuxClassesLike): LuxClassesIntermediate {
-	return (
-		source == null               ? [] :
-		typeof source === "boolean"  ? [] :
-		typeof source === "string"   ? classesFromString(source) :
-		!(Symbol.iterator in source) ? classesFromObject(source) :
-		[...source].flat(Infinity).flatMap(classesFrom)
-	);
-}
-
-
-function classesToString(
-	classes: LuxClassesIntermediate,
-): string | undefined {
-	const trimmedClasses = (
-		classes
-		.map(it => it.trim())
-		.filter(it => it !== "")
-	);
-	return (
-		trimmedClasses.length === 0 ?
-		undefined :
-		[...new Set(trimmedClasses)].toSorted().join(" ")
-	);
-}
-
-
-
 /*╶─────────────────────────────────────────────────────────────────────────────────────────────────╴*\
 │                                                                                                     │
 │        %%%%    %%  %%   %%  %%    %%%%    %%%%%%    %%%%    %%%%%%   %%%%%%    %%%%    %%  %%       │
@@ -870,7 +805,16 @@ type LuxDirectivesKeys = (
 	| typeof $styleSet
 );
 
+type LuxClassesLike = (
+	| undefined | null | boolean
+	| string
+	| object
+	| Iterable<LuxClassesLike>
+);
+
 type LuxStyleSetLike = Nullish<Record<string, string>>;
+
+type LuxClassesIntermediate = string[];
 
 type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
 	[$annotation]: LuxAnnotationLike;
@@ -904,20 +848,28 @@ export function withAnnotation(
 	directives:    LuxDirectivesLike,
 	newAnnotation: LuxAnnotationLike,
 ): LuxDirectives {
+	return { ...directives, [$annotation]: newAnnotation };
+}
+
+
+export function withAnnotationPlus(
+	directives:    LuxDirectivesLike,
+	newAnnotation: LuxAnnotationLike,
+): LuxDirectives {
 	const annotation = directives?.[$annotation];
 	return { ...directives, [$annotation]: [annotation, newAnnotation] };
 }
 
 
-export function withAnnotationReplacedBy(
-	directives:    LuxDirectivesLike,
-	newAnnotation: LuxAnnotationLike,
+export function withClasses(
+	directives:   LuxDirectivesLike,
+	newClassList: LuxClassesLike,
 ): LuxDirectives {
-	return { ...directives, [$annotation]: newAnnotation };
+	return { ...directives, [$classList]: newClassList };
 }
 
 
-export function withClasses(
+export function withClassesPlus(
 	directives:   LuxDirectivesLike,
 	newClassList: LuxClassesLike,
 ): LuxDirectives {
@@ -926,15 +878,15 @@ export function withClasses(
 }
 
 
-export function withClassesReplacedBy(
-	directives:   LuxDirectivesLike,
-	newClassList: LuxClassesLike,
+export function withStyles(
+	directives:  LuxDirectivesLike,
+	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
-	return { ...directives, [$classList]: newClassList };
+	return { ...directives, [$styleSet]: newStyleSet };
 }
 
 
-export function withStyles(
+export function withStylesPlus(
 	directives:  LuxDirectivesLike,
 	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
@@ -943,11 +895,45 @@ export function withStyles(
 }
 
 
-export function withStylesReplacedBy(
-	directives:  LuxDirectivesLike,
-	newStyleSet: LuxStyleSetLike,
-): LuxDirectives {
-	return { ...directives, [$styleSet]: newStyleSet };
+function classesFromObject(source: object): LuxClassesIntermediate {
+	const sourceList: [string, unknown][] = Object.entries(source);
+	return (
+		sourceList
+		.filter(([, value]) => Boolean(value))
+		.map(([key, ]) => key)
+	);
+}
+
+
+function classesFromString(source: string): LuxClassesIntermediate {
+	return source.trim().split(/\s+/);
+}
+
+
+function classesFrom(source: LuxClassesLike): LuxClassesIntermediate {
+	return (
+		source == null               ? [] :
+		typeof source === "boolean"  ? [] :
+		typeof source === "string"   ? classesFromString(source) :
+		!(Symbol.iterator in source) ? classesFromObject(source) :
+		[...source].flat(Infinity).flatMap(classesFrom)
+	);
+}
+
+
+function classesToString(
+	classes: LuxClassesIntermediate,
+): string | undefined {
+	const trimmedClasses = (
+		classes
+		.map(it => it.trim())
+		.filter(it => it !== "")
+	);
+	return (
+		trimmedClasses.length === 0 ?
+		undefined :
+		[...new Set(trimmedClasses)].toSorted().join(" ")
+	);
 }
 
 

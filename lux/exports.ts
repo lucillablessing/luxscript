@@ -59,11 +59,11 @@ export namespace Children {
 export namespace Directives {
 	export const {
 		withAnnotation,
-		withAnnotationReplacedBy,
+		withAnnotationPlus,
 		withClasses,
-		withClassesReplacedBy,
+		withClassesPlus,
 		withStyles,
-		withStylesReplacedBy,
+		withStylesPlus,
 	} = Lux;
 }
 

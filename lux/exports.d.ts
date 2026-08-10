@@ -43,7 +43,7 @@ export declare namespace Children {
     const isEmpty: typeof Lux.childIsEmpty, isDempty: typeof Lux.childIsDempty, isPrimitive: typeof Lux.childIsPrimitive, isNotPrimitive: typeof Lux.childIsNotPrimitive, toArray: typeof Lux.childrenToArray, demptyToArray: typeof Lux.demptyChildrenToArray, toAwaitedArray: typeof Lux.childrenToAwaitedArray, demptyToAwaitedArray: typeof Lux.demptyChildrenToAwaitedArray;
 }
 export declare namespace Directives {
-    const withAnnotation: typeof Lux.withAnnotation, withAnnotationReplacedBy: typeof Lux.withAnnotationReplacedBy, withClasses: typeof Lux.withClasses, withClassesReplacedBy: typeof Lux.withClassesReplacedBy, withStyles: typeof Lux.withStyles, withStylesReplacedBy: typeof Lux.withStylesReplacedBy;
+    const withAnnotation: typeof Lux.withAnnotation, withAnnotationPlus: typeof Lux.withAnnotationPlus, withClasses: typeof Lux.withClasses, withClassesPlus: typeof Lux.withClassesPlus, withStyles: typeof Lux.withStyles, withStylesPlus: typeof Lux.withStylesPlus;
 }
 export declare namespace Node {
     const getTag: typeof Lux.getTag, getProps: typeof Lux.getProps, getDirectives: typeof Lux.getDirectives, getChildren: typeof Lux.getChildren;

@@ -1,6 +1,6 @@
 import { $ } from "../exports.js";
 const Each = async ({ "in": them, }, lux) => {
-    const mappedChildren = lux.children.flatMap(template => {
+    const mappedChildren = lux.children.map(template => {
         const items = [...them];
         const count = items.length;
         const countMinusOne = count - 1;

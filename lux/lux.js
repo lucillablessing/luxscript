@@ -203,30 +203,6 @@ export class LuxVirtualNode {
         this.inner = resolver => resolver(inner);
     }
 }
-function classesFromObject(source) {
-    const sourceList = Object.entries(source);
-    return (sourceList
-        .filter(([, value]) => Boolean(value))
-        .map(([key,]) => key));
-}
-function classesFromString(source) {
-    return source.trim().split(/\s+/);
-}
-export function classesFrom(source) {
-    return (source == null ? [] :
-        typeof source === "boolean" ? [] :
-            typeof source === "string" ? classesFromString(source) :
-                !(Symbol.iterator in source) ? classesFromObject(source) :
-                    [...source].flat(Infinity).flatMap(classesFrom));
-}
-export function classesToString(classes) {
-    const trimmedClasses = (classes
-        .map(it => it.trim())
-        .filter(it => it !== ""));
-    return (trimmedClasses.length === 0 ?
-        undefined :
-        [...new Set(trimmedClasses)].toSorted().join(" "));
-}
 const AnnotationSigils = ["~", "=", "|", "^", "<", ">", "$", "/"];
 const AnnotationPlaceholderCharacters = ["&", "*", "+"];
 const AnnotationBannedCharacters = [
@@ -307,25 +283,49 @@ const $annotation = "_";
 const $classList = "class:list";
 const $styleSet = "style:set";
 export function withAnnotation(directives, newAnnotation) {
+    return { ...directives, [$annotation]: newAnnotation };
+}
+export function withAnnotationPlus(directives, newAnnotation) {
     const annotation = directives?.[$annotation];
     return { ...directives, [$annotation]: [annotation, newAnnotation] };
 }
-export function withAnnotationReplacedBy(directives, newAnnotation) {
-    return { ...directives, [$annotation]: newAnnotation };
-}
 export function withClasses(directives, newClassList) {
+    return { ...directives, [$classList]: newClassList };
+}
+export function withClassesPlus(directives, newClassList) {
     const classList = directives?.[$classList];
     return { ...directives, [$classList]: [classList, newClassList] };
 }
-export function withClassesReplacedBy(directives, newClassList) {
-    return { ...directives, [$classList]: newClassList };
-}
 export function withStyles(directives, newStyleSet) {
+    return { ...directives, [$styleSet]: newStyleSet };
+}
+export function withStylesPlus(directives, newStyleSet) {
     const styleSet = directives?.[$styleSet];
     return { ...directives, [$styleSet]: { ...styleSet, ...newStyleSet } };
 }
-export function withStylesReplacedBy(directives, newStyleSet) {
-    return { ...directives, [$styleSet]: newStyleSet };
+function classesFromObject(source) {
+    const sourceList = Object.entries(source);
+    return (sourceList
+        .filter(([, value]) => Boolean(value))
+        .map(([key,]) => key));
+}
+function classesFromString(source) {
+    return source.trim().split(/\s+/);
+}
+function classesFrom(source) {
+    return (source == null ? [] :
+        typeof source === "boolean" ? [] :
+            typeof source === "string" ? classesFromString(source) :
+                !(Symbol.iterator in source) ? classesFromObject(source) :
+                    [...source].flat(Infinity).flatMap(classesFrom));
+}
+function classesToString(classes) {
+    const trimmedClasses = (classes
+        .map(it => it.trim())
+        .filter(it => it !== ""));
+    return (trimmedClasses.length === 0 ?
+        undefined :
+        [...new Set(trimmedClasses)].toSorted().join(" "));
 }
 async function styleObjectToString({ styles, tag, }) {
     const styleEntries = Object.entries(styles);

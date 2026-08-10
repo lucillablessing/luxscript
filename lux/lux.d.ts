@@ -166,15 +166,12 @@ export declare class LuxVirtualNode<P extends Props, C extends LuxRenderable> im
     readonly inner: LuxVirtualNodeInnerExistential;
     constructor(inner: LuxVirtualNodeInnerInterface<P, C>);
 }
-type LuxClassesLike = (undefined | null | boolean | string | object | Iterable<LuxClassesLike>);
-type LuxClassesIntermediate = string[];
-export declare function classesFrom(source: LuxClassesLike): LuxClassesIntermediate;
-export declare function classesToString(classes: LuxClassesIntermediate): string | undefined;
 type LuxAnnotationLike = (undefined | null | boolean | string | Iterable<LuxAnnotationLike>);
 declare const $annotation = "_";
 declare const $classList = "class:list";
 declare const $styleSet = "style:set";
 type LuxDirectivesKeys = (typeof $annotation | typeof $classList | typeof $styleSet);
+type LuxClassesLike = (undefined | null | boolean | string | object | Iterable<LuxClassesLike>);
 type LuxStyleSetLike = Nullish<Record<string, string>>;
 type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
     [$annotation]: LuxAnnotationLike;
@@ -188,11 +185,11 @@ type LuxDirectivesAnd<P extends Props = Props> = P & LuxDirectivesLike;
 type LuxNullishDirectivesAnd<P extends Props = Props> = Nullish<LuxDirectivesAnd<P>>;
 type LuxDirectivesRemovedFrom<P extends Props = Props> = Omit<P, LuxDirectivesKeys>;
 export declare function withAnnotation(directives: LuxDirectivesLike, newAnnotation: LuxAnnotationLike): LuxDirectives;
-export declare function withAnnotationReplacedBy(directives: LuxDirectivesLike, newAnnotation: LuxAnnotationLike): LuxDirectives;
+export declare function withAnnotationPlus(directives: LuxDirectivesLike, newAnnotation: LuxAnnotationLike): LuxDirectives;
 export declare function withClasses(directives: LuxDirectivesLike, newClassList: LuxClassesLike): LuxDirectives;
-export declare function withClassesReplacedBy(directives: LuxDirectivesLike, newClassList: LuxClassesLike): LuxDirectives;
+export declare function withClassesPlus(directives: LuxDirectivesLike, newClassList: LuxClassesLike): LuxDirectives;
 export declare function withStyles(directives: LuxDirectivesLike, newStyleSet: LuxStyleSetLike): LuxDirectives;
-export declare function withStylesReplacedBy(directives: LuxDirectivesLike, newStyleSet: LuxStyleSetLike): LuxDirectives;
+export declare function withStylesPlus(directives: LuxDirectivesLike, newStyleSet: LuxStyleSetLike): LuxDirectives;
 declare const $children = "$$";
 type LuxChildrenKey = typeof $children;
 type LuxChildrenOfShape<C extends LuxRenderable = LuxRenderable> = undefined | C | Array<LuxChildrenOfShape<C>>;
