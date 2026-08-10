@@ -289,22 +289,30 @@ export declare abstract class LuxTraverser<T> {
     constructor(initialState: T);
     traverse: (children: LuxChildren | Promise<LuxChildren>) => Promise<T>;
 }
-declare const TrailingSlashModes: readonly ["none", "compact", "comfortable", "spacious"];
+declare const DocumentTypes: readonly ["html", "xml"];
+declare const TrailingSlashModes: readonly ["compact", "comfortable", "spacious"];
+type DocumentType = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
-type LuxParentChain = LuxNodeInterface[];
 type LuxHtmlEscapes = Record<string, string>;
+type LuxHtmlVoidElements = Record<string, true>;
+type LuxSettingsInterface = {
+    additionalEscapes: LuxHtmlEscapes;
+    allCapsDoctype: boolean;
+    contextSwitchElements: Record<string, DocumentType>;
+    documentType: DocumentType;
+    finalNewline: boolean;
+    htmlVoidElements: LuxHtmlVoidElements;
+    htmlVoidTrailingSlash: boolean;
+    indentationString: string;
+    indentHtmlTag: boolean;
+    newlineString: string;
+    trailingSlash: LuxTrailingSlashMode;
+    xmlEmptyElementsVoid: boolean;
+};
+type LuxParentChain = LuxNodeInterface[];
 type LuxRendererPageRecord = Record<string, LuxComponent<{}, undefined>>;
 type LuxRendererCookedPageRecord = Record<string, string>;
-type LuxRendererSettings = {
-    "additionalEscapes": LuxHtmlEscapes;
-    "allCapsDoctype": boolean;
-    "finalNewline": boolean;
-    "indentationString": string;
-    "indentHtmlTag": boolean;
-    "newlineString": string;
-    "trailingSlash": LuxTrailingSlashMode;
-};
-export declare function render(children: LuxChildren | Promise<LuxChildren>, settings?: Partial<LuxRendererSettings>): Promise<string>;
-export declare function renderSite(pages: LuxRendererPageRecord, settings?: Partial<LuxRendererSettings> | undefined): Promise<LuxRendererCookedPageRecord>;
-export declare function runSite(pages: LuxRendererPageRecord, settings: Partial<LuxRendererSettings> | undefined, callback: (fileName: string, contents: string) => void | Promise<void>): Promise<void>;
+export declare function render(children: LuxChildren | Promise<LuxChildren>, settings?: Partial<LuxSettingsInterface>): Promise<string>;
+export declare function renderSite(pages: LuxRendererPageRecord, settings?: Partial<LuxSettingsInterface> | undefined): Promise<LuxRendererCookedPageRecord>;
+export declare function runSite(pages: LuxRendererPageRecord, settings: Partial<LuxSettingsInterface> | undefined, callback: (fileName: string, contents: string) => void | Promise<void>): Promise<void>;
 export {};

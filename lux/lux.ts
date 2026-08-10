@@ -4,6 +4,7 @@ import { parseXml,
          XmlNode,
          XmlText }                               from "@rgrove/parse-xml";
 import { AllKeysFrom,
+         AllKeysOf,
          AnyObject,
          AssertExtends,
          ExtractWhereKeyIs,
@@ -18,10 +19,12 @@ import { AllKeysFrom,
 import { kebabCase }                             from "./helpers/casing.ts";
 import { compare, putFirst, putLastIf }          from "./helpers/compare.ts";
 import { displayFunction, format }               from "./helpers/display.ts";
+import { mergeObject }                           from "./helpers/merge.ts";
 import { cache, typeOf }                         from "./helpers/misc.ts";
 import { Fail, Ok, promiseReduce }               from "./helpers/promise.ts";
 import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.ts";
 import { deprefix, desuffix, replaceBy }         from "./helpers/string.ts";
+import { Validator, mustBe }                     from "./helpers/validate.ts";
 
 
 
@@ -1898,6 +1901,226 @@ export abstract class LuxTraverser<T> {
 
 /*╶───────────────────────────────────────────────────────────────────────────────╴*\
 │                                                                                   │
+│        %%%%%   %%%%%%   %%%%%%   %%%%%%   %%%%%%   %%  %%    %%%%%    %%%%%       │
+│       %%       %%         %%       %%       %%     %%% %%   %%       %%           │
+│        %%%%    %%%%%      %%       %%       %%     %%%%%%   %% %%%    %%%%        │
+│           %%   %%         %%       %%       %%     %% %%%   %%  %%       %%       │
+│       %%%%%    %%%%%%     %%       %%     %%%%%%   %%  %%    %%%%%   %%%%%        │
+│                                                                                   │
+\*╶───────────────────────────────────────────────────────────────────────────────╴*/
+
+
+
+const DocumentTypes = [
+	"html",
+	"xml",
+] as const;
+
+const TrailingSlashModes = [
+	"compact",
+	"comfortable",
+	"spacious",
+] as const;
+
+type DocumentType         = (typeof DocumentTypes)[number];
+type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
+
+type LuxHtmlEscapes      = Record<string, string>;
+type LuxHtmlVoidElements = Record<string, true>;
+
+type LuxSettingsInterface = {
+	additionalEscapes:     LuxHtmlEscapes;
+	allCapsDoctype:        boolean;
+	contextSwitchElements: Record<string, DocumentType>;
+	documentType:          DocumentType;
+	finalNewline:          boolean;
+	htmlVoidElements:      LuxHtmlVoidElements;
+	htmlVoidTrailingSlash: boolean;
+	indentationString:     string;
+	indentHtmlTag:         boolean;
+	newlineString:         string;
+	trailingSlash:         LuxTrailingSlashMode;
+	xmlEmptyElementsVoid:  boolean;
+};
+
+const PredefinedEscapes = {
+	'"': "&quot;",
+	"'": "&apos;",
+	"<": "&lt;",
+	">": "&gt;",
+} as const satisfies LuxHtmlEscapes;
+
+const DefaultVoidElements = {
+	"br":    true,
+	"hr":    true,
+	"img":   true,
+	"input": true,
+	"link":  true,
+	"meta":  true,
+} as const satisfies LuxHtmlVoidElements;
+
+const AlwaysEscapeInProps = {
+	'"': "&quot;",
+} as const satisfies Partial<typeof PredefinedEscapes>;
+
+const AlwaysEscapeInText = {
+	"<": "&lt;",
+	">": "&gt;",
+} as const satisfies Partial<typeof PredefinedEscapes>;
+
+const DefaultSettings = {
+	"additionalEscapes":     AlwaysEscapeInText,
+	"allCapsDoctype":        false,
+	"contextSwitchElements": {},
+	"documentType":          "html",
+	"finalNewline":          true,
+	"htmlVoidElements":      DefaultVoidElements,
+	"htmlVoidTrailingSlash": true,
+	"indentationString":     "\t",
+	"indentHtmlTag":         true,
+	"newlineString":         "\n",
+	"trailingSlash":         "comfortable",
+	"xmlEmptyElementsVoid":  true,
+} as const satisfies LuxSettingsInterface;
+
+
+function validateCharacterReference(pair: unknown): boolean {
+	if (!Array.isArray(pair)) {
+		return false;
+	} else {
+		const [escapand, escape]: unknown[] = pair;
+		if (
+			typeof escapand !== "string" ||
+			typeof escape !== "string"
+		) {
+			return false;
+		} else if ([...escapand].length !== 1) {
+			return false;
+		} else {
+			const match  = LuxRegex.characterReference.exec(escape);
+			const groups = match?.["groups"];
+			return (
+				match == null ?
+				false :
+				groups?.["decimal"] != null ?
+				escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
+				groups?.["hex"] != null ?
+				escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
+				true
+			);
+		}
+	}
+}
+
+
+class LuxSettings implements LuxSettingsInterface {
+	readonly additionalEscapes:     LuxHtmlEscapes;
+	readonly allCapsDoctype:        boolean;
+	readonly contextSwitchElements: Record<string, DocumentType>;
+	readonly documentType:          DocumentType;
+	readonly finalNewline:          boolean;
+	readonly htmlVoidElements:      LuxHtmlVoidElements;
+	readonly htmlVoidTrailingSlash: boolean;
+	readonly indentationString:     string;
+	readonly indentHtmlTag:         boolean;
+	readonly newlineString:         string;
+	readonly trailingSlash:         LuxTrailingSlashMode;
+	readonly xmlEmptyElementsVoid:  boolean;
+
+	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
+		const that = LuxSettings.init(settings);
+		this.additionalEscapes     = that.additionalEscapes;
+		this.allCapsDoctype        = that.allCapsDoctype;
+		this.contextSwitchElements = that.contextSwitchElements;
+		this.documentType          = that.documentType;
+		this.finalNewline          = that.finalNewline;
+		this.htmlVoidElements      = that.htmlVoidElements;
+		this.htmlVoidTrailingSlash = that.htmlVoidTrailingSlash;
+		this.indentationString     = that.indentationString;
+		this.indentHtmlTag         = that.indentHtmlTag;
+		this.newlineString         = that.newlineString;
+		this.trailingSlash         = that.trailingSlash;
+		this.xmlEmptyElementsVoid  = that.xmlEmptyElementsVoid;
+	}
+}
+
+
+namespace LuxSettings {
+	export const schema: () => Validator = () => (
+		mustBe.shape({
+			"additionalEscapes":     mustBe.objectOfPairs(
+				mustBe.custom(
+					"<correct [character, escape] pair>",
+					validateCharacterReference,
+				),
+			),
+			"allCapsDoctype":        mustBe.boolean,
+			"contextSwitchElements": mustBe.objectOfPairs(
+				mustBe.tuple([
+					mustBe.matching(LuxRegex.tagName),
+					mustBe.oneOf(DocumentTypes),
+				]),
+			),
+			"documentType":          mustBe.oneOf(DocumentTypes),
+			"finalNewline":          mustBe.boolean,
+			"htmlVoidElements":      mustBe.objectOfPairs(
+				mustBe.tuple([
+					mustBe.matching(LuxRegex.tagName),
+					mustBe.exactly(true),
+				]),
+			),
+			"htmlVoidTrailingSlash": mustBe.boolean,
+			"indentationString":     mustBe.matching(/^[ \t]*$/),
+			"indentHtmlTag":         mustBe.boolean,
+			"newlineString":         mustBe.matching(/^[\r\n]*$/),
+			"trailingSlash":         mustBe.oneOf(TrailingSlashModes),
+			"xmlEmptyElementsVoid":  mustBe.boolean,
+		} as const satisfies AllKeysOf<LuxSettingsInterface, Validator>)
+	);
+
+
+	export function init(
+		settings: Partial<LuxSettingsInterface> | undefined,
+	): LuxSettingsInterface {
+		const merge = mergeObject(settings, DefaultSettings);
+		return merge(m => ({
+			"additionalEscapes":     m("additionalEscapes"),
+			"allCapsDoctype":        m("allCapsDoctype"),
+			"contextSwitchElements": m("contextSwitchElements"),
+			"documentType":          m("documentType"),
+			"finalNewline":          m("finalNewline"),
+			"htmlVoidElements":      m("htmlVoidElements"),
+			"htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
+			"indentationString":     m("indentationString"),
+			"indentHtmlTag":         m("indentHtmlTag"),
+			"newlineString":         m("newlineString"),
+			"trailingSlash":         m("trailingSlash"),
+			"xmlEmptyElementsVoid":  m("xmlEmptyElementsVoid"),
+		}));
+	}
+
+
+	export function validate(settings: LuxSettingsInterface): Promise<void> {
+		const maybeWrongSetting = LuxSettings.schema()(settings);
+		if (maybeWrongSetting == null) {
+			return Ok(undefined);
+		} else {
+			const { expected, path, value } = maybeWrongSetting;
+			return Fail(LuxError.settingsWrongType({
+				"expectedType": expected,
+				"path":         path,
+				"settings":     { ...settings },
+				"type":         typeOf(value),
+				"value":        value,
+			}));
+		}
+	}
+}
+
+
+
+/*╶───────────────────────────────────────────────────────────────────────────────╴*\
+│                                                                                   │
 │       %%%%%    %%%%%%   %%  %%   %%%%%    %%%%%%   %%%%%    %%%%%%   %%%%%        │
 │       %%  %%   %%       %%% %%   %%  %%   %%       %%  %%   %%       %%  %%       │
 │       %%%%%    %%%%%    %%%%%%   %%  %%   %%%%%    %%%%%    %%%%%    %%%%%        │
@@ -1907,15 +2130,6 @@ export abstract class LuxTraverser<T> {
 \*╶───────────────────────────────────────────────────────────────────────────────╴*/
 
 
-
-const TrailingSlashModes = [
-	"none",
-	"compact",
-	"comfortable",
-	"spacious",
-] as const;
-
-type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxNodeLayout = (
 	| "block"
@@ -1951,21 +2165,8 @@ type LuxResolverFunction = (
 	node: LuxNodeInterface,
 ) => Promise<LuxResolvedNodeData>;
 
-type LuxHtmlEscapes = Record<string, string>;
-
-type LuxRendererPageRecord = Record<string, LuxComponent<{}, undefined>>;
-
+type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
 type LuxRendererCookedPageRecord = Record<string, string>;
-
-type LuxRendererSettings = {
-	"additionalEscapes": LuxHtmlEscapes;
-	"allCapsDoctype":    boolean;
-	"finalNewline":      boolean;
-	"indentationString": string;
-	"indentHtmlTag":     boolean;
-	"newlineString":     string;
-	"trailingSlash":     LuxTrailingSlashMode;
-};
 
 const WhenToIndentChildren = {
 	"block":       true,
@@ -1991,22 +2192,6 @@ const WhenToNewlineBetweenChildren = {
 	"stacked":     true,
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
-const PredefinedEscapes = {
-	'"': "&quot;",
-	"'": "&apos;",
-	"<": "&lt;",
-	">": "&gt;",
-} as const satisfies LuxHtmlEscapes;
-
-const AlwaysEscapeInProps = {
-	'"': "&quot;",
-} as const satisfies Partial<typeof PredefinedEscapes>;
-
-const AlwaysEscapeInText = {
-	"<": "&lt;",
-	">": "&gt;",
-} as const satisfies Partial<typeof PredefinedEscapes>;
-
 const DefaultMetadata = {
 	"attributes": "compact",
 	"left":       false,
@@ -2014,16 +2199,6 @@ const DefaultMetadata = {
 	"newline":    false,
 	"void":       false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
-
-const DefaultSettings = {
-	"additionalEscapes": AlwaysEscapeInText,
-	"allCapsDoctype":    false,
-	"finalNewline":      true,
-	"indentationString": "\t",
-	"indentHtmlTag":     true,
-	"newlineString":     "\n",
-	"trailingSlash":     "comfortable",
-} as const satisfies LuxRendererSettings;
 
 
 function checkPropName({
@@ -2111,11 +2286,11 @@ function indentationStringAtDepth({
 	settings,
 }: {
 	"indentation": number;
-	"settings":    LuxRendererSettings;
+	"settings":    LuxSettingsInterface;
 }): string {
 	return (
-		settings["newlineString"] +
-		settings["indentationString"].repeat(indentation)
+		settings.newlineString +
+		settings.indentationString.repeat(indentation)
 	);
 }
 
@@ -2232,9 +2407,9 @@ function drawDoctypeTag({
 	settings,
 }: {
 	"doctype":   Nullish<string>;
-	"settings"?: Partial<LuxRendererSettings>;
+	"settings"?: Partial<LuxSettingsInterface>;
 }): string {
-	const zoDoctype = settings?.["allCapsDoctype"] ? "DOCTYPE" : "doctype";
+	const zoDoctype = settings?.allCapsDoctype ? "DOCTYPE" : "doctype";
 	// only allow case variants of zo html.
 	// any other doctype is either invalid or disrecommended by html5
 	const theDoctype = (
@@ -2278,7 +2453,7 @@ function drawComment({
 	"children":    LuxRenderable[] | undefined;
 	"indentation": number;
 	"metadata":    LuxNodeMetadata;
-	"settings":    LuxRendererSettings;
+	"settings":    LuxSettingsInterface;
 }): Promise<string> {
 	const indentationString = (
 		WhenToNewlineBetweenChildren[metadata["layout"]] ?
@@ -2322,13 +2497,15 @@ function drawComment({
 
 function drawStartingTagWithoutProps({
 	tag,
+	isVoid,
 	trailingSlashMode,
 }: {
 	"tag":               string;
+	"isVoid":            boolean;
 	"trailingSlashMode": LuxTrailingSlashMode;
 }): string {
 	return (
-		trailingSlashMode === "none"         ? `<${tag}>` :
+		!isVoid                              ? `<${tag}>` :
 		trailingSlashMode === "compact"     ||
 		trailingSlashMode === "comfortable"  ? `<${tag}/>` :
 		trailingSlashMode === "spacious"     ? `<${tag} />` :
@@ -2343,24 +2520,20 @@ function drawStartingTagWithProps({
 	startSpace,
 	middleSpace,
 	endSpace,
-	trailingSlashMode,
+	isVoid,
 }: {
-	"tag":               string;
-	"drawnProps":        string[];
-	"startSpace":        string;
-	"middleSpace":       string;
-	"endSpace":          string;
-	"trailingSlashMode": LuxTrailingSlashMode;
+	"tag":         string;
+	"drawnProps":  string[];
+	"startSpace":  string;
+	"middleSpace": string;
+	"endSpace":    string;
+	"isVoid":      boolean;
 }): string {
 	const joinedProps = drawnProps.join(middleSpace);
 	return (
-		trailingSlashMode === "none" ?
+		!isVoid ?
 		`<${tag}${startSpace}${joinedProps}${endSpace}>` :
-		trailingSlashMode === "compact" ||
-		trailingSlashMode === "comfortable" ||
-		trailingSlashMode === "spacious" ?
-		`<${tag}${startSpace}${joinedProps}${endSpace}/>` :
-		unreachable(trailingSlashMode)
+		`<${tag}${startSpace}${joinedProps}${endSpace}/>`
 	);
 }
 
@@ -2375,7 +2548,7 @@ async function drawStartingTag({
 	"tag":         string;
 	"props"?:      Nullish<Props>;
 	"metadata":    LuxNodeMetadata;
-	"settings":    LuxRendererSettings;
+	"settings":    LuxSettingsInterface;
 	"indentation": number;
 }): Promise<string> {
 	if (!LuxRegex.tagName.test(tag)) {
@@ -2385,14 +2558,12 @@ async function drawStartingTag({
 		"props": props,
 		"tag":   tag,
 	});
-	const trailingSlashMode = (
-		metadata["void"] ?
-		settings["trailingSlash"] :
-		"none"
-	);
+	const isVoid            = metadata["void"];
+	const trailingSlashMode = settings.trailingSlash;
 	if (drawnProps == null || drawnProps.length === 0) {
 		return drawStartingTagWithoutProps({
 			"tag":               tag,
+			"isVoid":            isVoid,
 			"trailingSlashMode": trailingSlashMode,
 		});
 	} else {
@@ -2410,18 +2581,20 @@ async function drawStartingTag({
 				"indentation": indentation,
 				"settings":    settings,
 			}) :
-			trailingSlashMode === "comfortable" ||
-			trailingSlashMode === "spacious" ?
+			isVoid && (
+				trailingSlashMode === "comfortable" ||
+				trailingSlashMode === "spacious"
+			) ?
 			" " :
 			""
 		);
 		return drawStartingTagWithProps({
-			"tag":               tag,
-			"drawnProps":        drawnProps,
-			"startSpace":        startSpace,
-			"middleSpace":       startSpace,
-			"endSpace":          endSpace,
-			"trailingSlashMode": trailingSlashMode,
+			"tag":         tag,
+			"drawnProps":  drawnProps,
+			"startSpace":  startSpace,
+			"middleSpace": startSpace,
+			"endSpace":    endSpace,
+			"isVoid":      isVoid,
 		});
 	}
 }
@@ -2430,7 +2603,8 @@ async function drawStartingTag({
 function drawStartingTagSafe({ tag }: { "tag": string }): string {
 	return drawStartingTagWithoutProps({
 		"tag":               tag,
-		"trailingSlashMode": "none",
+		"isVoid":            false,
+		"trailingSlashMode": "comfortable",
 	});
 }
 
@@ -2504,14 +2678,14 @@ function resolveNode({
 }: {
 	"node":        LuxNodeInterface;
 	"parentChain": LuxParentChain;
-	"settings":    LuxRendererSettings;
+	"settings":    LuxSettingsInterface;
 }): Promise<LuxResolvedNodeData> {
 	const tag           = getTag(node);
 	const props         = getProps(node);
 	const directives    = getDirectives(node);
 	const children      = getChildren(node);
 	const hasOnlyText   = children?.every(childIsPrimitive) ?? true;
-	const flatHtmlTag   = tag === "html" && !settings["indentHtmlTag"];
+	const flatHtmlTag   = tag === "html" && !settings.indentHtmlTag;
 	const defaultLayout = (
 		tag === ""  ? "fragment" :
 		hasOnlyText ? "inline" :
@@ -2532,156 +2706,9 @@ function resolveNode({
 }
 
 
-function mergeSetting<K extends keyof LuxRendererSettings>(
-	a:   Undepartial<LuxRendererSettings>,
-	b:   LuxRendererSettings,
-	key: K,
-): LuxRendererSettings[K] {
-	const first  = a[key];
-	const second = b[key];
-	return (
-		typeof first  === "object" &&
-		typeof second === "object" &&
-		first  != null &&
-		second != null
-	) ? { ...first, ...second } : (first ?? second);
-}
-
-
-function initSettings(
-	settings: Undepartial<LuxRendererSettings> | undefined,
-): LuxRendererSettings {
-	const a = settings ?? DefaultSettings;
-	const b = DefaultSettings;
-	return {
-		"additionalEscapes": mergeSetting(a, b, "additionalEscapes"),
-		"allCapsDoctype":    mergeSetting(a, b, "allCapsDoctype"),
-		"finalNewline":      mergeSetting(a, b, "finalNewline"),
-		"indentationString": mergeSetting(a, b, "indentationString"),
-		"indentHtmlTag":     mergeSetting(a, b, "indentHtmlTag"),
-		"newlineString":     mergeSetting(a, b, "newlineString"),
-		"trailingSlash":     mergeSetting(a, b, "trailingSlash"),
-	};
-}
-
-
-function checkSettingType<K extends keyof LuxRendererSettings>(
-	settings:     LuxRendererSettings,
-	key:          K,
-	expectedType: string,
-	predicate?:   FunctionOf<[LuxRendererSettings[K]], boolean>,
-) : [K, string] | undefined {
-	return (
-		predicate?.(settings[key]) ?? typeof settings[key] === expectedType ?
-		undefined :
-		[key, expectedType]
-	);
-}
-
-
-function checkSettingTypes(
-	settings: LuxRendererSettings,
-): Promise<LuxRendererSettings> {
-	const s = settings;
-	const isPlainObject = [
-		"plain object",
-		isRecord,
-	] as const;
-	const isTrailingSlashMode = [
-		TrailingSlashModes.join(" | "),
-		(it: LuxTrailingSlashMode) => TrailingSlashModes.includes(it),
-	] as const;
-	const maybeWrongTypeKey: (
-		| [keyof LuxRendererSettings, string]
-		| undefined
-	) = (
-		checkSettingType(s, "additionalEscapes", ...isPlainObject) ??
-		checkSettingType(s, "allCapsDoctype",    "boolean")        ??
-		checkSettingType(s, "finalNewline",      "boolean")        ??
-		checkSettingType(s, "indentationString", "string")         ??
-		checkSettingType(s, "indentHtmlTag",     "boolean")        ??
-		checkSettingType(s, "newlineString",     "string")         ??
-		checkSettingType(s, "trailingSlash",     ...isTrailingSlashMode)
-	);
-	if (maybeWrongTypeKey == null) {
-		return Ok(settings);
-	} else {
-		const [key, expectedType] = maybeWrongTypeKey;
-		return Fail(LuxError.settingsWrongType({
-			"expectedType": expectedType,
-			"key":          key,
-			"settings":     settings,
-			"type":         typeOf(settings[key]),
-			"value":        settings[key],
-		}));
-	}
-}
-
-
-function isValidCharacterReference(
-	escapand: string,
-	escape:   string,
-): boolean {
-	if ([...escapand].length !== 1) {
-		return false;
-	} else {
-		const match  = LuxRegex.characterReference.exec(escape);
-		const groups = match?.["groups"];
-		return (
-			match == null ?
-			false :
-			groups?.["decimal"] != null ?
-			escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
-			groups?.["hex"] != null ?
-			escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
-			true
-		);
-	}
-}
-
-
-async function validateSettings(
-	settings: LuxRendererSettings,
-): Promise<void> {
-	const {
-		additionalEscapes,
-		indentationString,
-		newlineString,
-	} = await checkSettingTypes(settings);
-	if (!/^[ \t]*$/.test(indentationString)) {
-		return Fail(LuxError.settingsIndentationStringNotWhitespace({
-			"settings":          settings,
-			"indentationString": indentationString,
-		}));
-	} else if (!/^[\r\n]*$/.test(newlineString)) {
-		return Fail(LuxError.settingsNewlineStringNotWhitespace({
-			"settings":      settings,
-			"newlineString": newlineString,
-		}));
-	} else {
-		const additionalEscapesList = Object.entries<string>(
-			additionalEscapes,
-		);
-		const maybeInvalidEscape = additionalEscapesList.find(([
-			escapand,
-			escape,
-		]) => !isValidCharacterReference(escapand, escape));
-		return (
-			maybeInvalidEscape != null ?
-			Fail(LuxError.settingsBadAdditionalEscapes({
-				"additionalEscapes": additionalEscapes,
-				"invalidEscape":     maybeInvalidEscape,
-				"settings":          settings,
-			})) :
-			undefined
-		);
-	}
-}
-
-
 export async function render(
 	children:  LuxChildren | Promise<LuxChildren>,
-	settings?: Partial<LuxRendererSettings>,
+	settings?: Partial<LuxSettingsInterface>,
 ): Promise<string> {
 	return new LuxRenderer(settings).traverse(await children);
 }
@@ -2689,7 +2716,7 @@ export async function render(
 
 export async function renderSite(
 	pages:     LuxRendererPageRecord,
-	settings?: Partial<LuxRendererSettings> | undefined,
+	settings?: Partial<LuxSettingsInterface> | undefined,
 ): Promise<LuxRendererCookedPageRecord> {
 	return Object.fromEntries<string>(
 		await Promise.all(
@@ -2708,7 +2735,7 @@ export async function renderSite(
 
 export async function runSite(
 	pages:    LuxRendererPageRecord,
-	settings: Partial<LuxRendererSettings> | undefined,
+	settings: Partial<LuxSettingsInterface> | undefined,
 	callback: (fileName: string, contents: string) => void | Promise<void>,
 ): Promise<void> {
 	const cookedSite = await renderSite(pages, settings);
@@ -2720,7 +2747,7 @@ export async function runSite(
 
 
 class LuxRenderer extends LuxTraverser<string> {
-	readonly #settings: LuxRendererSettings;
+	readonly #settings: LuxSettings;
 	#indentation:       number = 0;
 	#resolve:           LuxResolverFunction = cache(node => (
 		resolveNode({
@@ -2730,9 +2757,9 @@ class LuxRenderer extends LuxTraverser<string> {
 		})
 	));
 
-	constructor(settings?: Undepartial<LuxRendererSettings> | undefined) {
+	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
 		super("");
-		this.#settings = initSettings(settings);
+		this.#settings = new LuxSettings(settings);
 	}
 
 
@@ -2767,18 +2794,18 @@ class LuxRenderer extends LuxTraverser<string> {
 	#setStateToWriteText: SyncAction<string | number | bigint> = text => {
 		this.state += escapeHtml(
 			String(text),
-			this.#settings["additionalEscapes"],
+			this.#settings.additionalEscapes,
 		);
 	}
 
 
 	#asyncDoAtStart: AsyncAction<void> = async () => {
-		await validateSettings(this.#settings);
+		await LuxSettings.validate(this.#settings);
 	}
 
 
 	#doAtEnd: SyncAction<void> = () => {
-		if (this.#settings["finalNewline"]) {
+		if (this.#settings.finalNewline) {
 			this.#setStateToWriteNewline();
 		}
 	}
@@ -3293,53 +3320,14 @@ namespace LuxError {
 	);
 
 
-	export const settingsBadAdditionalEscapes: ErrorOf<{
-		"additionalEscapes": LuxHtmlEscapes;
-		"invalidEscape":     [string, unknown];
-		"settings":          LuxRendererSettings;
-	}> = luxError(
-		"the 'additionalEscapes' setting was found to contain malformed " +
-		"HTML escapes. this can lead to invalid HTML. " +
-		"HTML escapes must all escape precisely one Unicode character " +
-		"and replace it with a well-formed character reference " +
-		"(named, decimal, or hexadecimal).\n" +
-		"the first invalid escape pair found was {{invalidEscape|d}}.\n" +
-		"the passed 'additionalEscapes' object was " +
-		"{{additionalEscapes|d}}.\n" +
-		"the full settings object was {{settings|d}}",
-	);
-
-
-	export const settingsIndentationStringNotWhitespace: ErrorOf<{
-		"indentationString": string;
-		"settings":          LuxRendererSettings;
-	}> = luxError(
-		"the 'indentationString' setting was found to consist of " +
-		"not only whitespace. this can lead to invalid HTML. " +
-		"the string was {{indentationString|d}}. " +
-		"the full settings object was {{settings|d}}",
-	);
-
-
-	export const settingsNewlineStringNotWhitespace: ErrorOf<{
-		"newlineString": string;
-		"settings":      LuxRendererSettings;
-	}> = luxError(
-		"the 'newlineString' setting was found to consist of " +
-		"not only whitespace. this can lead to invalid HTML. " +
-		"the string was {{newlineString|d}}. " +
-		"the full settings object was {{settings|d}}",
-	);
-
-
 	export const settingsWrongType: ErrorOf<{
 		"expectedType": string;
-		"key":          keyof LuxRendererSettings;
-		"settings":     LuxRendererSettings;
+		"path":         string;
+		"settings":     LuxSettingsInterface;
 		"type":         string;
 		"value":        unknown;
 	}> = luxError(
-		"the setting '{{key}}' was found to have the wrong type " +
+		"the setting '{{path}}' was found to have the wrong type " +
 		"(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
 		"actual type: {{type|d}}). " +
 		"the full settings object was {{settings|d}}",

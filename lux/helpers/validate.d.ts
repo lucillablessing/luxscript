@@ -1,0 +1,37 @@
+export type ValidationResult = undefined | {
+    "expected": string;
+    "path": string;
+    "value": unknown;
+};
+export type Validator = (it: unknown, keys?: (string | number)[]) => ValidationResult;
+declare function validateAlwaysFail(label?: string): Validator;
+declare function validateAlwaysSucceed(label?: string): Validator;
+declare function mustBeACustom(expectedType: string, customPredicate: (it: unknown) => boolean): Validator;
+declare function mustBeATupleOf(schema: Validator[] | readonly Validator[]): Validator;
+declare function mustBeAnObjectOfPairs(schema: Validator): Validator;
+declare function mustBeExactly(something: unknown): Validator;
+declare function mustBeOfShape(schema: Record<string, Validator>): Validator;
+declare function mustBeOneOf(expectedValues: unknown[] | readonly unknown[]): Validator;
+declare function mustMatch(regex: RegExp): Validator;
+export declare const mustBe: {
+    readonly impossible: typeof validateAlwaysFail;
+    readonly anything: typeof validateAlwaysSucceed;
+    readonly custom: typeof mustBeACustom;
+    readonly exactly: typeof mustBeExactly;
+    readonly oneOf: typeof mustBeOneOf;
+    readonly matching: typeof mustMatch;
+    readonly shape: typeof mustBeOfShape;
+    readonly objectOfPairs: typeof mustBeAnObjectOfPairs;
+    readonly tuple: typeof mustBeATupleOf;
+    readonly undefined: Validator;
+    readonly boolean: Validator;
+    readonly string: Validator;
+    readonly number: Validator;
+    readonly bigint: Validator;
+    readonly symbol: Validator;
+    readonly function: Validator;
+    readonly array: Validator;
+    readonly null: Validator;
+    readonly object: Validator;
+};
+export {};

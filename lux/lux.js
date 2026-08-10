@@ -3,10 +3,12 @@ import { panic, unreachable } from "./helpers/types.js";
 import { kebabCase } from "./helpers/casing.js";
 import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
+import { mergeObject } from "./helpers/merge.js";
 import { cache, typeOf } from "./helpers/misc.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
 import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
+import { mustBe } from "./helpers/validate.js";
 export const $commentKey = Symbol("$comment");
 export const $fragmentKey = Symbol("$fragment");
 export const $doctypeKey = Symbol("$doctype");
@@ -810,12 +812,166 @@ export class LuxTraverser {
         return this.state;
     };
 }
+const DocumentTypes = [
+    "html",
+    "xml",
+];
 const TrailingSlashModes = [
-    "none",
     "compact",
     "comfortable",
     "spacious",
 ];
+const PredefinedEscapes = {
+    '"': "&quot;",
+    "'": "&apos;",
+    "<": "&lt;",
+    ">": "&gt;",
+};
+const DefaultVoidElements = {
+    "br": true,
+    "hr": true,
+    "img": true,
+    "input": true,
+    "link": true,
+    "meta": true,
+};
+const AlwaysEscapeInProps = {
+    '"': "&quot;",
+};
+const AlwaysEscapeInText = {
+    "<": "&lt;",
+    ">": "&gt;",
+};
+const DefaultSettings = {
+    "additionalEscapes": AlwaysEscapeInText,
+    "allCapsDoctype": false,
+    "contextSwitchElements": {},
+    "documentType": "html",
+    "finalNewline": true,
+    "htmlVoidElements": DefaultVoidElements,
+    "htmlVoidTrailingSlash": true,
+    "indentationString": "\t",
+    "indentHtmlTag": true,
+    "newlineString": "\n",
+    "trailingSlash": "comfortable",
+    "xmlEmptyElementsVoid": true,
+};
+function isValidCharacterReference(escapand, escape) {
+    if ([...escapand].length !== 1) {
+        return false;
+    }
+    else {
+        const match = LuxRegex.characterReference.exec(escape);
+        const groups = match?.["groups"];
+        return (match == null ?
+            false :
+            groups?.["decimal"] != null ?
+                escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
+                groups?.["hex"] != null ?
+                    escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
+                    true);
+    }
+}
+function validateCharacterReference(it) {
+    if (!Array.isArray(it)) {
+        return false;
+    }
+    else {
+        const [escapand, escape] = it;
+        return (typeof escapand !== "string" ||
+            typeof escape !== "string") ? false : isValidCharacterReference(escapand, escape);
+    }
+}
+class LuxSettings {
+    additionalEscapes;
+    allCapsDoctype;
+    contextSwitchElements;
+    documentType;
+    finalNewline;
+    htmlVoidElements;
+    htmlVoidTrailingSlash;
+    indentationString;
+    indentHtmlTag;
+    newlineString;
+    trailingSlash;
+    xmlEmptyElementsVoid;
+    constructor(settings) {
+        ({
+            additionalEscapes: this.additionalEscapes,
+            allCapsDoctype: this.allCapsDoctype,
+            contextSwitchElements: this.contextSwitchElements,
+            documentType: this.documentType,
+            finalNewline: this.finalNewline,
+            htmlVoidElements: this.htmlVoidElements,
+            htmlVoidTrailingSlash: this.htmlVoidTrailingSlash,
+            indentationString: this.indentationString,
+            indentHtmlTag: this.indentHtmlTag,
+            newlineString: this.newlineString,
+            trailingSlash: this.trailingSlash,
+            xmlEmptyElementsVoid: this.xmlEmptyElementsVoid,
+        } = LuxSettings.init(settings));
+    }
+}
+(function (LuxSettings) {
+    function schema() {
+        return mustBe.shape({
+            "additionalEscapes": mustBe.objectOfPairs(mustBe.custom("<correct [character, escape] pair>", validateCharacterReference)),
+            "allCapsDoctype": mustBe.boolean,
+            "contextSwitchElements": mustBe.objectOfPairs(mustBe.tuple([
+                mustBe.matching(LuxRegex.tagName),
+                mustBe.oneOf(DocumentTypes),
+            ])),
+            "documentType": mustBe.oneOf(DocumentTypes),
+            "finalNewline": mustBe.boolean,
+            "htmlVoidElements": mustBe.objectOfPairs(mustBe.tuple([
+                mustBe.matching(LuxRegex.tagName),
+                mustBe.exactly(true),
+            ])),
+            "htmlVoidTrailingSlash": mustBe.boolean,
+            "indentationString": mustBe.matching(/^[ \t]*$/),
+            "indentHtmlTag": mustBe.boolean,
+            "newlineString": mustBe.matching(/^[\r\n]*$/),
+            "trailingSlash": mustBe.oneOf(TrailingSlashModes),
+            "xmlEmptyElementsVoid": mustBe.boolean,
+        });
+    }
+    LuxSettings.schema = schema;
+    function init(settings) {
+        const merge = mergeObject(settings, DefaultSettings);
+        return merge(m => ({
+            "additionalEscapes": m("additionalEscapes"),
+            "allCapsDoctype": m("allCapsDoctype"),
+            "contextSwitchElements": m("contextSwitchElements"),
+            "documentType": m("documentType"),
+            "finalNewline": m("finalNewline"),
+            "htmlVoidElements": m("htmlVoidElements"),
+            "htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
+            "indentationString": m("indentationString"),
+            "indentHtmlTag": m("indentHtmlTag"),
+            "newlineString": m("newlineString"),
+            "trailingSlash": m("trailingSlash"),
+            "xmlEmptyElementsVoid": m("xmlEmptyElementsVoid"),
+        }));
+    }
+    LuxSettings.init = init;
+    function validate(settings) {
+        const maybeWrongSetting = LuxSettings.schema()(settings);
+        if (maybeWrongSetting == null) {
+            return Ok(undefined);
+        }
+        else {
+            const { expected, path, value } = maybeWrongSetting;
+            return Fail(LuxError.settingsWrongType({
+                "expectedType": expected,
+                "path": path,
+                "settings": { ...settings },
+                "type": typeOf(value),
+                "value": value,
+            }));
+        }
+    }
+    LuxSettings.validate = validate;
+})(LuxSettings || (LuxSettings = {}));
 const WhenToIndentChildren = {
     "block": true,
     "inline": false,
@@ -837,34 +993,12 @@ const WhenToNewlineBetweenChildren = {
     "fragment": true,
     "stacked": true,
 };
-const PredefinedEscapes = {
-    '"': "&quot;",
-    "'": "&apos;",
-    "<": "&lt;",
-    ">": "&gt;",
-};
-const AlwaysEscapeInProps = {
-    '"': "&quot;",
-};
-const AlwaysEscapeInText = {
-    "<": "&lt;",
-    ">": "&gt;",
-};
 const DefaultMetadata = {
     "attributes": "compact",
     "left": false,
     "right": false,
     "newline": false,
     "void": false,
-};
-const DefaultSettings = {
-    "additionalEscapes": AlwaysEscapeInText,
-    "allCapsDoctype": false,
-    "finalNewline": true,
-    "indentationString": "\t",
-    "indentHtmlTag": true,
-    "newlineString": "\n",
-    "trailingSlash": "comfortable",
 };
 function checkPropName({ name, tag, }) {
     return (LuxRegex.attributeName.test(name) ?
@@ -913,8 +1047,8 @@ function escapeHtml(string, replacements) {
     return replaceBy(escapeLooseAmpersands(string), replacements);
 }
 function indentationStringAtDepth({ indentation, settings, }) {
-    return (settings["newlineString"] +
-        settings["indentationString"].repeat(indentation));
+    return (settings.newlineString +
+        settings.indentationString.repeat(indentation));
 }
 async function drawFullProp({ name, tag, value, }) {
     const left = await checkPropName({ "name": name, "tag": tag });
@@ -981,7 +1115,7 @@ async function drawProps({ tag, props, }) {
     }
 }
 function drawDoctypeTag({ doctype, settings, }) {
-    const zoDoctype = settings?.["allCapsDoctype"] ? "DOCTYPE" : "doctype";
+    const zoDoctype = settings?.allCapsDoctype ? "DOCTYPE" : "doctype";
     const theDoctype = (doctype == null || doctype.trim().toLowerCase() !== "html" ?
         "html" :
         doctype.trim());
@@ -1029,22 +1163,18 @@ function drawComment({ children, indentation, metadata, settings, }) {
             Ok(trimmedContents));
     }
 }
-function drawStartingTagWithoutProps({ tag, trailingSlashMode, }) {
-    return (trailingSlashMode === "none" ? `<${tag}>` :
+function drawStartingTagWithoutProps({ tag, isVoid, trailingSlashMode, }) {
+    return (!isVoid ? `<${tag}>` :
         trailingSlashMode === "compact" ||
             trailingSlashMode === "comfortable" ? `<${tag}/>` :
             trailingSlashMode === "spacious" ? `<${tag} />` :
                 unreachable(trailingSlashMode));
 }
-function drawStartingTagWithProps({ tag, drawnProps, startSpace, middleSpace, endSpace, trailingSlashMode, }) {
+function drawStartingTagWithProps({ tag, drawnProps, startSpace, middleSpace, endSpace, isVoid, }) {
     const joinedProps = drawnProps.join(middleSpace);
-    return (trailingSlashMode === "none" ?
+    return (!isVoid ?
         `<${tag}${startSpace}${joinedProps}${endSpace}>` :
-        trailingSlashMode === "compact" ||
-            trailingSlashMode === "comfortable" ||
-            trailingSlashMode === "spacious" ?
-            `<${tag}${startSpace}${joinedProps}${endSpace}/>` :
-            unreachable(trailingSlashMode));
+        `<${tag}${startSpace}${joinedProps}${endSpace}/>`);
 }
 async function drawStartingTag({ tag, props, metadata, settings, indentation, }) {
     if (!LuxRegex.tagName.test(tag)) {
@@ -1054,12 +1184,12 @@ async function drawStartingTag({ tag, props, metadata, settings, indentation, })
         "props": props,
         "tag": tag,
     });
-    const trailingSlashMode = (metadata["void"] ?
-        settings["trailingSlash"] :
-        "none");
+    const isVoid = metadata["void"];
+    const trailingSlashMode = settings.trailingSlash;
     if (drawnProps == null || drawnProps.length === 0) {
         return drawStartingTagWithoutProps({
             "tag": tag,
+            "isVoid": isVoid,
             "trailingSlashMode": trailingSlashMode,
         });
     }
@@ -1075,8 +1205,8 @@ async function drawStartingTag({ tag, props, metadata, settings, indentation, })
                 "indentation": indentation,
                 "settings": settings,
             }) :
-            trailingSlashMode === "comfortable" ||
-                trailingSlashMode === "spacious" ?
+            isVoid && (trailingSlashMode === "comfortable" ||
+                trailingSlashMode === "spacious") ?
                 " " :
                 "");
         return drawStartingTagWithProps({
@@ -1085,14 +1215,15 @@ async function drawStartingTag({ tag, props, metadata, settings, indentation, })
             "startSpace": startSpace,
             "middleSpace": startSpace,
             "endSpace": endSpace,
-            "trailingSlashMode": trailingSlashMode,
+            "isVoid": isVoid,
         });
     }
 }
 function drawStartingTagSafe({ tag }) {
     return drawStartingTagWithoutProps({
         "tag": tag,
-        "trailingSlashMode": "none",
+        "isVoid": false,
+        "trailingSlashMode": "comfortable",
     });
 }
 function drawEndingTag({ tag }) {
@@ -1147,7 +1278,7 @@ function resolveNode({ node, parentChain, settings, }) {
     const directives = getDirectives(node);
     const children = getChildren(node);
     const hasOnlyText = children?.every(childIsPrimitive) ?? true;
-    const flatHtmlTag = tag === "html" && !settings["indentHtmlTag"];
+    const flatHtmlTag = tag === "html" && !settings.indentHtmlTag;
     const defaultLayout = (tag === "" ? "fragment" :
         hasOnlyText ? "inline" :
             flatHtmlTag ? "stacked" :
@@ -1163,105 +1294,6 @@ function resolveNode({ node, parentChain, settings, }) {
         "parentChain": parentChain,
         "tag": tag,
     });
-}
-function mergeSetting(a, b, key) {
-    const first = a[key];
-    const second = b[key];
-    return (typeof first === "object" &&
-        typeof second === "object" &&
-        first != null &&
-        second != null) ? { ...first, ...second } : (first ?? second);
-}
-function initSettings(settings) {
-    const a = settings ?? DefaultSettings;
-    const b = DefaultSettings;
-    return {
-        "additionalEscapes": mergeSetting(a, b, "additionalEscapes"),
-        "allCapsDoctype": mergeSetting(a, b, "allCapsDoctype"),
-        "finalNewline": mergeSetting(a, b, "finalNewline"),
-        "indentationString": mergeSetting(a, b, "indentationString"),
-        "indentHtmlTag": mergeSetting(a, b, "indentHtmlTag"),
-        "newlineString": mergeSetting(a, b, "newlineString"),
-        "trailingSlash": mergeSetting(a, b, "trailingSlash"),
-    };
-}
-function checkSettingType(settings, key, expectedType, predicate) {
-    return (predicate?.(settings[key]) ?? typeof settings[key] === expectedType ?
-        undefined :
-        [key, expectedType]);
-}
-function checkSettingTypes(settings) {
-    const s = settings;
-    const isPlainObject = [
-        "plain object",
-        isRecord,
-    ];
-    const isTrailingSlashMode = [
-        TrailingSlashModes.join(" | "),
-        (it) => TrailingSlashModes.includes(it),
-    ];
-    const maybeWrongTypeKey = (checkSettingType(s, "additionalEscapes", ...isPlainObject) ??
-        checkSettingType(s, "allCapsDoctype", "boolean") ??
-        checkSettingType(s, "finalNewline", "boolean") ??
-        checkSettingType(s, "indentationString", "string") ??
-        checkSettingType(s, "indentHtmlTag", "boolean") ??
-        checkSettingType(s, "newlineString", "string") ??
-        checkSettingType(s, "trailingSlash", ...isTrailingSlashMode));
-    if (maybeWrongTypeKey == null) {
-        return Ok(settings);
-    }
-    else {
-        const [key, expectedType] = maybeWrongTypeKey;
-        return Fail(LuxError.settingsWrongType({
-            "expectedType": expectedType,
-            "key": key,
-            "settings": settings,
-            "type": typeOf(settings[key]),
-            "value": settings[key],
-        }));
-    }
-}
-function isValidCharacterReference(escapand, escape) {
-    if ([...escapand].length !== 1) {
-        return false;
-    }
-    else {
-        const match = LuxRegex.characterReference.exec(escape);
-        const groups = match?.["groups"];
-        return (match == null ?
-            false :
-            groups?.["decimal"] != null ?
-                escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
-                groups?.["hex"] != null ?
-                    escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
-                    true);
-    }
-}
-async function validateSettings(settings) {
-    const { additionalEscapes, indentationString, newlineString, } = await checkSettingTypes(settings);
-    if (!/^[ \t]*$/.test(indentationString)) {
-        return Fail(LuxError.settingsIndentationStringNotWhitespace({
-            "settings": settings,
-            "indentationString": indentationString,
-        }));
-    }
-    else if (!/^[\r\n]*$/.test(newlineString)) {
-        return Fail(LuxError.settingsNewlineStringNotWhitespace({
-            "settings": settings,
-            "newlineString": newlineString,
-        }));
-    }
-    else {
-        const additionalEscapesList = Object.entries(additionalEscapes);
-        const maybeInvalidEscape = additionalEscapesList.find(([escapand, escape,]) => !isValidCharacterReference(escapand, escape));
-        return (maybeInvalidEscape != null ?
-            Fail(LuxError.settingsBadAdditionalEscapes({
-                "additionalEscapes": additionalEscapes,
-                "invalidEscape": maybeInvalidEscape,
-                "settings": settings,
-            })) :
-            undefined);
-    }
 }
 export async function render(children, settings) {
     return new LuxRenderer(settings).traverse(await children);
@@ -1289,7 +1321,7 @@ class LuxRenderer extends LuxTraverser {
     })));
     constructor(settings) {
         super("");
-        this.#settings = initSettings(settings);
+        this.#settings = new LuxSettings(settings);
     }
     #setIndentationToHigher = () => {
         this.#indentation++;
@@ -1310,13 +1342,13 @@ class LuxRenderer extends LuxTraverser {
         this.state += String(text);
     };
     #setStateToWriteText = text => {
-        this.state += escapeHtml(String(text), this.#settings["additionalEscapes"]);
+        this.state += escapeHtml(String(text), this.#settings.additionalEscapes);
     };
     #asyncDoAtStart = async () => {
-        await validateSettings(this.#settings);
+        await LuxSettings.validate(this.#settings);
     };
     #doAtEnd = () => {
-        if (this.#settings["finalNewline"]) {
+        if (this.#settings.finalNewline) {
             this.#setStateToWriteNewline();
         }
     };
@@ -1666,7 +1698,7 @@ class LuxParadox extends Error {
         "not only whitespace. this can lead to invalid HTML. " +
         "the string was {{newlineString|d}}. " +
         "the full settings object was {{settings|d}}");
-    LuxError.settingsWrongType = luxError("the setting '{{key}}' was found to have the wrong type " +
+    LuxError.settingsWrongType = luxError("the setting '{{path}}' was found to have the wrong type " +
         "(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
         "actual type: {{type|d}}). " +
         "the full settings object was {{settings|d}}");
