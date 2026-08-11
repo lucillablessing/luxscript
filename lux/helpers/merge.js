@@ -10,7 +10,7 @@ export function mergeField(a, b, key) {
     return merge(first, second);
 }
 export function mergeObject(a, b) {
-    return function (fn) {
-        return fn(key => mergeField(a ?? b, b, key));
+    return function (key) {
+        return mergeField(a ?? b, b, key);
     };
 }

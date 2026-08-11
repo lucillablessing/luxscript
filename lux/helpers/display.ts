@@ -44,7 +44,7 @@ export function displayObject(object: object): string {
 	const proto: unknown = Object.getPrototypeOf(object);
 	return (
 		proto !== Object.prototype && proto !== null ?
-		`{${object.constructor.name}}` :
+		`new ${object.constructor.name}() ${displayRecord(object)}` :
 		displayRecord(object)
 	);
 }

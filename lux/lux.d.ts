@@ -291,15 +291,15 @@ export declare abstract class LuxTraverser<T> {
 }
 declare const DocumentTypes: readonly ["html", "xml"];
 declare const TrailingSlashModes: readonly ["compact", "comfortable", "spacious"];
-type DocumentType = (typeof DocumentTypes)[number];
+type LuxDocumentType = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 type LuxHtmlEscapes = Record<string, string>;
 type LuxHtmlVoidElements = Record<string, true>;
 type LuxSettingsInterface = {
     additionalEscapes: LuxHtmlEscapes;
     allCapsDoctype: boolean;
-    contextSwitchElements: Record<string, DocumentType>;
-    documentType: DocumentType;
+    contextSwitchElements: Record<string, LuxDocumentType>;
+    documentType: LuxDocumentType;
     finalNewline: boolean;
     htmlVoidElements: LuxHtmlVoidElements;
     htmlVoidTrailingSlash: boolean;

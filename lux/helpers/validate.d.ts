@@ -4,8 +4,6 @@ export type ValidationResult = undefined | {
     "value": unknown;
 };
 export type Validator = (it: unknown, keys?: (string | number)[]) => ValidationResult;
-declare function validateAlwaysFail(label?: string): Validator;
-declare function validateAlwaysSucceed(label?: string): Validator;
 declare function mustBeACustom(expectedType: string, customPredicate: (it: unknown) => boolean): Validator;
 declare function mustBeATupleOf(schema: Validator[] | readonly Validator[]): Validator;
 declare function mustBeAnObjectOfPairs(schema: Validator): Validator;
@@ -13,6 +11,8 @@ declare function mustBeExactly(something: unknown): Validator;
 declare function mustBeOfShape(schema: Record<string, Validator>): Validator;
 declare function mustBeOneOf(expectedValues: unknown[] | readonly unknown[]): Validator;
 declare function mustMatch(regex: RegExp): Validator;
+declare function validateAlwaysFail(label?: string): Validator;
+declare function validateAlwaysSucceed(label?: string): Validator;
 export declare const mustBe: {
     readonly impossible: typeof validateAlwaysFail;
     readonly anything: typeof validateAlwaysSucceed;

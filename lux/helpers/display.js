@@ -29,7 +29,7 @@ export function displayMap(map) {
 export function displayObject(object) {
     const proto = Object.getPrototypeOf(object);
     return (proto !== Object.prototype && proto !== null ?
-        `{${object.constructor.name}}` :
+        `new ${object.constructor.name}() ${displayRecord(object)}` :
         displayRecord(object));
 }
 export function displayRecord(items) {

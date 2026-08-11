@@ -22,12 +22,8 @@ export function mergeField<T extends object, K extends keyof T>(
 export function mergeObject<T extends object>(
 	a: Partial<T> | undefined,
 	b: T,
-): (
-	block: (
-		m: <K extends keyof T>(key: K) => T[K],
-	) => T,
-) => T {
-	return function(block) {
-		return block(key => mergeField(a ?? b, b, key));
+): <K extends keyof T>(key: K) => T[K] {
+	return function(key) {
+		return mergeField(a ?? b, b, key);
 	};
 }

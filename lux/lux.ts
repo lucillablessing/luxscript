@@ -636,7 +636,7 @@ export class LuxVirtualNode<
 
 
 
-const AnnotationSigils = ["~", "=", "|", "^", "<", ">", "$", "/"] as const;
+const AnnotationSigils = ["~", "=", "|", "^", "<", ">", "$"] as const;
 
 const AnnotationPlaceholderCharacters = ["&", "*", "+"] as const;
 
@@ -676,7 +676,6 @@ const SigilMeanings = {
 	"<": { "left": true },
 	">": { "right": true },
 	"$": { "newline": true },
-	"/": { "void": true },
 } as const satisfies AllKeysFrom<
 	LuxAnnotationSigil,
 	Partial<LuxNodeMetadata>
@@ -1922,7 +1921,7 @@ const TrailingSlashModes = [
 	"spacious",
 ] as const;
 
-type DocumentType         = (typeof DocumentTypes)[number];
+type LuxDocumentType         = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxHtmlEscapes      = Record<string, string>;
@@ -1931,8 +1930,8 @@ type LuxHtmlVoidElements = Record<string, true>;
 type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
-	contextSwitchElements: Record<string, DocumentType>;
-	documentType:          DocumentType;
+	contextSwitchElements: Record<string, LuxDocumentType>;
+	documentType:          LuxDocumentType;
 	finalNewline:          boolean;
 	htmlVoidElements:      LuxHtmlVoidElements;
 	htmlVoidTrailingSlash: boolean;
@@ -1943,33 +1942,16 @@ type LuxSettingsInterface = {
 	xmlEmptyElementsVoid:  boolean;
 };
 
-const PredefinedEscapes = {
-	'"': "&quot;",
-	"'": "&apos;",
-	"<": "&lt;",
-	">": "&gt;",
-} as const satisfies LuxHtmlEscapes;
-
 const DefaultVoidElements = {
 	"br":    true,
-	"hr":    true,
 	"img":   true,
 	"input": true,
 	"link":  true,
 	"meta":  true,
 } as const satisfies LuxHtmlVoidElements;
 
-const AlwaysEscapeInProps = {
-	'"': "&quot;",
-} as const satisfies Partial<typeof PredefinedEscapes>;
-
-const AlwaysEscapeInText = {
-	"<": "&lt;",
-	">": "&gt;",
-} as const satisfies Partial<typeof PredefinedEscapes>;
-
 const DefaultSettings = {
-	"additionalEscapes":     AlwaysEscapeInText,
+	"additionalEscapes":     {},
 	"allCapsDoctype":        false,
 	"contextSwitchElements": {},
 	"documentType":          "html",
@@ -2016,8 +1998,8 @@ function validateCharacterReference(pair: unknown): boolean {
 class LuxSettings implements LuxSettingsInterface {
 	readonly additionalEscapes:     LuxHtmlEscapes;
 	readonly allCapsDoctype:        boolean;
-	readonly contextSwitchElements: Record<string, DocumentType>;
-	readonly documentType:          DocumentType;
+	readonly contextSwitchElements: Record<string, LuxDocumentType>;
+	readonly documentType:          LuxDocumentType;
 	readonly finalNewline:          boolean;
 	readonly htmlVoidElements:      LuxHtmlVoidElements;
 	readonly htmlVoidTrailingSlash: boolean;
@@ -2082,8 +2064,8 @@ namespace LuxSettings {
 	export function init(
 		settings: Partial<LuxSettingsInterface> | undefined,
 	): LuxSettingsInterface {
-		const merge = mergeObject(settings, DefaultSettings);
-		return merge(m => ({
+		const m = mergeObject(settings, DefaultSettings);
+		return {
 			"additionalEscapes":     m("additionalEscapes"),
 			"allCapsDoctype":        m("allCapsDoctype"),
 			"contextSwitchElements": m("contextSwitchElements"),
@@ -2096,7 +2078,7 @@ namespace LuxSettings {
 			"newlineString":         m("newlineString"),
 			"trailingSlash":         m("trailingSlash"),
 			"xmlEmptyElementsVoid":  m("xmlEmptyElementsVoid"),
-		}));
+		};
 	}
 
 
@@ -2200,6 +2182,15 @@ const DefaultMetadata = {
 	"void":       false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
 
+const AlwaysEscapeInProps = {
+	'"': "&quot;",
+} as const satisfies LuxHtmlEscapes;
+
+const AlwaysEscapeInText = {
+	"<": "&lt;",
+	">": "&gt;",
+} as const satisfies LuxHtmlEscapes;
+
 
 function checkPropName({
 	name,
@@ -2296,28 +2287,32 @@ function indentationStringAtDepth({
 
 
 async function drawFullProp({
+	escapes,
 	name,
 	tag,
 	value,
 }: {
-	"name":  string;
-	"tag":   string;
-	"value": string;
+	"escapes"?: Nullish<LuxHtmlEscapes>;
+	"name":     string;
+	"tag":      string;
+	"value":    string;
 }): Promise<string> {
 	const left = await checkPropName({ "name": name, "tag": tag });
-	const right = escapeHtml(value, AlwaysEscapeInProps);
+	const right = escapeHtml(value, escapes ?? AlwaysEscapeInProps);
 	return `${left}="${right}"`;
 }
 
 
 async function drawProp({
+	escapes,
 	name,
 	tag,
 	value,
 }: {
-	"name":  string;
-	"tag":   string;
-	"value": unknown;
+	"escapes"?: Nullish<LuxHtmlEscapes>;
+	"name":     string;
+	"tag":      string;
+	"value":    unknown;
 }): Promise<Nullish<string>> {
 	if (name === $children) {
 		return undefined;
@@ -2335,9 +2330,10 @@ async function drawProp({
 				prop["value"] === ""        ?
 				undefined :
 				drawFullProp({
-					"name":  name,
-					"tag":   tag,
-					"value": prop["value"],
+					"escapes": escapes,
+					"name":    name,
+					"tag":     tag,
+					"value":   prop["value"],
 				})
 			) :
 			prop["type"] === "omit"    ? undefined :
@@ -2346,9 +2342,10 @@ async function drawProp({
 				"tag":  tag,
 			}) :
 			drawFullProp({
-				"name":  name,
-				"tag":   tag,
-				"value": prop["value"],
+				"escapes": escapes,
+				"name":    name,
+				"tag":     tag,
+				"value":   prop["value"],
 			})
 		);
 	}
@@ -2372,9 +2369,11 @@ function sortProps(props: Props): [string, unknown][] {
 async function drawProps({
 	tag,
 	props,
+	escapes,
 }: {
-	"tag":    string;
-	"props"?: Nullish<Props>;
+	"tag":      string;
+	"props"?:   Nullish<Props>;
+	"escapes"?: Nullish<LuxHtmlEscapes>;
 }): Promise<Nullish<string[]>> {
 	if (props == null) {
 		return undefined;
@@ -2385,9 +2384,10 @@ async function drawProps({
 				[deprefix("_", key), value]
 			))
 			.map(([key, value]) => drawProp({
-				"name":  key,
-				"tag":   tag,
-				"value": value,
+				"escapes": escapes,
+				"name":    key,
+				"tag":     tag,
+				"value":   value,
 			}))
 		);
 		return (
@@ -2498,18 +2498,18 @@ function drawComment({
 function drawStartingTagWithoutProps({
 	tag,
 	isVoid,
-	trailingSlashMode,
+	trailingSlash,
 }: {
-	"tag":               string;
-	"isVoid":            boolean;
-	"trailingSlashMode": LuxTrailingSlashMode;
+	"tag":           string;
+	"isVoid":        boolean;
+	"trailingSlash": LuxTrailingSlashMode;
 }): string {
 	return (
-		!isVoid                              ? `<${tag}>` :
-		trailingSlashMode === "compact"     ||
-		trailingSlashMode === "comfortable"  ? `<${tag}/>` :
-		trailingSlashMode === "spacious"     ? `<${tag} />` :
-		unreachable(trailingSlashMode)
+		!isVoid                          ? `<${tag}>` :
+		trailingSlash === "compact"     ||
+		trailingSlash === "comfortable"  ? `<${tag}/>` :
+		trailingSlash === "spacious"     ? `<${tag} />` :
+		unreachable(trailingSlash)
 	);
 }
 
@@ -2543,68 +2543,72 @@ async function drawStartingTag({
 	props,
 	metadata,
 	settings,
+	escapes,
 	indentation,
 }: {
 	"tag":         string;
 	"props"?:      Nullish<Props>;
 	"metadata":    LuxNodeMetadata;
 	"settings":    LuxSettingsInterface;
+	"escapes"?:    Nullish<LuxHtmlEscapes>;
 	"indentation": number;
 }): Promise<string> {
 	if (!LuxRegex.tagName.test(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
-	}
-	const drawnProps = await drawProps({
-		"props": props,
-		"tag":   tag,
-	});
-	const isVoid            = metadata["void"];
-	const trailingSlashMode = settings.trailingSlash;
-	if (drawnProps == null || drawnProps.length === 0) {
-		return drawStartingTagWithoutProps({
-			"tag":               tag,
-			"isVoid":            isVoid,
-			"trailingSlashMode": trailingSlashMode,
-		});
 	} else {
-		const startSpace = (
-			metadata["attributes"] === "spacious" ?
-			indentationStringAtDepth({
-				"indentation": indentation + 1,
-				"settings":    settings,
-			}) :
-			" "
-		) || " ";
-		const endSpace = (
-			metadata["attributes"] === "spacious" ?
-			indentationStringAtDepth({
-				"indentation": indentation,
-				"settings":    settings,
-			}) :
-			isVoid && (
-				trailingSlashMode === "comfortable" ||
-				trailingSlashMode === "spacious"
-			) ?
-			" " :
-			""
-		);
-		return drawStartingTagWithProps({
-			"tag":         tag,
-			"drawnProps":  drawnProps,
-			"startSpace":  startSpace,
-			"middleSpace": startSpace,
-			"endSpace":    endSpace,
-			"isVoid":      isVoid,
+		const drawnProps = await drawProps({
+			"tag":     tag,
+			"props":   props,
+			"escapes": escapes,
 		});
+		const isVoid        = metadata["void"];
+		const trailingSlash = settings.trailingSlash;
+		if (drawnProps == null || drawnProps.length === 0) {
+			return drawStartingTagWithoutProps({
+				"tag":           tag,
+				"isVoid":        isVoid,
+				"trailingSlash": trailingSlash,
+			});
+		} else {
+			const startSpace = (
+				metadata["attributes"] === "spacious" ?
+				indentationStringAtDepth({
+					"indentation": indentation + 1,
+					"settings":    settings,
+				}) :
+				" "
+			) || " ";
+			const endSpace = (
+				metadata["attributes"] === "spacious" ?
+				indentationStringAtDepth({
+					"indentation": indentation,
+					"settings":    settings,
+				}) :
+				isVoid && (
+					trailingSlash === "comfortable" ||
+					trailingSlash === "spacious"
+				) ?
+				" " :
+				""
+			);
+			return drawStartingTagWithProps({
+				"tag":         tag,
+				"drawnProps":  drawnProps,
+				"startSpace":  startSpace,
+				"middleSpace": startSpace,
+				"endSpace":    endSpace,
+				"isVoid":      isVoid,
+			});
+		}
 	}
 }
 
 
 function drawStartingTagSafe({ tag }: { "tag": string }): string {
 	return drawStartingTagWithoutProps({
-		"tag":               tag,
-		"isVoid":            false,
-		"trailingSlashMode": "comfortable",
+		"tag":           tag,
+		"isVoid":        false,
+		"trailingSlash": "comfortable",
 	});
 }
 
@@ -2673,12 +2677,14 @@ function drawChildrenShallowly(children: LuxRenderable[]): string {
 
 function resolveNode({
 	node,
+	documentType,
 	parentChain,
 	settings,
 }: {
-	"node":        LuxNodeInterface;
-	"parentChain": LuxParentChain;
-	"settings":    LuxSettingsInterface;
+	"node":         LuxNodeInterface;
+	"documentType": LuxDocumentType;
+	"parentChain":  LuxParentChain;
+	"settings":     LuxSettingsInterface;
 }): Promise<LuxResolvedNodeData> {
 	const tag           = getTag(node);
 	const props         = getProps(node);
@@ -2692,9 +2698,18 @@ function resolveNode({
 		flatHtmlTag ? "stacked" :
 		"block"
 	);
+	const defaultIsVoid = (
+		documentType === "xml" ?
+		(
+			settings.xmlEmptyElementsVoid &&
+			(children?.every(childIsEmpty) ?? true)
+		) :
+		(settings.htmlVoidElements[tag] ?? false)
+	);
 	const defaultMetadata = {
 		...DefaultMetadata,
 		"layout": defaultLayout,
+		"void":   defaultIsVoid,
 	} as const;
 	return resolveDirectives({
 		"directives":  directives,
@@ -2748,18 +2763,31 @@ export async function runSite(
 
 class LuxRenderer extends LuxTraverser<string> {
 	readonly #settings: LuxSettings;
+	#documentType:      LuxDocumentType;
+	#escapeInProps:     LuxHtmlEscapes;
+	#escapeInText:      LuxHtmlEscapes;
 	#indentation:       number = 0;
 	#resolve:           LuxResolverFunction = cache(node => (
 		resolveNode({
-			"node":        node,
-			"parentChain": this.parentChain,
-			"settings":    this.#settings,
+			"node":         node,
+			"documentType": this.#documentType,
+			"parentChain":  this.parentChain,
+			"settings":     this.#settings,
 		})
 	));
 
 	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
 		super("");
-		this.#settings = new LuxSettings(settings);
+		this.#settings      = new LuxSettings(settings);
+		this.#documentType  = this.#settings.documentType;
+		this.#escapeInProps = {
+			...this.#settings.additionalEscapes,
+			...AlwaysEscapeInProps,
+		};
+		this.#escapeInText = {
+			...this.#settings.additionalEscapes,
+			...AlwaysEscapeInText,
+		};
 	}
 
 
@@ -2794,7 +2822,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	#setStateToWriteText: SyncAction<string | number | bigint> = text => {
 		this.state += escapeHtml(
 			String(text),
-			this.#settings.additionalEscapes,
+			this.#escapeInText,
 		);
 	}
 
@@ -2846,18 +2874,21 @@ class LuxRenderer extends LuxTraverser<string> {
 		const type          = it.type;
 		const tag           = getTag(it);
 		const children      = getChildren(it);
-		const childrenExist = children != null && children.length > 0;
-		const resolvedNode  = await this.#resolve(it);
+		const childrenExist = (
+			children != null &&
+			!children.every(childIsEmpty)
+		);
+		const resolvedNode = await this.#resolve(it);
 		const {
 			"metadata": {
 				"layout": layout,
 				"left":   left,
-				"void":   Void,
+				"void":   isVoid,
 			},
 		} = resolvedNode;
-		if (childrenExist && Void) {
+		if (childrenExist && isVoid) {
 			return Fail(LuxError.childrenInVoid({
-				"length":          children.length,
+				"length":          children.length ?? 0,
 				"shallowChildren": drawChildrenShallowly(children),
 				"tag":             tag,
 			}));
@@ -2869,6 +2900,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				this.#setStateToWriteRawText(await drawStartingTag({
 					...resolvedNode,
 					"tag":         tag,
+					"escapes":     this.#escapeInProps,
 					"settings":    this.#settings,
 					"indentation": this.#indentation,
 				}));
@@ -2906,7 +2938,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				"layout":  layout,
 				"newline": newline,
 				"right":   right,
-				"void":    Void,
+				"void":    isVoid,
 			},
 		} = await this.#resolve(it);
 		if (childrenExist || type === "comment") {
@@ -2917,7 +2949,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				this.#setStateToWriteNewline();
 			}
 		}
-		if (tag !== "" && !Void) {
+		if (tag !== "" && !isVoid) {
 			this.#setStateToWriteRawText(await drawEndingTag({ "tag": tag }));
 		}
 		if (type === "comment") {
