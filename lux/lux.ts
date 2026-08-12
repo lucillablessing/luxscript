@@ -76,8 +76,9 @@ type LuxEnrichedProps<
 
 export type LuxDeclareIntrinsicElements<
 	E extends Record<string, AnyObject>,
+	G extends Record<string, unknown> = {},
 > = {
-	[T in keyof E]: LuxEnrichedProps<Undepartial<E[T]>>;
+	[T in keyof E]: LuxEnrichedProps<Undepartial<E[T] & G>>;
 };
 
 export type Prop<

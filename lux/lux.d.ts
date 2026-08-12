@@ -10,8 +10,8 @@ export type AnyProps = AnyObject;
 export type PropsOf<T extends TagName, P extends Props = Props> = LuxIntrinsicElementsInternal[T] & LuxPureProps<P>;
 export type LuxPureProps<P extends Props = Props> = LuxDirectivesRemovedFrom<LuxChildrenRemovedFrom<P>>;
 type LuxEnrichedProps<P extends Props = Props> = P & LuxDirectivesAndChildren;
-export type LuxDeclareIntrinsicElements<E extends Record<string, AnyObject>> = {
-    [T in keyof E]: LuxEnrichedProps<Undepartial<E[T]>>;
+export type LuxDeclareIntrinsicElements<E extends Record<string, AnyObject>, G extends Record<string, unknown> = {}> = {
+    [T in keyof E]: LuxEnrichedProps<Undepartial<E[T] & G>>;
 };
 export type Prop<T extends TagName, K extends keyof LuxIntrinsicElementsInternal[T] | undefined> = LuxIntrinsicElementsInternal[T][NonNullable<K>];
 type LuxComponentProps<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = LuxChildrenAddedTo<LuxPureProps<P>, C>;
