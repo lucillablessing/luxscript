@@ -2091,7 +2091,7 @@ namespace LuxSettings {
 			return Fail(LuxError.settingsWrongType({
 				"expectedType": expected,
 				"path":         path,
-				"settings":     { ...settings },
+				"settings":     settings,
 				"type":         typeOf(value),
 				"value":        value,
 			}));
