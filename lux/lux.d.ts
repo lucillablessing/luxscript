@@ -284,10 +284,11 @@ export type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 export declare abstract class LuxTraverser<T> {
     #private;
     protected abstract readonly run: LuxTraverserCallback;
-    protected parentChain: LuxParentChain;
     state: T;
     constructor(initialState: T);
-    traverse: (children: LuxChildren | Promise<LuxChildren>) => Promise<void>;
+    protected get currentNode(): LuxNodeInterface | undefined;
+    protected get parentChain(): LuxParentChain;
+    traverse: (children: LuxAsyncChildrenOfShape) => Promise<void>;
 }
 declare const DocumentTypes: readonly ["html", "xml"];
 declare const TrailingSlashModes: readonly ["compact", "comfortable", "spacious"];

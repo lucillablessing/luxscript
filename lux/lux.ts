@@ -1464,20 +1464,20 @@ class LuxContext<V extends ContextValue> {
 
 
 	load: (value: V) => LuxActiveContextInterface = value => {
-		const outer = this;
+		const that = this;
 		return new class implements LuxActiveContextInterface {
 			push: LuxContextAction = id => {
-				outer.#setStack(id, [value, ...outer.#getStack(id)]);
+				that.#setStack(id, [value, ...that.#getStack(id)]);
 			}
 
 
 			pop: LuxContextAction = id => {
-				const stack = outer.#getStack(id);
+				const stack = that.#getStack(id);
 				if (stack.length === 0) {
 					panic(LuxParadox.asymmetricContexts());
 				}
 				const [, ...stackTail] = stack;
-				outer.#setStack(id, stackTail);
+				that.#setStack(id, stackTail);
 			}
 		};
 	}
@@ -1719,9 +1719,9 @@ const AfterVirtual = {
 
 
 export abstract class LuxTraverser<T> {
-	readonly #id:                    symbol = Symbol();
 	protected abstract readonly run: LuxTraverserCallback;
-	protected parentChain:           LuxParentChain = [];
+	readonly #id:                    symbol                = Symbol();
+	#parentChain:                    LuxParentChain        = [];
 	state:                           T;
 
 	constructor(initialState: T) {
@@ -1729,22 +1729,30 @@ export abstract class LuxTraverser<T> {
 	}
 
 
+	protected get currentNode(): LuxNodeInterface | undefined {
+		return this.#parentChain[0];
+	}
+
+
+	protected get parentChain(): LuxParentChain {
+		return this.#parentChain;
+	}
+
+
 	#setParentChainToPush: SyncAction<LuxNodeInterface> = node => {
-		const tag = getTag(node);
-		if (tag !== "") {
-			this.parentChain = [node, ...this.parentChain];
+		if (getTag(node) !== "") {
+			this.#parentChain = [node, ...this.#parentChain];
 		}
 	}
 
 
 	#setParentChainToPop: SyncAction<LuxNodeInterface> = node => {
-		const tag = getTag(node);
-		if (tag !== "") {
-			const [parentChainHead, ...parentChainTail] = this.parentChain;
+		if (getTag(node) !== "") {
+			const [parentChainHead, ...parentChainTail] = this.#parentChain;
 			if (parentChainHead !== node) {
 				panic(LuxParadox.asymmetricParentChain());
 			}
-			this.parentChain = parentChainTail;
+			this.#parentChain = parentChainTail;
 		}
 	}
 
@@ -1886,13 +1894,16 @@ export abstract class LuxTraverser<T> {
 
 
 	traverse: (
-		children: LuxChildren | Promise<LuxChildren>,
+		children: LuxAsyncChildrenOfShape,
 	) => Promise<void> = async children => {
 		await this.#asyncDoRunCallback(AtStart);
-		for (const node of childrenToArray(await children)) {
+		for (const node of await childrenToAwaitedArray(children)) {
 			await this.#asyncDoNode(node);
 		}
 		await this.#asyncDoRunCallback(AtEnd);
+		if (this.#parentChain.length !== 0) {
+			panic(LuxParadox.asymmetricParentChain());
+		}
 	}
 }
 

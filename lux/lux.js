@@ -536,18 +536,18 @@ class LuxContext {
         this.#values.set(id, stack);
     };
     load = value => {
-        const outer = this;
+        const that = this;
         return new class {
             push = id => {
-                outer.#setStack(id, [value, ...outer.#getStack(id)]);
+                that.#setStack(id, [value, ...that.#getStack(id)]);
             };
             pop = id => {
-                const stack = outer.#getStack(id);
+                const stack = that.#getStack(id);
                 if (stack.length === 0) {
                     panic(LuxParadox.asymmetricContexts());
                 }
                 const [, ...stackTail] = stack;
-                outer.#setStack(id, stackTail);
+                that.#setStack(id, stackTail);
             };
         };
     };
@@ -661,25 +661,29 @@ const AfterVirtual = {
 };
 export class LuxTraverser {
     #id = Symbol();
-    parentChain = [];
+    #parentChain = [];
     state;
     constructor(initialState) {
         this.state = initialState;
     }
+    get currentNode() {
+        return this.#parentChain[0];
+    }
+    get parentChain() {
+        return this.#parentChain;
+    }
     #setParentChainToPush = node => {
-        const tag = getTag(node);
-        if (tag !== "") {
-            this.parentChain = [node, ...this.parentChain];
+        if (getTag(node) !== "") {
+            this.#parentChain = [node, ...this.#parentChain];
         }
     };
     #setParentChainToPop = node => {
-        const tag = getTag(node);
-        if (tag !== "") {
-            const [parentChainHead, ...parentChainTail] = this.parentChain;
+        if (getTag(node) !== "") {
+            const [parentChainHead, ...parentChainTail] = this.#parentChain;
             if (parentChainHead !== node) {
                 panic(LuxParadox.asymmetricParentChain());
             }
-            this.parentChain = parentChainTail;
+            this.#parentChain = parentChainTail;
         }
     };
     #doContextPush = node => {
@@ -804,10 +808,13 @@ export class LuxTraverser {
     };
     traverse = async (children) => {
         await this.#asyncDoRunCallback(AtStart);
-        for (const node of childrenToArray(await children)) {
+        for (const node of await childrenToAwaitedArray(children)) {
             await this.#asyncDoNode(node);
         }
         await this.#asyncDoRunCallback(AtEnd);
+        if (this.#parentChain.length !== 0) {
+            panic(LuxParadox.asymmetricParentChain());
+        }
     };
 }
 const DocumentTypes = [
