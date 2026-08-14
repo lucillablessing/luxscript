@@ -4,7 +4,7 @@ const If = (props, lux) => {
         (!("false" in props) || !props["false"]));
     const filteredChildren = lux.children.filter(child => (checkPassed !== (child != null &&
         typeof child === "object" &&
-        Node.getTag(child) === "Else")));
+        Node.tag(child) === "Else")));
     return $("", lux.directives, filteredChildren);
 };
 export default If;

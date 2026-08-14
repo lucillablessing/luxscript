@@ -70,10 +70,10 @@ export namespace Directives {
 
 export namespace Node {
 	export const {
-		getTag,
-		getProps,
-		getDirectives,
-		getChildren,
+		getTag:        tag,
+		getProps:      props,
+		getDirectives: directives,
+		getChildren:   children,
 	} = Lux;
 }
 

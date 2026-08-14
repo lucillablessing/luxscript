@@ -19,7 +19,7 @@ const If: Lux.Component<If.Props> = (props, lux) => {
 		checkPassed !== (
 			child != null &&
 			typeof child === "object" &&
-			Node.getTag(child) === "Else"
+			Node.tag(child) === "Else"
 		)
 	));
 	return $("", lux.directives, filteredChildren);

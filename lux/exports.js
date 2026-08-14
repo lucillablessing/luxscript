@@ -10,7 +10,7 @@ export var Directives;
 })(Directives || (Directives = {}));
 export var Node;
 (function (Node) {
-    Node.getTag = Lux.getTag, Node.getProps = Lux.getProps, Node.getDirectives = Lux.getDirectives, Node.getChildren = Lux.getChildren;
+    Node.tag = Lux.getTag, Node.props = Lux.getProps, Node.directives = Lux.getDirectives, Node.children = Lux.getChildren;
 })(Node || (Node = {}));
 export var Picoparser;
 (function (Picoparser) {

@@ -46,7 +46,7 @@ export declare namespace Directives {
     const withAnnotation: typeof Lux.withAnnotation, withAnnotationPlus: typeof Lux.withAnnotationPlus, withClasses: typeof Lux.withClasses, withClassesPlus: typeof Lux.withClassesPlus, withStyles: typeof Lux.withStyles, withStylesPlus: typeof Lux.withStylesPlus;
 }
 export declare namespace Node {
-    const getTag: typeof Lux.getTag, getProps: typeof Lux.getProps, getDirectives: typeof Lux.getDirectives, getChildren: typeof Lux.getChildren;
+    const tag: typeof Lux.getTag, props: typeof Lux.getProps, directives: typeof Lux.getDirectives, children: typeof Lux.getChildren;
 }
 export declare namespace Picoparser {
     const from: typeof Lux.picoparserFrom;
