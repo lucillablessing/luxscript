@@ -7,7 +7,7 @@ this section houses a collection of simple guides to get you started with the ba
 
 if you want to have TypeScript transpile JSX in `*.tsx` files for you, your `tsconfig.json` needs to contain the following:
 
-```json5
+```json55
 {
 	"compilerOptions": {
 		"jsx": "react",
@@ -35,7 +35,7 @@ to have TypeScript transpile JSX in `*.jsx` files (not just `*.tsx` files), you 
 
 as an alternative to TypeScript, you can also use Babel to compile JSX. in that case you'll need at least the `@babel/core`, `@babel/cli`, and [`@babel/plugin-transform-react-jsx`](https://babeljs.io/docs/babel-plugin-transform-react-jsx) packages from npm (install with `--save-dev`), as well as a `babel.config.json` with at least the following:
 
-```json5
+```json55
 {
 	"plugins": [
 		[

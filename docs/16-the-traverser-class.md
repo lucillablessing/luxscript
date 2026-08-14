@@ -253,7 +253,7 @@ await files.writeFile(
 
 here's a slightly more complex use case of a custom traverser: to sort footnotes in a blog post by the order they appear in the post.
 
-```json
+```json5
 // tsc/data/footnotes.json
 
 {

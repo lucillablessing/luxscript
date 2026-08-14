@@ -66,7 +66,7 @@ export default Br;
 
 here's a minimal example of using the Picoparser in a real project. let's say you have a personal website where you want to generate the projects page based on a JSON file, where some string entries should be able to contain markup.
 
-```json
+```json5
 // tsc/data/projects.json
 
 {

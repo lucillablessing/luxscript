@@ -44,7 +44,7 @@ await files.writeFile(
 	})),
 );
 ```
-```json
+```json5
 // generated/test.json
 
 {"hello":"<samp>Hello World!</samp>\n","three-hellos":"<div>\n\t<samp>Hello World!</samp>\n\t<samp>Hello World!</samp>\n\t<samp>Hello World!</samp>\n</div>\n"}
