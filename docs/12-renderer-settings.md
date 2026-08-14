@@ -31,8 +31,11 @@ this setting controls if the doctype declaration is emitted in all-caps (`<!DOCT
 this setting defines elements that act like a “barrier” for whether we're writing HTML or XML. these two are distinguished in luxscript because HTML and XML have different parsing rules (HTML has the concept of void elements, whereas in XML `<tag/>` is always equivalent to `<tag></tag>`). this setting exists because it's possible to nest XML documents inside an HTML document inline, for example with the `<svg>` element. if you want to do this, you could set `contextSwitchElements` to `{ "svg": "xml" }` in order to have luxscript switch to XML serializing rules whenever it's inside an `<svg>`.
 
 some more examples:
+
 * another kind of “XML barrier” is the `<math>` element, containing inline MathML.
 * on the other hand, an example of an “HTML barrier” that switches back into HTML mode from an XML document is the `<foreignObject>` element inside SVG.
+
+a value for `contextSwitchElements` taking all of the above into account would be `{ "svg": "xml", "math": "xml", "foreignObject": "html" }`.
 
 
 ## `documentType`
@@ -58,7 +61,11 @@ whether to output an additional newline at the end of the file.
 * type: `Record<string, true>`
 * default: `{ "br": true, "img": true, "input": true, "link": true, "meta": true }`
 
-you already know this setting; it controls which elements are considered void in HTML mode, and luxscript knows the top five by default.
+you already know this setting; it controls which elements are considered void in HTML mode. luxscript knows the top five by default, and this setting exists so you can tell luxscript about the rarer ones.
+
+this setting has no effect in XML mode, and XML elements **should not** be specified in it.
+
+if you're writing inline SVG, you might notice the default output of elements like `circle` looks like `<circle></circle>`. this is valid SVG, if not visually pleasing, but if you're finding yourself wanting to change this to `<circle/>`, **don't** do so by adding `"circle": true` to `htmlVoidElements`! `<circle/>` is not an HTML void element; it's an XML element. the reason why luxscript doesn't generate the obvious output here isn't because it doesn't know that “`<circle/>` is a void element” (it isn't), but because it doesn't know that an `<svg>` element starts a nested XML document. the proper way to achieve what you want in this case is to add `{ "svg": "xml" }` to the `contextSwitchElements` setting and to ensure that the `xmlEmptyElementsVoid` setting is not set to `false`.
 
 being an object rather than a primitive, changing this setting *merges* with the default value, instead of *overwriting* it.
 

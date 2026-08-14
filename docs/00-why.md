@@ -15,7 +15,7 @@ in contrast, luxscript:
 
 additionally:
 
-* it's written entirely in [TypeScript as sound as it can get](https://effectivetypescript.com/2021/05/06/unsoundness/) – no `any`, no type assertions, no type guards, no mutation to built-in objects, and much, much more abstinence. (it's a miracle I got it to work; I had to fight harsh battles against TypeScript about a dozen times, and several disfeatures of luxscript are the result of TypeScript limitations.)
+* it's written entirely in [TypeScript as sound as it can get](https://effectivetypescript.com/2021/05/06/unsoundness/) – no `any`, no type assertions, no type guards, no mutation to built-in objects, and much, much more abstinence. (one thing I notably *didn't* end up doing is marking array and object types as `readonly` – [it provides little type safety](https://github.com/Microsoft/TypeScript/issues/13347), and makes things verbose and sometimes causes type conundrums. just **don't mutate** any objects luxscript provides, pretty please.) it's a miracle I got it to work; I had to fight harsh battles against TypeScript about a dozen times, and several disfeatures of luxscript are the result of TypeScript limitations.
 * it has a core which is runtime-engine-agnostic: it just generates HTML strings; how you write them to files is up to you.
 * it doesn't use any global variables: all state is stored internally in `Renderer` class instances, letting you theoretically run as many of them as you want in parallel.
 * its top-level module is available as both an aggregate import (`import * as Lux from "luxscript"`) and a default import (`import Lux from "luxscript"`).
