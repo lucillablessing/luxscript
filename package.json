@@ -17,12 +17,19 @@
 	"author": "Lucilla Blessing",
 	"files": [
 		"UNLICENSE",
-		"**/*.js",
-		"**/*.d.ts"
+		"lux/**/*.js",
+		"lux/**/*.d.ts",
+		"index.js",
+		"index.d.ts"
 	],
 	"exports": "./index.js",
 	"main": "index.js",
 	"repository": "github:lucillablessing/luxscript",
+	"scripts": {
+		"build": "tsc",
+		"examples": "task examples",
+		"test": "task test"
+	},
 	"optionalDependencies": {
 		"@rgrove/parse-xml": "^4.2.0"
 	}

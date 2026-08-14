@@ -1,25 +1,10 @@
 {
+	"extends": "./tsconfig.base.json",
+	"include": [
+		"./lux",
+		"./index.ts"
+	],
 	"compilerOptions": {
-		"allowUnusedLabels": false,
-		"allowUnreachableCode": false,
-		"declaration": true,
-		"exactOptionalPropertyTypes": true,
-		"lib": ["dom", "esnext"],
-		"module": "nodenext",
-		"moduleResolution": "nodenext",
-		"newLine": "lf",
-		"noFallthroughCasesInSwitch": true,
-		"noImplicitOverride": true,
-		"noImplicitReturns": true,
-		"noPropertyAccessFromIndexSignature": true,
-		"noUncheckedIndexedAccess": true,
-		"noUnusedLocals": true,
-		"noUnusedParameters": true,
-		"removeComments": true,
-		"rewriteRelativeImportExtensions": true,
-		"rootDir": ".",
-		"skipLibCheck": false,
-		"strict": true,
-		"target": "esnext"
+		"declaration": true
 	}
 }

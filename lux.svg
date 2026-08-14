@@ -1,0 +1,46 @@
+<svg
+	xmlns="http://www.w3.org/2000/svg"
+	width="1024"
+	height="256"
+	viewBox="0 0 1024 256"
+>
+	<style>
+		@font-face {
+			font-family: "Reddit Mono";
+			src: url(https://fonts.gstatic.com/s/redditmono/v5/oPWL_kRmmu4oQ88oo13o4-rLRjtdRHSW.woff2) format('woff2');
+		}
+	</style>
+	<g
+		dominant-baseline="middle"
+		font-family="'Reddit Mono', monospace"
+		text-anchor="middle"
+	>
+		<filter id="blur">
+			<feGaussianBlur in="sourceGraphic" stdDeviation="5" />
+		</filter>
+		<ellipse
+			fill="#282A36"
+			filter="url(#blur)"
+			cx="512"
+			cy="128"
+			rx="384"
+			ry="112"
+		/>
+		<text
+			fill="#F8F8F2"
+			font-size="96px"
+			x="512"
+			y="96"
+		>
+			&lt;<tspan fill="#8BE9FD">LuX</tspan>/&gt;
+		</text>
+		<text
+			fill="#6272A4"
+			font-size="36px"
+			x="512"
+			y="184"
+		>
+			the <tspan fill="#8BE9FD">minimal</tspan> SSG
+		</text>
+	</g>
+</svg>

@@ -1,0 +1,10 @@
+{
+	"extends": "../tsconfig.base.json",
+	"include": [
+		"./main.ts",
+		"./refresh-docs.ts"
+	],
+	"compilerOptions": {
+		"types": ["node"]
+	}
+}

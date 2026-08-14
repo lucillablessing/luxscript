@@ -1,0 +1,28 @@
+version: "3"
+
+tasks:
+  "build":
+    label: "Compiling luxscript..."
+    cmd:   "tsc"
+
+  "examples":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Refreshing examples..."
+    cmds:
+    - "tsc --project examples"
+    - "tsc --project examples/tsc"
+    - "tsc --project examples/tsc-dom-types"
+    - "tsc --project examples/tsc-dom-types-extended"
+    - "node examples/main.js"
+    - "node examples/refresh-docs.js"
+
+  "test":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Running tests..."
+    cmds:
+    - "tsc --project tests"
+    - "node --test --no-strip-types"

@@ -1,0 +1,87 @@
+# the basics
+
+luxscript lets you define and string together arbitrary snippets of HTML (called [components](https://react.dev/learn#components), following the nomenclature popularized by React) via ordinary JavaScript functions or `async` functions. the function's return value is the HTML markup that will be created.
+
+the simplest possible component is a nullary function that returns some JSX. if you're using TypeScript, annotate such a function with the type `Lux.Component`.
+
+```tsx
+// tsc/components/hello.tsx
+
+import Lux from "luxscript";
+
+const Hello: Lux.Component = () => {
+	return <samp>Hello World!</samp>;
+};
+
+export default Hello;
+export { Hello as Example };
+```
+
+components should be pure functions, without side effects. **don't use side effects in components to reduce the entire component tree to compute some property of it**. if you have the need to do so, extend [the `Traverser` class](./16-the-traverser-class.md) instead.
+
+once you define a component, you can reuse it in other luxscript components. a component defined by a nullary function called `Component` is embedded in another JSX expression as `<Component/>`.
+
+```tsx
+// tsc/components/three-hellos.tsx
+
+import Lux   from "luxscript";
+import Hello from "./hello.tsx";
+
+const ThreeHellos: Lux.Component = () => {
+	return (
+		<div>
+			<Hello/>
+			<Hello/>
+			<Hello/>
+		</div>
+	);
+};
+
+export default ThreeHellos;
+export { ThreeHellos as Example };
+```
+```html
+<!-- generated/three-hellos.html -->
+
+<div>
+	<samp>Hello World!</samp>
+	<samp>Hello World!</samp>
+	<samp>Hello World!</samp>
+</div>
+```
+
+(as a rule of thumb, [**don't call components – render them**](https://react.dev/reference/rules/react-calls-components-and-hooks#never-call-component-functions-directly): write `<Component/>`, not `Component()`. luxscript components are lazy, and *need* to be lazy for its various features to work correctly, such as [the ability to embed async components in sync ones](https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/). if you're using TypeScript and have typed your component as `Lux.Component`, it won't even be possible to call them.)
+
+it's **strongly recommended** to give your components names in PascalCase, or at least ones that start with an uppercase letter. this is not a luxscript convention; it's a JSX convention. JSX treats names starting with a lowercase letter as HTML tags (and transpiles them to plain strings), but names starting with an uppercase letter as custom components. you can ignore this convention only if you're [not using JSX in your own project](./13-using-luxscript-without-jsx.md) and your project isn't a library you expect others to use.
+
+if you're working with JSX, be aware also of the other [differences between JSX and HTML](https://react.dev/learn#writing-markup-with-jsx). JSX is closer to XML than to HTML, so it lacks quirks of HTML parsing such as self-closing elements (in JSX, you must write `<img/>` with the trailing slash) or implicit start or end tags (in JSX, you must close a `<li>` before starting another `<li>`). also, a single JavaScript value may only be exactly one JSX element: if you need multiple (or zero), wrap them in `<>` and `</>` – this is called a *JSX fragment*.
+
+you can add attributes to your HTML as usual. in the output, they will be sorted nicely (mostly alphabetically, but with some exceptions for a more natural order):
+
+```tsx
+// tsc/components/disabled-button.tsx
+
+import Lux from "luxscript";
+
+const DisabledButton: Lux.Component = () => {
+	return (
+		<button
+			type="button"
+			id="#beautiful-button"
+			disabled
+		>
+			Can't click this
+		</button>
+	);
+};
+
+export default DisabledButton;
+export { DisabledButton as Example };
+```
+```html
+<!-- generated/disabled-button.html -->
+
+<button id="#beautiful-button" disabled type="button">Can't click this</button>
+```
+
+note that the exact formatting of the source was ignored in the output. this is an inherent consequences of “delegating” the parsing to TypeScript's JSX parser, which [throws away such information](https://stackoverflow.com/questions/32686728/how-to-avoid-jsx-component-from-condensing-when-react-js-rendering-it). but it's also intentional: it allows you to format your code independently of your output, while still allowing you to control your output's formatting. [more on that later](./06-the-underscore-directive.md). (also note that luxscript can distinguish between boolean attributes like `disabled` and value attributes like `type`: attributes without a value are transpiled in JSX to a property with value `true`, and luxscript's renderer correctly recognizes that case and writes a boolean attribute in the target HTML.)

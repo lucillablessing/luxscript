@@ -1,0 +1,10 @@
+{
+	"luxscript": {
+		"title": "luxscript",
+		"blurb": "I made an <Bold>amazing</Bold> minimal SSG."
+	},
+	"luhta": {
+		"title": "luhta",
+		"blurb": "a set of simple wrappers around HTML elements for luxscript."
+	}
+}
