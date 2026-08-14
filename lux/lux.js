@@ -661,8 +661,8 @@ const AfterVirtual = {
 };
 export class LuxTraverser {
     #id = Symbol();
-    state;
     parentChain = [];
+    state;
     constructor(initialState) {
         this.state = initialState;
     }
@@ -808,7 +808,6 @@ export class LuxTraverser {
             await this.#asyncDoNode(node);
         }
         await this.#asyncDoRunCallback(AtEnd);
-        return this.state;
     };
 }
 const DocumentTypes = [
@@ -1295,7 +1294,9 @@ function resolveNode({ node, documentType, parentChain, settings, }) {
     });
 }
 export async function render(children, settings) {
-    return new LuxRenderer(settings).traverse(await children);
+    const renderer = new LuxRenderer(settings);
+    await renderer.traverse(await children);
+    return renderer.state;
 }
 export async function renderSite(pages, settings) {
     return Object.fromEntries(await Promise.all(Object.entries(pages)

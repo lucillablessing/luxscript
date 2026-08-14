@@ -1721,8 +1721,8 @@ const AfterVirtual = {
 export abstract class LuxTraverser<T> {
 	readonly #id:                    symbol = Symbol();
 	protected abstract readonly run: LuxTraverserCallback;
-	protected state:                 T;
 	protected parentChain:           LuxParentChain = [];
+	state:                           T;
 
 	constructor(initialState: T) {
 		this.state = initialState;
@@ -1887,13 +1887,12 @@ export abstract class LuxTraverser<T> {
 
 	traverse: (
 		children: LuxChildren | Promise<LuxChildren>,
-	) => Promise<T> = async children => {
+	) => Promise<void> = async children => {
 		await this.#asyncDoRunCallback(AtStart);
 		for (const node of childrenToArray(await children)) {
 			await this.#asyncDoNode(node);
 		}
 		await this.#asyncDoRunCallback(AtEnd);
-		return this.state;
 	}
 }
 
@@ -2726,7 +2725,9 @@ export async function render(
 	children:  LuxChildren | Promise<LuxChildren>,
 	settings?: Partial<LuxSettingsInterface>,
 ): Promise<string> {
-	return new LuxRenderer(settings).traverse(await children);
+	const renderer = new LuxRenderer(settings);
+	await renderer.traverse(await children);
+	return renderer.state;
 }
 
 
