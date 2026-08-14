@@ -28,7 +28,7 @@ you don't need the [`jsxImportSource` option](https://www.typescriptlang.org/tsc
 
 ## basic setup for TypeScript with untyped JSX
 
-to have TypeScript transpile JSX in `*.jsx` files (not just `*.tsx` files), you need these additional setting `"allowJs": true` in your `compilerOptions`. optionally, you can also set `"checkJs": true` if you want TypeScript to do rudimentary best-effort type checking in your JavaScript files, which can be useful for things like catching typos in variable names.
+to have TypeScript transpile JSX in `*.jsx` files (not just `*.tsx` files), you need the additional setting `"allowJs": true` in your `compilerOptions`. optionally, you can also set `"checkJs": true` if you want TypeScript to do rudimentary best-effort type checking in your JavaScript files, which can be useful for things like catching typos in variable names.
 
 
 ## basic setup for Babel with JSX
