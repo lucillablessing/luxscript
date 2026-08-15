@@ -51,7 +51,7 @@ output:
 <samp>Hello World!</samp>
 ```
 
-for more details (e.g. the necessary tsconfig.json `compilerOptions` to do the above), see the [recipes](./docs/19-recipes.md) section.
+for more details (e.g. the necessary tsconfig.json `compilerOptions` to do the above), see the [recipes](./docs/18-recipes.md) section.
 
 
 ## contents
