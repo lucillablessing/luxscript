@@ -28,7 +28,7 @@ await Renderer.runSite(
 		})))
 		.filter(it => it !== undefined),
 	),
-	{},
+	{ "additionalEscapes": { ">": "&gt;" } },
 	(name, contents) => {
 		const outPath = path.join(DIRNAME, "generated", `${name}.html`);
 		return files.writeFile(outPath, contents);

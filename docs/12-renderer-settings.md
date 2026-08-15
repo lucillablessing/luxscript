@@ -12,7 +12,7 @@ the second argument of every function in the `Renderer` module is a *renderer se
 
 whenever luxscript emits text, it will replace any Unicode characters specified as a key in `additionalEscapes` with the corresponding HTML character reference. this setting exists because JSX itself resolves character references, which means you'd need to doubly escape them to include them verbatim in your HTML. you probably won't need it if [you're not using JSX](./13-using-luxscript-without-jsx.md).
 
-note that luxscript handles the escaping of `&` “smartly”: if it's part of a valid character reference, it will be left intact; otherwise, it will be escaped to `&amp;`. this makes the encoding idempotent, and is generally a much more useful option than always encoding `&`. (note also that `&` will *always* be escaped (in this special, “smart” way), despite not being present in the default value for `additionalEscapes`. similarly, `<` and `>` will always be escaped in HTML text to `&lt;` and `&gt;` respectively, and `"` will always be escaped in attributes to `&quot;`, despite not being present in the default value.)
+note that luxscript handles the escaping of `&` “smartly”: if it's part of a valid character reference, it will be left intact; otherwise, it will be escaped to `&amp;`. this makes the encoding idempotent, and is generally a much more useful option than always encoding `&`. (note also that `&` will *always* be escaped (in this special, “smart” way), despite not being present in the default value for `additionalEscapes`. similarly, `<` will always be escaped in HTML text to `&lt;`, and `"` will always be escaped in attributes to `&quot;`, despite not being present in the default value.)
 
 
 ## `allCapsDoctype`

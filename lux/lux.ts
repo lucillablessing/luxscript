@@ -1932,7 +1932,7 @@ const TrailingSlashModes = [
 	"spacious",
 ] as const;
 
-type LuxDocumentType         = (typeof DocumentTypes)[number];
+type LuxDocumentType      = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxHtmlEscapes      = Record<string, string>;
@@ -2199,7 +2199,6 @@ const AlwaysEscapeInProps = {
 
 const AlwaysEscapeInText = {
 	"<": "&lt;",
-	">": "&gt;",
 } as const satisfies LuxHtmlEscapes;
 
 

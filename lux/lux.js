@@ -992,7 +992,6 @@ const AlwaysEscapeInProps = {
 };
 const AlwaysEscapeInText = {
     "<": "&lt;",
-    ">": "&gt;",
 };
 function checkPropName({ name, tag, }) {
     return (LuxRegex.attributeName.test(name) ?
