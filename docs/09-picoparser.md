@@ -27,7 +27,7 @@ const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.
 
 except with less boilerplate for if you do this tens of times.
 
-you can also pass an optional second argument to `forward`, which is a “transformation pipe” (of type `Lux.ForwardPipe`) that transforms the element's props, directives, and children. it accepts them as three arguments in that order and returns a triple of them in the same order. this way you can make wrappers that also, for instance, always apply the `_="$"` directive on a `<br/>` element, giving you an alternative way to write the paragraph from the [layout sigils example](./06-the-underscore-directive#layout-sigils):
+you can also pass an optional second argument to `forward`, which is a “transformation pipe” (of type `Lux.ForwardPipe`) that transforms the element's props, directives, and children. it accepts them as three arguments in that order and returns a triple of them in the same order. this way you can make wrappers that also, for instance, always apply the `_="$"` directive on a `<br/>` element, giving you an alternative way to write the paragraph from the [layout sigils example](./06-the-underscore-directive.md#layout-sigils):
 
 ```tsx
 // tsc/components/dollar-br.tsx
