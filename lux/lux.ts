@@ -954,11 +954,13 @@ async function styleObjectToString({
 			// values. we can, though - must, even - check that the
 			// value is a primitive. nullean values get filtered out,
 			// string-likes get preserved.
-			value == null              ||
-			typeof value === "boolean"  ? Ok(undefined) :
-			typeof value === "string"  ||
-			typeof value === "number"  ||
-			typeof value === "bigint"   ? Ok([key, String(value)] as const) :
+			value == null ||
+			typeof value === "boolean" ?
+			Ok(undefined) :
+			typeof value === "string" ||
+			typeof value === "number" ||
+			typeof value === "bigint" ?
+			Ok([key, String(value).trim()] as const) :
 			Fail(LuxError.styleHasNonPrimitive({
 				"key":   key,
 				"tag":   tag,
@@ -1938,7 +1940,7 @@ type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 type LuxHtmlEscapes      = Record<string, string>;
 type LuxHtmlVoidElements = Record<string, true>;
 
-type LuxSettingsInterface = {
+export type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
 	contextSwitchElements: Record<string, LuxDocumentType>;

@@ -331,10 +331,12 @@ function classesToString(classes) {
 async function styleObjectToString({ styles, tag, }) {
     const styleEntries = Object.entries(styles);
     const verifiedStyles = await Promise.all(styleEntries.map(([key, value]) => (value == null ||
-        typeof value === "boolean" ? Ok(undefined) :
+        typeof value === "boolean" ?
+        Ok(undefined) :
         typeof value === "string" ||
             typeof value === "number" ||
-            typeof value === "bigint" ? Ok([key, String(value)]) :
+            typeof value === "bigint" ?
+            Ok([key, String(value).trim()]) :
             Fail(LuxError.styleHasNonPrimitive({
                 "key": key,
                 "tag": tag,

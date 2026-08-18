@@ -21,6 +21,7 @@ export import Props                    = Lux.Props;
 export import PropsOf                  = Lux.PropsOf;
 export import Pure                     = Lux.LuxPureProps;
 export import Renderable               = Lux.LuxRenderable;
+export import Settings                 = Lux.LuxSettingsInterface;
 export import TagName                  = Lux.TagName;
 export import TraverserCallback        = Lux.LuxTraverserCallback;
 export import TraverserCallbackFrame   = Lux.LuxTraverserCallbackFrame;

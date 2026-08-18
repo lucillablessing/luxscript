@@ -296,7 +296,7 @@ type LuxDocumentType = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 type LuxHtmlEscapes = Record<string, string>;
 type LuxHtmlVoidElements = Record<string, true>;
-type LuxSettingsInterface = {
+export type LuxSettingsInterface = {
     additionalEscapes: LuxHtmlEscapes;
     allCapsDoctype: boolean;
     contextSwitchElements: Record<string, LuxDocumentType>;
