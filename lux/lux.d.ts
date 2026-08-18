@@ -288,7 +288,7 @@ export declare abstract class LuxTraverser<T> {
     constructor(initialState: T);
     protected get currentNode(): LuxNodeInterface | undefined;
     protected get parentChain(): LuxParentChain;
-    traverse: (children: LuxAsyncChildrenOfShape) => Promise<void>;
+    traverse(children: LuxAsyncChildrenOfShape): Promise<void>;
 }
 declare const DocumentTypes: readonly ["html", "xml"];
 declare const TrailingSlashModes: readonly ["compact", "comfortable", "spacious"];

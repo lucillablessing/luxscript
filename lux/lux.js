@@ -4,7 +4,7 @@ import { kebabCase } from "./helpers/casing.js";
 import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
 import { mergeObject } from "./helpers/merge.js";
-import { cache, typeOf } from "./helpers/misc.js";
+import { cached, typeOf } from "./helpers/misc.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
 import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
@@ -531,34 +531,34 @@ class LuxContext {
     constructor(name) {
         this.#name = name ?? "(anonymous)";
     }
-    #getStack = id => {
+    #getStack(id) {
         return this.#values.getOrInsertComputed(id, () => []);
-    };
-    #setStack = (id, stack) => {
+    }
+    #setStack(id, stack) {
         this.#values.set(id, stack);
-    };
-    load = value => {
+    }
+    load(value) {
         const that = this;
         return new class {
-            push = id => {
+            push(id) {
                 that.#setStack(id, [value, ...that.#getStack(id)]);
-            };
-            pop = id => {
+            }
+            pop(id) {
                 const stack = that.#getStack(id);
                 if (stack.length === 0) {
                     panic(LuxParadox.asymmetricContexts());
                 }
                 const [, ...stackTail] = stack;
                 that.#setStack(id, stackTail);
-            };
+            }
         };
-    };
-    peek = id => {
+    }
+    peek(id) {
         const stack = this.#getStack(id);
         return 0 in stack ? Ok(stack[0]) : Fail(LuxError.contextNotProvided({
             "contextName": this.#name,
         }));
-    };
+    }
 }
 async function picoparse(input) {
     return parseXml(input, { "ignoreUndefinedEntities": true });
@@ -674,12 +674,12 @@ export class LuxTraverser {
     get parentChain() {
         return this.#parentChain;
     }
-    #setParentChainToPush = node => {
+    #setParentChainToPush(node) {
         if (getTag(node) !== "") {
             this.#parentChain = [node, ...this.#parentChain];
         }
-    };
-    #setParentChainToPop = node => {
+    }
+    #setParentChainToPop(node) {
         if (getTag(node) !== "") {
             const [parentChainHead, ...parentChainTail] = this.#parentChain;
             if (parentChainHead !== node) {
@@ -687,17 +687,17 @@ export class LuxTraverser {
             }
             this.#parentChain = parentChainTail;
         }
-    };
-    #doContextPush = node => {
+    }
+    #doContextPush(node) {
         node.inner.context.push(this.#id);
-    };
-    #doContextPop = node => {
+    }
+    #doContextPop(node) {
         node.inner.context.pop(this.#id);
-    };
-    #asyncDoRunCallback = async (frame) => {
+    }
+    async #asyncDoRunCallback(frame) {
         await this.run(frame);
-    };
-    #asyncDoRunCallbackOnChildren = async (frame) => {
+    }
+    async #asyncDoRunCallbackOnChildren(frame) {
         const children = getChildren(frame.it);
         if (children != null) {
             const demptyChildren = children.filter(childIsDempty);
@@ -708,46 +708,46 @@ export class LuxTraverser {
                 await this.#asyncDoNode(entry);
             }
         }
-    };
-    #asyncDoText = async (text) => {
+    }
+    async #asyncDoText(text) {
         await this.#asyncDoRunCallback({ ...AtText, "it": String(text) });
-    };
-    #asyncDoRawHtml = async (it) => {
+    }
+    async #asyncDoRawHtml(it) {
         await this.#asyncDoRunCallback({ ...AtRawHtml, it });
-    };
-    #asyncDoDoctype = async (it) => {
+    }
+    async #asyncDoDoctype(it) {
         await this.#asyncDoRunCallback({ ...AtDoctype, it });
-    };
-    #asyncDoComment = async (it) => {
+    }
+    async #asyncDoComment(it) {
         await this.#asyncDoRunCallback({ ...AtComment, it });
-    };
-    #asyncDoFragment = async (it) => {
+    }
+    async #asyncDoFragment(it) {
         await this.#asyncDoRunCallback({ ...BeforeFragment, it });
         await this.#asyncDoRunCallbackOnChildren({ ...AmidstFragment, it });
         await this.#asyncDoRunCallback({ ...AfterFragment, it });
-    };
-    #asyncDoContext = async (it) => {
+    }
+    async #asyncDoContext(it) {
         this.#doContextPush(it);
         await this.#asyncDoRunCallback({ ...BeforeContext, it });
         await this.#asyncDoRunCallbackOnChildren({ ...AmidstContext, it });
         await this.#asyncDoRunCallback({ ...AfterContext, it });
         this.#doContextPop(it);
-    };
-    #asyncDoAtomic = async (it) => {
+    }
+    async #asyncDoAtomic(it) {
         this.#setParentChainToPush(it);
         await this.#asyncDoRunCallback({ ...BeforeAtomic, it });
         await this.#asyncDoRunCallbackOnChildren({ ...AmidstAtomic, it });
         await this.#asyncDoRunCallback({ ...AfterAtomic, it });
         this.#setParentChainToPop(it);
-    };
-    #asyncDoVirtual = async (it) => {
+    }
+    async #asyncDoVirtual(it) {
         this.#setParentChainToPush(it);
         await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
         await this.#asyncDoNode(await run(this.#id, it));
         await this.#asyncDoRunCallback({ ...AfterVirtual, it });
         this.#setParentChainToPop(it);
-    };
-    #asyncDoNode = async (it) => {
+    }
+    async #asyncDoNode(it) {
         switch (true) {
             case it == null: break;
             case typeof it === "boolean": break;
@@ -807,8 +807,8 @@ export class LuxTraverser {
                 }));
             }
         }
-    };
-    traverse = async (children) => {
+    }
+    async traverse(children) {
         await this.#asyncDoRunCallback(AtStart);
         for (const node of await childrenToAwaitedArray(children)) {
             await this.#asyncDoNode(node);
@@ -817,7 +817,7 @@ export class LuxTraverser {
         if (this.#parentChain.length !== 0) {
             panic(LuxParadox.asymmetricParentChain());
         }
-    };
+    }
 }
 const DocumentTypes = [
     "html",
@@ -1323,12 +1323,6 @@ class LuxRenderer extends LuxTraverser {
     #escapeInProps;
     #escapeInText;
     #indentation = 0;
-    #resolve = cache(node => (resolveNode({
-        "node": node,
-        "documentType": this.#documentType,
-        "parentChain": this.parentChain,
-        "settings": this.#settings,
-    })));
     constructor(settings) {
         super("");
         this.#settings = new LuxSettings(settings);
@@ -1342,48 +1336,56 @@ class LuxRenderer extends LuxTraverser {
             ...AlwaysEscapeInText,
         };
     }
-    #setIndentationToHigher = () => {
+    #resolve = cached(node => {
+        return resolveNode({
+            "node": node,
+            "documentType": this.#documentType,
+            "parentChain": this.parentChain,
+            "settings": this.#settings,
+        });
+    });
+    #setIndentationToHigher() {
         this.#indentation++;
-    };
-    #setIndentationToLower = () => {
+    }
+    #setIndentationToLower() {
         this.#indentation = Math.max(0, this.#indentation - 1);
-    };
-    #setStateToWriteNewline = () => {
+    }
+    #setStateToWriteNewline() {
         this.state = this.state.trimEnd() + indentationStringAtDepth({
             "indentation": this.#indentation,
             "settings": this.#settings,
         });
-    };
-    #setStateToWriteSpace = () => {
+    }
+    #setStateToWriteSpace() {
         this.state += " ";
-    };
-    #setStateToWriteRawText = text => {
+    }
+    #setStateToWriteRawText(text) {
         this.state += String(text);
-    };
-    #setStateToWriteText = text => {
+    }
+    #setStateToWriteText(text) {
         this.state += escapeHtml(String(text), this.#escapeInText);
-    };
-    #asyncDoAtStart = async () => {
+    }
+    async #asyncDoAtStart() {
         await LuxSettings.validate(this.#settings);
-    };
-    #doAtEnd = () => {
+    }
+    #doAtEnd() {
         if (this.#settings.finalNewline) {
             this.#setStateToWriteNewline();
         }
-    };
-    #doAtText = text => {
+    }
+    #doAtText(text) {
         this.#setStateToWriteText(text);
-    };
-    #doAtRawHtml = it => {
+    }
+    #doAtRawHtml(it) {
         this.#setStateToWriteRawText(it.inner.content ?? "");
-    };
-    #doAtDoctype = it => {
+    }
+    #doAtDoctype(it) {
         this.#setStateToWriteRawText(drawDoctypeTag({
             "doctype": it.inner.doctype,
             "settings": this.#settings,
         }));
-    };
-    #asyncDoAtComment = async (it) => {
+    }
+    async #asyncDoAtComment(it) {
         const resolvedNode = await this.#resolve(it);
         await this.#asyncDoBeforeLeaf(it);
         this.#setStateToWriteRawText(await drawComment({
@@ -1393,8 +1395,8 @@ class LuxRenderer extends LuxTraverser {
             "settings": this.#settings,
         }));
         await this.#asyncDoAfterLeaf(it);
-    };
-    #asyncDoBeforeLeaf = async (it) => {
+    }
+    async #asyncDoBeforeLeaf(it) {
         const type = it.type;
         const tag = getTag(it);
         const children = getChildren(it);
@@ -1438,14 +1440,14 @@ class LuxRenderer extends LuxTraverser {
                 }
             }
         }
-    };
-    #asyncDoAmidstLeaf = async (it) => {
+    }
+    async #asyncDoAmidstLeaf(it) {
         const { "metadata": { layout } } = await this.#resolve(it);
         if (WhenToNewlineBetweenChildren[layout]) {
             this.#setStateToWriteNewline();
         }
-    };
-    #asyncDoAfterLeaf = async (it) => {
+    }
+    async #asyncDoAfterLeaf(it) {
         const type = it.type;
         const tag = getTag(it);
         const children = getChildren(it);
@@ -1471,7 +1473,7 @@ class LuxRenderer extends LuxTraverser {
         if (right && !newline) {
             this.#setStateToWriteSpace();
         }
-    };
+    }
     run = async ({ at, when, it }) => {
         switch (at) {
             case "virtual": break;

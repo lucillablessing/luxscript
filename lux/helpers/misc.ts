@@ -1,6 +1,6 @@
-export function cache<T extends WeakKey, U>(f: (it: T) => U): (it: T) => U {
-	const cacheMap = new WeakMap<T, U>();
-	return it => cacheMap.getOrInsertComputed(it, () => f(it));
+export function cached<T extends WeakKey, U>(f: (it: T) => U): (it: T) => U {
+	const cache = new WeakMap<T, U>();
+	return it => cache.getOrInsertComputed(it, () => f(it));
 }
 
 

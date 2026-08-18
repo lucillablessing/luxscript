@@ -20,7 +20,7 @@ import { kebabCase }                             from "./helpers/casing.ts";
 import { compare, putFirst, putLastIf }          from "./helpers/compare.ts";
 import { displayFunction, format }               from "./helpers/display.ts";
 import { mergeObject }                           from "./helpers/merge.ts";
-import { cache, typeOf }                         from "./helpers/misc.ts";
+import { cached, typeOf }                        from "./helpers/misc.ts";
 import { Fail, Ok, promiseReduce }               from "./helpers/promise.ts";
 import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.ts";
 import { deprefix, desuffix, replaceBy }         from "./helpers/string.ts";
@@ -1414,8 +1414,7 @@ class LuxComponentKernel<
 
 type ContextValue = unknown;
 
-type LuxContextAction                         = (id: symbol) => void;
-type LuxContextPeeker<V extends ContextValue> = (id: symbol) => Promise<V>;
+type LuxContextAction = (id: symbol) => void;
 
 type LuxContextAccessor<V extends ContextValue> = (
 	lux: Pick<LuxComponentKernelInterface, "__id">,
@@ -1455,25 +1454,25 @@ class LuxContext<V extends ContextValue> {
 	}
 
 
-	#getStack: (id: symbol) => V[] = id => {
+	#getStack(id: symbol): V[] {
 		return this.#values.getOrInsertComputed(id, () => []);
 	}
 
 
-	#setStack: (id: symbol, stack: V[]) => void = (id, stack) => {
+	#setStack(id: symbol, stack: V[]): void {
 		this.#values.set(id, stack);
 	}
 
 
-	load: (value: V) => LuxActiveContextInterface = value => {
+	load(value: V): LuxActiveContextInterface {
 		const that = this;
 		return new class implements LuxActiveContextInterface {
-			push: LuxContextAction = id => {
+			push(id: symbol): void {
 				that.#setStack(id, [value, ...that.#getStack(id)]);
 			}
 
 
-			pop: LuxContextAction = id => {
+			pop(id: symbol): void {
 				const stack = that.#getStack(id);
 				if (stack.length === 0) {
 					panic(LuxParadox.asymmetricContexts());
@@ -1485,7 +1484,7 @@ class LuxContext<V extends ContextValue> {
 	}
 
 
-	peek: LuxContextPeeker<V> = id => {
+	peek(id: symbol): Promise<V> {
 		const stack = this.#getStack(id);
 		return 0 in stack ? Ok(stack[0]) : Fail(LuxError.contextNotProvided({
 			"contextName": this.#name,
@@ -1601,9 +1600,7 @@ export function picoparserFrom(
 
 
 
-type SyncAction<T>  = FunctionOf<[T], void>;
-type AsyncAction<T> = FunctionOf<[T], Promise<void>>;
-type Action<T>      = FunctionOf<[T], void | Promise<void>>;
+type Action<T> = FunctionOf<[T], void | Promise<void>>;
 
 export type LuxTraverserCallbackFrame = (
 	| {
@@ -1741,14 +1738,14 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#setParentChainToPush: SyncAction<LuxNodeInterface> = node => {
+	#setParentChainToPush(node: LuxNodeInterface): void {
 		if (getTag(node) !== "") {
 			this.#parentChain = [node, ...this.#parentChain];
 		}
 	}
 
 
-	#setParentChainToPop: SyncAction<LuxNodeInterface> = node => {
+	#setParentChainToPop(node: LuxNodeInterface): void {
 		if (getTag(node) !== "") {
 			const [parentChainHead, ...parentChainTail] = this.#parentChain;
 			if (parentChainHead !== node) {
@@ -1759,23 +1756,19 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#doContextPush: (
-		node: LuxNodeInterface<"context">,
-	) => void = node => {
+	#doContextPush(node: LuxNodeInterface<"context">): void {
 		node.inner.context.push(this.#id);
 	}
 
 
-	#doContextPop: (
-		context: LuxNodeInterface<"context">,
-	) => void = node => {
+	#doContextPop(node: LuxNodeInterface<"context">): void {
 		node.inner.context.pop(this.#id);
 	}
 
 
-	#asyncDoRunCallback: (
+	async #asyncDoRunCallback(
 		frame: LuxTraverserCallbackFrame,
-	) => Promise<void> = async frame => {
+	): Promise<void> {
 		// this.run(frame) updates the internal state.
 		// to signal an error during traversal, .run() can either throw
 		// or return a failed promise.
@@ -1783,10 +1776,10 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoRunCallbackOnChildren: (frame: Extract<
+	async #asyncDoRunCallbackOnChildren(frame: Extract<
 		LuxTraverserCallbackFrame,
 		{ "at": "fragment" | "context" | "atomic" }
-	>) => Promise<void> = async frame => {
+	>): Promise<void> {
 		const children = getChildren(frame.it);
 		if (children != null) {
 			const demptyChildren = children.filter(childIsDempty);
@@ -1800,34 +1793,34 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoText: AsyncAction<string | number | bigint> = async text => {
+	async #asyncDoText(text: string | number | bigint): Promise<void> {
 		await this.#asyncDoRunCallback({ ...AtText, "it": String(text) });
 	}
 
 
-	#asyncDoRawHtml: AsyncAction<LuxNodeInterface<"html">> = async it => {
+	async #asyncDoRawHtml(it: LuxNodeInterface<"html">): Promise<void> {
 		await this.#asyncDoRunCallback({ ...AtRawHtml, it });
 	}
 
 
-	#asyncDoDoctype: AsyncAction<LuxNodeInterface<"doctype">> = async it => {
+	async #asyncDoDoctype(it: LuxNodeInterface<"doctype">): Promise<void> {
 		await this.#asyncDoRunCallback({ ...AtDoctype, it });
 	}
 
 
-	#asyncDoComment: AsyncAction<LuxNodeInterface<"comment">> = async it => {
+	async #asyncDoComment(it: LuxNodeInterface<"comment">): Promise<void> {
 		await this.#asyncDoRunCallback({ ...AtComment, it });
 	}
 
 
-	#asyncDoFragment: AsyncAction<LuxNodeInterface<"fragment">> = async it => {
+	async #asyncDoFragment(it: LuxNodeInterface<"fragment">): Promise<void> {
 		await this.#asyncDoRunCallback({ ...BeforeFragment, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...AmidstFragment, it });
 		await this.#asyncDoRunCallback({ ...AfterFragment, it });
 	}
 
 
-	#asyncDoContext: AsyncAction<LuxNodeInterface<"context">> = async it => {
+	async #asyncDoContext(it: LuxNodeInterface<"context">): Promise<void> {
 		this.#doContextPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeContext, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...AmidstContext, it });
@@ -1836,7 +1829,7 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoAtomic: AsyncAction<LuxNodeInterface<"atomic">> = async it => {
+	async #asyncDoAtomic(it: LuxNodeInterface<"atomic">): Promise<void> {
 		this.#setParentChainToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeAtomic, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...AmidstAtomic, it });
@@ -1845,7 +1838,7 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoVirtual: AsyncAction<LuxNodeInterface<"virtual">> = async it => {
+	async #asyncDoVirtual(it: LuxNodeInterface<"virtual">): Promise<void> {
 		this.#setParentChainToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
 		await this.#asyncDoNode(await run(this.#id, it));
@@ -1854,7 +1847,7 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	#asyncDoNode: AsyncAction<LuxRenderable> = async it => {
+	async #asyncDoNode(it: LuxRenderable): Promise<void> {
 		switch (true) {
 			case it == null:              break;
 			case typeof it === "boolean": break;
@@ -1895,9 +1888,7 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	traverse: (
-		children: LuxAsyncChildrenOfShape,
-	) => Promise<void> = async children => {
+	async traverse(children: LuxAsyncChildrenOfShape): Promise<void> {
 		await this.#asyncDoRunCallback(AtStart);
 		for (const node of await childrenToAwaitedArray(children)) {
 			await this.#asyncDoNode(node);
@@ -2155,10 +2146,6 @@ type LuxResolvedNodeData = {
 	"props":    Nullish<object>;
 	"metadata": LuxNodeMetadata;
 };
-
-type LuxResolverFunction = (
-	node: LuxNodeInterface,
-) => Promise<LuxResolvedNodeData>;
 
 type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
 type LuxRendererCookedPageRecord = Record<string, string>;
@@ -2781,14 +2768,6 @@ class LuxRenderer extends LuxTraverser<string> {
 	#escapeInProps:     LuxHtmlEscapes;
 	#escapeInText:      LuxHtmlEscapes;
 	#indentation:       number = 0;
-	#resolve:           LuxResolverFunction = cache(node => (
-		resolveNode({
-			"node":         node,
-			"documentType": this.#documentType,
-			"parentChain":  this.parentChain,
-			"settings":     this.#settings,
-		})
-	));
 
 	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
 		super("");
@@ -2805,17 +2784,29 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#setIndentationToHigher: SyncAction<void> = () => {
+	#resolve: (
+		node: LuxNodeInterface,
+	) => Promise<LuxResolvedNodeData> = cached(node => {
+		return resolveNode({
+			"node":         node,
+			"documentType": this.#documentType,
+			"parentChain":  this.parentChain,
+			"settings":     this.#settings,
+		});
+	});
+
+
+	#setIndentationToHigher(): void {
 		this.#indentation++;
 	}
 
 
-	#setIndentationToLower: SyncAction<void> = () => {
+	#setIndentationToLower(): void {
 		this.#indentation = Math.max(0, this.#indentation - 1);
 	}
 
 
-	#setStateToWriteNewline: SyncAction<void> = () => {
+	#setStateToWriteNewline(): void {
 		this.state = this.state.trimEnd() + indentationStringAtDepth({
 			"indentation": this.#indentation,
 			"settings":    this.#settings,
@@ -2823,17 +2814,17 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#setStateToWriteSpace: SyncAction<void> = () => {
+	#setStateToWriteSpace(): void {
 		this.state += " ";
 	}
 
 
-	#setStateToWriteRawText: SyncAction<string | number | bigint> = text => {
+	#setStateToWriteRawText(text: string | number | bigint): void {
 		this.state += String(text);
 	}
 
 
-	#setStateToWriteText: SyncAction<string | number | bigint> = text => {
+	#setStateToWriteText(text: string | number | bigint): void {
 		this.state += escapeHtml(
 			String(text),
 			this.#escapeInText,
@@ -2841,29 +2832,29 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#asyncDoAtStart: AsyncAction<void> = async () => {
+	async #asyncDoAtStart(): Promise<void> {
 		await LuxSettings.validate(this.#settings);
 	}
 
 
-	#doAtEnd: SyncAction<void> = () => {
+	#doAtEnd(): void {
 		if (this.#settings.finalNewline) {
 			this.#setStateToWriteNewline();
 		}
 	}
 
 
-	#doAtText: SyncAction<string | number | bigint> = text => {
+	#doAtText(text: string | number | bigint): void {
 		this.#setStateToWriteText(text);
 	}
 
 
-	#doAtRawHtml: SyncAction<LuxNodeInterface<"html">> = it => {
+	#doAtRawHtml(it: LuxNodeInterface<"html">): void {
 		this.#setStateToWriteRawText(it.inner.content ?? "");
 	}
 
 
-	#doAtDoctype: SyncAction<LuxNodeInterface<"doctype">> = it => {
+	#doAtDoctype(it: LuxNodeInterface<"doctype">): void {
 		this.#setStateToWriteRawText(drawDoctypeTag({
 			"doctype":  it.inner.doctype,
 			"settings": this.#settings,
@@ -2871,7 +2862,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#asyncDoAtComment: AsyncAction<LuxNodeInterface<"comment">> = async it => {
+	async #asyncDoAtComment(it: LuxNodeInterface<"comment">): Promise<void> {
 		const resolvedNode = await this.#resolve(it);
 		await this.#asyncDoBeforeLeaf(it);
 		this.#setStateToWriteRawText(await drawComment({
@@ -2884,7 +2875,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#asyncDoBeforeLeaf: AsyncAction<LuxNodeInterface> = async it => {
+	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
 		const type          = it.type;
 		const tag           = getTag(it);
 		const children      = getChildren(it);
@@ -2941,7 +2932,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#asyncDoAmidstLeaf: AsyncAction<LuxNodeInterface> = async it => {
+	async #asyncDoAmidstLeaf(it: LuxNodeInterface): Promise<void> {
 		const { "metadata": { layout } } = await this.#resolve(it);
 		if (WhenToNewlineBetweenChildren[layout]) {
 			this.#setStateToWriteNewline();
@@ -2949,7 +2940,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#asyncDoAfterLeaf: AsyncAction<LuxNodeInterface> = async it => {
+	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
 		const type          = it.type;
 		const tag           = getTag(it);
 		const children      = getChildren(it);

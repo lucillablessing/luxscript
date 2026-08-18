@@ -147,13 +147,13 @@ export default class IndexTraverser extends Lux.Traverser<string> {
 	}
 
 
-	#addAddressString(tag: string) {
+	#addAddressString(tag: string): void {
 		const address = addressString(this.#indexStack);
 		this.state += `${address} ${tag}\n`;
 	}
 
 
-	#goForward(tag: string) {
+	#goForward(tag: string): void {
 		if (tag !== "") {
 			this.#addAddressString(tag);
 		}
@@ -162,13 +162,13 @@ export default class IndexTraverser extends Lux.Traverser<string> {
 	}
 
 
-	#goDown(tag: string) {
+	#goDown(tag: string): void {
 		this.#addAddressString(tag);
 		this.#indexStack = [0, ...this.#indexStack];
 	}
 
 
-	#goUp() {
+	#goUp(): void {
 		const [, ...indexStackTail] = this.#indexStack;
 		this.#indexStack = indexStackTail;
 	}
