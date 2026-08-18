@@ -1284,10 +1284,8 @@ function resolveNode({ node, documentType, parentChain, settings, }) {
         hasOnlyText ? "inline" :
             flatHtmlTag ? "stacked" :
                 "block");
-    const defaultIsVoid = (documentType === "xml" ?
-        (settings.xmlEmptyElementsVoid &&
-            (children?.every(childIsEmpty) ?? true)) :
-        (settings.htmlVoidElements[tag] ?? false));
+    const defaultIsVoid = (documentType === "xml" ? (settings.xmlEmptyElementsVoid &&
+        (children?.every(childIsEmpty) ?? true)) : (settings.htmlVoidElements[tag] ?? false));
     const defaultMetadata = {
         ...DefaultMetadata,
         "layout": defaultLayout,
@@ -1402,16 +1400,20 @@ class LuxRenderer extends LuxTraverser {
         const children = getChildren(it);
         const childrenExist = (children != null &&
             !children.every(childIsEmpty));
-        const resolvedNode = await this.#resolve(it);
-        const { "metadata": { "layout": layout, "left": left, "void": isVoid, }, } = resolvedNode;
-        if (childrenExist && isVoid) {
+        const isHtmlVoidButHasChildren = (this.#documentType === "html" &&
+            tag in this.#settings.htmlVoidElements &&
+            childrenExist);
+        if (isHtmlVoidButHasChildren) {
             return Fail(LuxError.childrenInVoid({
                 "length": children.length ?? 0,
                 "shallowChildren": drawChildrenShallowly(children),
                 "tag": tag,
+                "voidElements": Object.keys(this.#settings.htmlVoidElements).toSorted(),
             }));
         }
         else {
+            const resolvedNode = await this.#resolve(it);
+            const { "metadata": { "layout": layout, "left": left, }, } = resolvedNode;
             if (left) {
                 this.#setStateToWriteSpace();
             }
@@ -1609,31 +1611,51 @@ var LuxRegex;
         ")" +
         "$", "u");
 })(LuxRegex || (LuxRegex = {}));
-function luxError(message) {
-    return replacements => (new LuxError(format(message, replacements ?? undefined)));
+function luxErrorOf(message) {
+    return function self(details) {
+        return new LuxError(self, message, details);
+    };
 }
-function luxParadox(message) {
-    return replacements => (new LuxParadox(format(message, replacements ?? undefined)));
+function luxParadoxOf(message) {
+    return function self(details) {
+        return new LuxParadox(self, message, details);
+    };
 }
-class LuxError extends Error {
+class LuxErrorOrParadox extends Error {
+    code;
+    details;
+    constructor(fn, message, details) {
+        const formattedMessage = format(message, details ?? undefined);
+        super(formattedMessage);
+        const me = this.constructor;
+        const entries = Object.entries(me);
+        const code = entries.find(([, value]) => value === fn)?.[0];
+        this.code = code;
+        this.details = details;
+        this.message = formattedMessage;
+        this.name = `${me.name} (${code})`;
+    }
 }
-class LuxParadox extends Error {
+class LuxError extends LuxErrorOrParadox {
+}
+class LuxParadox extends LuxErrorOrParadox {
 }
 (function (LuxError) {
-    LuxError.childrenInVoid = luxError("children of length {{length}} were found in the void element " +
-        "<{{tag}}/> (annotated with the `/` flag).\n" +
+    LuxError.childrenInVoid = luxErrorOf("children of length {{length}} were found in the void element " +
+        "<{{tag}}/>, but it is an HTML void element " +
+        "(known HTML void elements: {{voidElements|d}})\n" +
         "the following children would have been rendered:\n" +
         "<>\n" +
-        "{{shallowChildren|S}}" +
+        "{{shallowChildren|S}}\n" +
         "</>");
-    LuxError.commentPassedNonStringChildren = luxError("a non-empty, non-string element was found among the children " +
+    LuxError.commentPassedNonStringChildren = luxErrorOf("a non-empty, non-string element was found among the children " +
         "of a comment node. comment nodes may only contain strings or " +
         "empty children (undefined, null, booleans) as children.\n" +
         "the following children would have been rendered:\n" +
         "<>\n" +
-        "{{shallowChildren|S}}" +
+        "{{shallowChildren|S}}\n" +
         "</>");
-    LuxError.componentReturnedUndefined = luxError("the custom component <{{tag}}/> returned `undefined`, " +
+    LuxError.componentReturnedUndefined = luxErrorOf("the custom component <{{tag}}/> returned `undefined`, " +
         "which is disallowed by luxscript in order to prevent the common " +
         "mistake of returning nothing from a curly-brace arrow function. " +
         "if you really intend to render nothing, return `null` instead.\n" +
@@ -1642,9 +1664,9 @@ class LuxParadox extends Error {
         "```\n" +
         "{{fn|S}}\n" +
         "```");
-    LuxError.contextNotProvided = luxError("context {{contextName|d}} was accessed in a component that " +
+    LuxError.contextNotProvided = luxErrorOf("context {{contextName|d}} was accessed in a component that " +
         "wasn't located inside a provider for the context");
-    LuxError.createElementWrongTypes = luxError("element factory was passed arguments of wrong types " +
+    LuxError.createElementWrongTypes = luxErrorOf("element factory was passed arguments of wrong types " +
         "(or unrecognized symbols); expected string, function, or " +
         "one of the recognized symbols as the first argument " +
         "and plain object, null, or undefined as the second argument. " +
@@ -1656,7 +1678,7 @@ class LuxParadox extends Error {
         "a JSX fragment ('<>...</>') and your JSX transpiler is " +
         "configured wrong. make sure your `jsxFragmentFactory` or similar " +
         "is defined correctly.");
-    LuxError.functionOutsideVirtualChildren = luxError("{{fn|d}} (a function) was found on the surface level of the " +
+    LuxError.functionOutsideVirtualChildren = luxErrorOf("{{fn|d}} (a function) was found on the surface level of the " +
         "node tree. functions are only allowed as children of " +
         "custom components that consume them, and may not leak " +
         "to the top level.\n" +
@@ -1664,59 +1686,59 @@ class LuxParadox extends Error {
         "```\n" +
         "{{fn|S}}\n" +
         "```");
-    LuxError.invalidComment = luxError("found invalid comment contents, containing forbidden substrings " +
+    LuxError.invalidComment = luxErrorOf("found invalid comment contents, containing forbidden substrings " +
         "that look like comment node delimiters: \n" +
         "```\n" +
         "{{contents|S}}\n" +
         "```");
-    LuxError.invalidResolvedName = luxError("invalid ID or class name {{resolvedName|d}} was found " +
+    LuxError.invalidResolvedName = luxErrorOf("invalid ID or class name {{resolvedName|d}} was found " +
         "on element <{{tag}}/> after resolving placeholders " +
         "(original string with placeholders was {{name|d}}; " +
         "list of replacements detected was {{replacements|d}}; " +
         "the parent chain was {{parentNames|d}})");
-    LuxError.invalidTagName = luxError("an element with an invalid tag name {{tag|d}} was found. " +
+    LuxError.invalidTagName = luxErrorOf("an element with an invalid tag name {{tag|d}} was found. " +
         "tag names must be non-empty and may not contain certain " +
         "characters such as `/` or `>`");
-    LuxError.malformedPropName = luxError("a malformed attribute name {{name|d}} was found on " +
+    LuxError.malformedPropName = luxErrorOf("a malformed attribute name {{name|d}} was found on " +
         "element <{{tag}}/>. attribute names must be non-empty and " +
         "may not contain certain characters such as `/`, `=`, or `>`");
-    LuxError.multipleIds = luxError("an annotation may only have at most 1 ID, but " +
+    LuxError.multipleIds = luxErrorOf("an annotation may only have at most 1 ID, but " +
         "multiple IDs were found inside of " +
         "annotation {{annotation|d}}. " +
         "the list of segments was {{segments|d}}.");
-    LuxError.notEnoughParents = luxError("parent chain too short in the element " +
+    LuxError.notEnoughParents = luxErrorOf("parent chain too short in the element " +
         "<{{tag}}/> when resolving name {{name|d}}; " +
         "required parent chain length {{requiredLength}}; " +
         "found actual parent chain length {{length}}).\n" +
         "the parent chain was {{parentNames|d}}");
-    LuxError.picoparserDidntFindTag = luxError("Picoparser encountered a tag named {{tag|d}} " +
+    LuxError.picoparserDidntFindTag = luxErrorOf("Picoparser encountered a tag named {{tag|d}} " +
         "that was not found in the component record.\n" +
         "the set of components was {{componentSet|d}}");
-    LuxError.picoparserEncounteredWrongNode = luxError("Picoparser encountered an invalid type of XML node " +
+    LuxError.picoparserEncounteredWrongNode = luxErrorOf("Picoparser encountered an invalid type of XML node " +
         "({{nodeType|d}}). Picoparser snippets only support " +
         "XML elements (like `<div>...</div>`) and plain text.\n" +
         "the following snippet was passed:\n" +
         "```\n" +
         "{{snippet|S}}\n" +
         "```");
-    LuxError.primitivePropWrongType = luxError("attempt to print a primitive attribute of type {{type|d}} " +
+    LuxError.primitivePropWrongType = luxErrorOf("attempt to print a primitive attribute of type {{type|d}} " +
         "when rendering element <{{tag}}/> " +
         "(prop name was {{name|d}}, value was {{value|d}}). " +
         "primitive attributes may only be undefined, null, " +
         "booleans, strings, numbers, or bigints");
-    LuxError.settingsWrongType = luxError("the setting '{{path}}' was found to have the wrong type " +
+    LuxError.settingsWrongType = luxErrorOf("the setting '{{path}}' was found to have the wrong type " +
         "(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
         "actual type: {{type|d}}). " +
         "the full settings object was {{settings|d}}");
-    LuxError.stylesAreNonSimpleObject = luxError("a 'style:set' directive on element <{{tag}}/> was set to " +
+    LuxError.stylesAreNonSimpleObject = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
         "something other than a string or plain JavaScript object; " +
         "found type: {{type|d}}. the exact value was: {{value|d}}");
-    LuxError.styleHasNonPrimitive = luxError("a 'style:set' directive on element <{{tag}}/> was set to an " +
+    LuxError.styleHasNonPrimitive = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to an " +
         "object with a key {{key|d}} mapped to a non-primitive value; " +
         "found type {{type|d}}. properties in a 'style:set' object " +
         "may only be undefined, null, booleans, strings, numbers, " +
         "or bigints. the exact value found was: {{value|d}}");
-    LuxError.traversedChildWrongType = luxError("while traversing nodes of a node tree, a child with a wrong type " +
+    LuxError.traversedChildWrongType = luxErrorOf("while traversing nodes of a node tree, a child with a wrong type " +
         "was found; expected primitive (undefined, null, boolean, string, " +
         "number, bigint), or another node; found type {{type|d}}. the " +
         "exact value found was {{child|d}}.\n" +
@@ -1726,14 +1748,14 @@ class LuxParadox extends Error {
         "containing component async.");
 })(LuxError || (LuxError = {}));
 (function (LuxParadox) {
-    LuxParadox.asymmetricContexts = luxParadox("something is wrong with contexts internally! " +
+    LuxParadox.asymmetricContexts = luxParadoxOf("something is wrong with contexts internally! " +
         "a context was popped more often than it was pushed.");
-    LuxParadox.asymmetricParentChain = luxParadox("something is wrong with the Traverser class internally! " +
+    LuxParadox.asymmetricParentChain = luxParadoxOf("something is wrong with the Traverser class internally! " +
         "a parent chain was popped more often than it was pushed.");
-    LuxParadox.createElementNullProps = luxParadox("something is wrong with the element factory internally! " +
+    LuxParadox.createElementNullProps = luxParadoxOf("something is wrong with the element factory internally! " +
         "one of two equal copies of the second argument is apparently " +
         "nullish, while the other isn't.");
-    LuxParadox.impossibleResolvandName = luxParadox("something is wrong with directives name resolution internally! " +
+    LuxParadox.impossibleResolvandName = luxParadoxOf("something is wrong with directives name resolution internally! " +
         "a placeholder slot was found in the second traversal through a " +
         "resolvand name, but not in the first traversal.");
 })(LuxParadox || (LuxParadox = {}));
