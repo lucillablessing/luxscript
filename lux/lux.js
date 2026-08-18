@@ -5,8 +5,8 @@ import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
 import { mergeObject } from "./helpers/merge.js";
 import { cached, typeOf } from "./helpers/misc.js";
+import { isEmptyObject, isPlain, objectReduce } from "./helpers/object.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
-import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
 import { mustBe } from "./helpers/validate.js";
 export const $commentKey = Symbol("$comment");
@@ -82,7 +82,7 @@ async function createVirtualElement(...inputs) {
 }
 export function createElement(...inputs) {
     const [tag, props] = inputs;
-    return (tag == null || (props != null && (typeof props !== "object" || !isRecord(props))) ? (Fail(LuxError.createElementWrongTypes({
+    return (tag == null || (props != null && (typeof props !== "object" || !isPlain(props))) ? (Fail(LuxError.createElementWrongTypes({
         "tag": tag,
         "props": props,
         "tagType": typeOf(tag),
@@ -228,7 +228,7 @@ function annotationFrom(source) {
                     [...source].flat(Infinity).flatMap(annotationFrom));
 }
 function desigilAnnotation(annotation) {
-    return recordReduce(SigilMeanings, (state, [sigil, meaning]) => {
+    return objectReduce(SigilMeanings, (state, [sigil, meaning]) => {
         const { annotation, metadata } = state;
         return (annotation.startsWith(sigil) ? {
             "annotation": deprefix(sigil, annotation),
@@ -350,19 +350,20 @@ async function styleObjectToString({ styles, tag, }) {
         .join("; "));
 }
 function stylesToString({ styles, tag, }) {
-    return (typeof styles === "string" ? Ok(styles.trim()) :
-        typeof styles === "object" ? (isEmptyRecord(styles) ? Ok(undefined) :
-            !isRecord(styles) ? Fail(LuxError.stylesAreNonSimpleObject({
+    return (typeof styles === "boolean" ? Ok(undefined) :
+        typeof styles === "string" ? Ok(styles.trim()) :
+            typeof styles === "object" ? (!isPlain(styles) ? Fail(LuxError.stylesAreNonSimpleObject({
                 "tag": tag,
                 "type": typeOf(styles),
                 "value": styles,
             })) :
-                styleObjectToString({ "styles": styles, "tag": tag })) :
-            Fail(LuxError.stylesAreNonSimpleObject({
-                "tag": tag,
-                "type": typeOf(styles),
-                "value": styles,
-            })));
+                isEmptyObject(styles) ? Ok(undefined) :
+                    styleObjectToString({ "styles": styles, "tag": tag })) :
+                Fail(LuxError.stylesAreNonSimpleObject({
+                    "tag": tag,
+                    "type": typeOf(styles),
+                    "value": styles,
+                })));
 }
 function cleanseDirectives(props) {
     const { [$annotation]: annotation, [$classList]: classList, [$styleSet]: styleSet, ...rest } = props;

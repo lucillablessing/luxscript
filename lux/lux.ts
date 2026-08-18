@@ -2,7 +2,7 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }                               from "@rgrove/parse-xml";
+         XmlText }                              from "@rgrove/parse-xml";
 import { AllKeysFrom,
          AllKeysOf,
          AnyObject,
@@ -15,16 +15,16 @@ import { AllKeysFrom,
          Tail,
          Undepartial,
          panic,
-         unreachable }                           from "./helpers/types.ts";
-import { kebabCase }                             from "./helpers/casing.ts";
-import { compare, putFirst, putLastIf }          from "./helpers/compare.ts";
-import { displayFunction, format }               from "./helpers/display.ts";
-import { mergeObject }                           from "./helpers/merge.ts";
-import { cached, typeOf }                        from "./helpers/misc.ts";
-import { Fail, Ok, promiseReduce }               from "./helpers/promise.ts";
-import { isEmptyRecord, isRecord, recordReduce } from "./helpers/record.ts";
-import { deprefix, desuffix, replaceBy }         from "./helpers/string.ts";
-import { Validator, mustBe }                     from "./helpers/validate.ts";
+         unreachable }                          from "./helpers/types.ts";
+import { kebabCase }                            from "./helpers/casing.ts";
+import { compare, putFirst, putLastIf }         from "./helpers/compare.ts";
+import { displayFunction, format }              from "./helpers/display.ts";
+import { mergeObject }                          from "./helpers/merge.ts";
+import { cached, typeOf }                       from "./helpers/misc.ts";
+import { isEmptyObject, isPlain, objectReduce } from "./helpers/object.ts";
+import { Fail, Ok, promiseReduce }              from "./helpers/promise.ts";
+import { deprefix, desuffix, replaceBy }        from "./helpers/string.ts";
+import { Validator, mustBe }                    from "./helpers/validate.ts";
 
 
 
@@ -439,7 +439,7 @@ export function createElement<
 	return (
 		tag == null || (
 			props != null && (
-				typeof props !== "object" || !isRecord(props)
+				typeof props !== "object" || !isPlain(props)
 			)
 		) ? (
 			Fail(LuxError.createElementWrongTypes({
@@ -697,7 +697,7 @@ function annotationFrom(
 
 
 function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
-	return recordReduce<LuxDesigiledAnnotation, Partial<LuxNodeMetadata>>(
+	return objectReduce<LuxDesigiledAnnotation, Partial<LuxNodeMetadata>>(
 		SigilMeanings,
 		(state, [sigil, meaning]) => {
 			const { annotation, metadata } = state;
@@ -989,18 +989,19 @@ function stylesToString({
 	"tag":    string;
 }): Promise<Nullish<string>> {
 	return (
+		typeof styles === "boolean" ? Ok(undefined) :
 		// parsing ready-made CSS strings to see if they're valid CSS
 		// is outside the scope of luxscript. we just accept it,
 		// especially given that unlike broken HTML, a broken style
 		// attribute won't break the whole page.
 		typeof styles === "string" ? Ok(styles.trim()) :
 		typeof styles === "object" ? (
-			isEmptyRecord(styles) ? Ok(undefined) :
-			!isRecord(styles)     ? Fail(LuxError.stylesAreNonSimpleObject({
+			!isPlain(styles)       ? Fail(LuxError.stylesAreNonSimpleObject({
 				"tag":   tag,
 				"type":  typeOf(styles),
 				"value": styles,
 			})) :
+			isEmptyObject(styles) ? Ok(undefined) :
 			styleObjectToString({ "styles": styles, "tag": tag })
 		) :
 		Fail(LuxError.stylesAreNonSimpleObject({

@@ -1,4 +1,4 @@
-export function isEmptyRecord(it: unknown): boolean {
+export function isEmptyObject(it: unknown): boolean {
 	if (typeof it !== "object" || it === null) {
 		return false;
 	} else {
@@ -10,7 +10,7 @@ export function isEmptyRecord(it: unknown): boolean {
 }
 
 
-export function isRecord(it: unknown): boolean {
+export function isPlain(it: unknown): boolean {
 	if (typeof it !== "object" || it === null) {
 		return false;
 	} else {
@@ -20,14 +20,14 @@ export function isRecord(it: unknown): boolean {
 }
 
 
-export function recordReduce<T, U>(
-	record:  Record<string, U>,
+export function objectReduce<T, U>(
+	object:  Record<string, U>,
 	f:       (state: T, it: [string, U | undefined]) => T,
 	initial: T,
 ): T {
 	let state = initial;
-	for (const key in record) {
-		state = f(state, [key, record[key]]);
+	for (const key in object) {
+		state = f(state, [key, object[key]]);
 	}
 	return state;
 }

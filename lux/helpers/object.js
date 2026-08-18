@@ -1,4 +1,4 @@
-export function isEmptyRecord(it) {
+export function isEmptyObject(it) {
     if (typeof it !== "object" || it === null) {
         return false;
     }
@@ -9,7 +9,7 @@ export function isEmptyRecord(it) {
         return true;
     }
 }
-export function isRecord(it) {
+export function isPlain(it) {
     if (typeof it !== "object" || it === null) {
         return false;
     }
@@ -18,10 +18,10 @@ export function isRecord(it) {
         return proto === Object.prototype || proto === null;
     }
 }
-export function recordReduce(record, f, initial) {
+export function objectReduce(object, f, initial) {
     let state = initial;
-    for (const key in record) {
-        state = f(state, [key, record[key]]);
+    for (const key in object) {
+        state = f(state, [key, object[key]]);
     }
     return state;
 }
