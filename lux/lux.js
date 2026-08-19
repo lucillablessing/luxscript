@@ -318,7 +318,7 @@ async function classesFrom({ source, tag, }) {
         typeof source === "boolean" ? Ok([]) :
             typeof source === "string" ? Ok(classesFromString(source)) :
                 typeof source === "object" ? (Symbol.iterator in source ?
-                    (await Promise.all([...source].flat(Infinity).flatMap(it => classesFrom({
+                    (await Promise.all([...source].map(it => classesFrom({
                         "source": it,
                         "tag": tag,
                     })))).flat() :
