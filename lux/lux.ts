@@ -898,7 +898,7 @@ export function withStylesPlus(
 	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
 	const styleSet = directives?.[$styleSet];
-	return { ...directives, [$styleSet]: merge(styleSet, newStyleSet) };
+	return {...directives, [$styleSet]: merge(newStyleSet, styleSet) };
 }
 
 
@@ -917,13 +917,38 @@ function classesFromString(source: string): LuxClassesIntermediate {
 }
 
 
-function classesFrom(source: LuxClassesLike): LuxClassesIntermediate {
+async function classesFrom({
+	source,
+	tag,
+}: {
+	"source": LuxClassesLike;
+	"tag":    string;
+}): Promise<LuxClassesIntermediate> {
 	return (
-		source == null               ? [] :
-		typeof source === "boolean"  ? [] :
-		typeof source === "string"   ? classesFromString(source) :
-		!(Symbol.iterator in source) ? classesFromObject(source) :
-		[...source].flat(Infinity).flatMap(classesFrom)
+		source == null              ? Ok([]) :
+		typeof source === "boolean" ? Ok([]) :
+		typeof source === "string"  ? Ok(classesFromString(source)) :
+		typeof source === "object"  ? (
+			Symbol.iterator in source ?
+			(await Promise.all(
+				[...source].map(it => classesFrom({
+					"source": it,
+					"tag":    tag,
+				}))
+			)).flat() :
+			isPlain(source) ?
+			Ok(classesFromObject(source)) :
+			Fail(LuxError.classListWrongType({
+				"tag":   tag,
+				"type":  typeOf(source),
+				"value": source,
+			}))
+		) :
+		Fail(LuxError.classListWrongType({
+			"tag":   tag,
+			"type":  typeOf(source),
+			"value": unreachable(source),
+		}))
 	);
 }
 
@@ -965,7 +990,7 @@ async function styleObjectToString({
 			typeof value === "number" ||
 			typeof value === "bigint" ?
 			Ok([key, String(value).trim()] as const) :
-			Fail(LuxError.styleHasNonPrimitive({
+			Fail(LuxError.styleSetHasNonPrimitive({
 				"key":   key,
 				"tag":   tag,
 				"type":  typeOf(value),
@@ -989,7 +1014,7 @@ function stylesToString({
 	styles,
 	tag,
 }: {
-	"styles": NonNullable<unknown>;
+	"styles": NonNullable<LuxStyleSetLike>;
 	"tag":    string;
 }): Promise<Nullish<string>> {
 	return (
@@ -1000,7 +1025,7 @@ function stylesToString({
 		// attribute won't break the whole page.
 		typeof styles === "string" ? Ok(styles.trim()) :
 		typeof styles === "object" ? (
-			!isPlain(styles)       ? Fail(LuxError.stylesAreNonSimpleObject({
+			!isPlain(styles) ? Fail(LuxError.styleSetWrongType({
 				"tag":   tag,
 				"type":  typeOf(styles),
 				"value": styles,
@@ -1008,10 +1033,10 @@ function stylesToString({
 			isEmptyObject(styles) ? Ok(undefined) :
 			styleObjectToString({ "styles": styles, "tag": tag })
 		) :
-		Fail(LuxError.stylesAreNonSimpleObject({
+		Fail(LuxError.styleSetWrongType({
 			"tag":   tag,
 			"type":  typeOf(styles),
-			"value": styles,
+			"value": unreachable(styles),
 		}))
 	);
 }
@@ -1041,17 +1066,27 @@ function isolateDirectives(
 }
 
 
-async function unpackDirectives(
-	directives: LuxDirectivesLike,
-): Promise<LuxUnpackedDirectives> {
+async function unpackDirectives({
+	directives,
+	tag,
+}: {
+	"directives": LuxDirectivesLike;
+	"tag":        string;
+}): Promise<LuxUnpackedDirectives> {
 	const rawAnnotation = directives?.[$annotation];
 	const rawClasses    = directives?.[$classList];
 	const rawStyles     = directives?.[$styleSet];
 	const annotation    = await parseAnnotation(rawAnnotation);
-	const classes       = classesFrom([
-		...annotation.classes,
-		...classesFrom(rawClasses),
-	]);
+	const classes       = await classesFrom({
+		"tag":    tag,
+		"source": [
+			annotation.classes,
+			await classesFrom({
+				"tag":    tag,
+				"source": rawClasses,
+			}),
+		],
+	});
 	return {
 		"id":       annotation.id,
 		"classes":  classes,
@@ -1145,7 +1180,10 @@ async function resolveDirectives({
 		"classes":  directivesClasses,
 		"metadata": directivesMetadata,
 		"styles":   directivesStyles,
-	} = await unpackDirectives(directives);
+	} = await unpackDirectives({
+		"directives": directives,
+		"tag":        tag,
+	});
 	const resolvedId = (
 		propsId      != null ? propsId :
 		directivesId == null ? undefined :
@@ -3213,6 +3251,18 @@ namespace LuxError {
 	);
 
 
+	export const classListWrongType: LuxErrorOf<{
+		"tag":   string;
+		"type":  string;
+		"value": unknown;
+	}> = luxErrorOf(
+		"a 'style:set' directive on element <{{tag}}/> was set to " +
+		"something other than undefined, null, a boolean, a string, " +
+		"a plain JavaScript object, or an iterable of the above; " +
+		"found type: {{type|d}}. the exact value was: {{value|d}}",
+	);
+
+
 	export const commentPassedNonStringChildren: LuxErrorOf<{
 		"shallowChildren": string;
 	}> = luxErrorOf(
@@ -3409,18 +3459,7 @@ namespace LuxError {
 	);
 
 
-	export const stylesAreNonSimpleObject: LuxErrorOf<{
-		"tag":   string;
-		"type":  string;
-		"value": unknown;
-	}> = luxErrorOf(
-		"a 'style:set' directive on element <{{tag}}/> was set to " +
-		"something other than a string or plain JavaScript object; " +
-		"found type: {{type|d}}. the exact value was: {{value|d}}",
-	);
-
-
-	export const styleHasNonPrimitive: LuxErrorOf<{
+	export const styleSetHasNonPrimitive: LuxErrorOf<{
 		"key":   string;
 		"tag":   string;
 		"type":  string;
@@ -3431,6 +3470,18 @@ namespace LuxError {
 		"found type {{type|d}}. properties in a 'style:set' object " +
 		"may only be undefined, null, booleans, strings, numbers, " +
 		"or bigints. the exact value found was: {{value|d}}",
+	);
+
+
+	export const styleSetWrongType: LuxErrorOf<{
+		"tag":   string;
+		"type":  string;
+		"value": unknown;
+	}> = luxErrorOf(
+		"a 'style:set' directive on element <{{tag}}/> was set to " +
+		"something other than undefined, null, a boolean, a string, " +
+		"or a plain JavaScript object; found type: {{type|d}}. " +
+		"the exact value was: {{value|d}}",
 	);
 
 

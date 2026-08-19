@@ -302,7 +302,7 @@ export function withStyles(directives, newStyleSet) {
 }
 export function withStylesPlus(directives, newStyleSet) {
     const styleSet = directives?.[$styleSet];
-    return { ...directives, [$styleSet]: merge(styleSet, newStyleSet) };
+    return { ...directives, [$styleSet]: merge(newStyleSet, styleSet) };
 }
 function classesFromObject(source) {
     const sourceList = Object.entries(source);
@@ -313,12 +313,27 @@ function classesFromObject(source) {
 function classesFromString(source) {
     return source.trim().split(/\s+/);
 }
-function classesFrom(source) {
-    return (source == null ? [] :
-        typeof source === "boolean" ? [] :
-            typeof source === "string" ? classesFromString(source) :
-                !(Symbol.iterator in source) ? classesFromObject(source) :
-                    [...source].flat(Infinity).flatMap(classesFrom));
+async function classesFrom({ source, tag, }) {
+    return (source == null ? Ok([]) :
+        typeof source === "boolean" ? Ok([]) :
+            typeof source === "string" ? Ok(classesFromString(source)) :
+                typeof source === "object" ? (Symbol.iterator in source ?
+                    (await Promise.all([...source].flat(Infinity).flatMap(it => classesFrom({
+                        "source": it,
+                        "tag": tag,
+                    })))).flat() :
+                    isPlain(source) ?
+                        Ok(classesFromObject(source)) :
+                        Fail(LuxError.classListWrongType({
+                            "tag": tag,
+                            "type": typeOf(source),
+                            "value": source,
+                        }))) :
+                    Fail(LuxError.classListWrongType({
+                        "tag": tag,
+                        "type": typeOf(source),
+                        "value": unreachable(source),
+                    })));
 }
 function classesToString(classes) {
     const trimmedClasses = (classes
@@ -337,7 +352,7 @@ async function styleObjectToString({ styles, tag, }) {
             typeof value === "number" ||
             typeof value === "bigint" ?
             Ok([key, String(value).trim()]) :
-            Fail(LuxError.styleHasNonPrimitive({
+            Fail(LuxError.styleSetHasNonPrimitive({
                 "key": key,
                 "tag": tag,
                 "type": typeOf(value),
@@ -352,17 +367,17 @@ async function styleObjectToString({ styles, tag, }) {
 function stylesToString({ styles, tag, }) {
     return (typeof styles === "boolean" ? Ok(undefined) :
         typeof styles === "string" ? Ok(styles.trim()) :
-            typeof styles === "object" ? (!isPlain(styles) ? Fail(LuxError.stylesAreNonSimpleObject({
+            typeof styles === "object" ? (!isPlain(styles) ? Fail(LuxError.styleSetWrongType({
                 "tag": tag,
                 "type": typeOf(styles),
                 "value": styles,
             })) :
                 isEmptyObject(styles) ? Ok(undefined) :
                     styleObjectToString({ "styles": styles, "tag": tag })) :
-                Fail(LuxError.stylesAreNonSimpleObject({
+                Fail(LuxError.styleSetWrongType({
                     "tag": tag,
                     "type": typeOf(styles),
-                    "value": styles,
+                    "value": unreachable(styles),
                 })));
 }
 function cleanseDirectives(props) {
@@ -376,15 +391,21 @@ function isolateDirectives(directives) {
         [$styleSet]: directives?.[$styleSet],
     };
 }
-async function unpackDirectives(directives) {
+async function unpackDirectives({ directives, tag, }) {
     const rawAnnotation = directives?.[$annotation];
     const rawClasses = directives?.[$classList];
     const rawStyles = directives?.[$styleSet];
     const annotation = await parseAnnotation(rawAnnotation);
-    const classes = classesFrom([
-        ...annotation.classes,
-        ...classesFrom(rawClasses),
-    ]);
+    const classes = await classesFrom({
+        "tag": tag,
+        "source": [
+            annotation.classes,
+            await classesFrom({
+                "tag": tag,
+                "source": rawClasses,
+            }),
+        ],
+    });
     return {
         "id": annotation.id,
         "classes": classes,
@@ -427,7 +448,10 @@ async function resolveDirectives({ props, metadata, directives, parentChain, tag
     const propsId = p != null && "id" in p ? p["id"] : undefined;
     const propsClass = p != null && "class" in p ? p["class"] : undefined;
     const propsStyle = p != null && "style" in p ? p["style"] : undefined;
-    const { "id": directivesId, "classes": directivesClasses, "metadata": directivesMetadata, "styles": directivesStyles, } = await unpackDirectives(directives);
+    const { "id": directivesId, "classes": directivesClasses, "metadata": directivesMetadata, "styles": directivesStyles, } = await unpackDirectives({
+        "directives": directives,
+        "tag": tag,
+    });
     const resolvedId = (propsId != null ? propsId :
         directivesId == null ? undefined :
             await resolveName({
@@ -1651,6 +1675,10 @@ class LuxParadox extends LuxErrorOrParadox {
         "<>\n" +
         "{{shallowChildren|S}}\n" +
         "</>");
+    LuxError.classListWrongType = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
+        "something other than undefined, null, a boolean, a string, " +
+        "a plain JavaScript object, or an iterable of the above; " +
+        "found type: {{type|d}}. the exact value was: {{value|d}}");
     LuxError.commentPassedNonStringChildren = luxErrorOf("a non-empty, non-string element was found among the children " +
         "of a comment node. comment nodes may only contain strings or " +
         "empty children (undefined, null, booleans) as children.\n" +
@@ -1733,14 +1761,15 @@ class LuxParadox extends LuxErrorOrParadox {
         "(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
         "actual type: {{type|d}}). " +
         "the full settings object was {{settings|d}}");
-    LuxError.stylesAreNonSimpleObject = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
-        "something other than a string or plain JavaScript object; " +
-        "found type: {{type|d}}. the exact value was: {{value|d}}");
-    LuxError.styleHasNonPrimitive = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to an " +
+    LuxError.styleSetHasNonPrimitive = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to an " +
         "object with a key {{key|d}} mapped to a non-primitive value; " +
         "found type {{type|d}}. properties in a 'style:set' object " +
         "may only be undefined, null, booleans, strings, numbers, " +
         "or bigints. the exact value found was: {{value|d}}");
+    LuxError.styleSetWrongType = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
+        "something other than undefined, null, a boolean, a string, " +
+        "or a plain JavaScript object; found type: {{type|d}}. " +
+        "the exact value was: {{value|d}}");
     LuxError.traversedChildWrongType = luxErrorOf("while traversing nodes of a node tree, a child with a wrong type " +
         "was found; expected primitive (undefined, null, boolean, string, " +
         "number, bigint), or another node; found type {{type|d}}. the " +

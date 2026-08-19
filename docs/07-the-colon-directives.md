@@ -3,7 +3,7 @@
 
 ## `class:list`
 
-the `class:list` directive allows you to specify a group of classes in a similar way to how [clsx](https://www.npmjs.com/package/clsx)/[classnames](https://www.npmjs.com/package/classnames)-style libraries let you do it. `undefined`, `null`, and booleans are ignored, strings are whitespace-cleansed and deduplicated and sorted, iterables are iterated through (and flattened, and deduplicated, and sorted), and any other kind of object has its own string keys added if and only if the corresponding value is truthy. the result is written to the `class` attribute, if one is not already present. (this directive is quite performant since all the work of converting it to a pretty class string is done as late as possible, namely when an HTML element is actually being rendered.)
+the `class:list` directive allows you to specify a group of classes in a similar way to how [clsx](https://www.npmjs.com/package/clsx)/[classnames](https://www.npmjs.com/package/classnames)-style libraries let you do it. `undefined`, `null`, and booleans are ignored, strings are whitespace-cleansed and deduplicated and sorted, iterables are iterated through (and flattened, and deduplicated, and sorted), and plain JavaScript objects have their own string keys added if and only if the corresponding value is truthy. the result is written to the `class` attribute, if one is not already present. (this directive is quite performant since all the work of converting it to a pretty class string is done as late as possible, namely when an HTML element is actually being rendered.)
 
 ```tsx
 // tsc/components/fancy-quote.tsx
