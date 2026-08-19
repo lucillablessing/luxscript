@@ -171,6 +171,8 @@ $ forces a newline after an element:
 
 (the `<` and `>` sigils are a neater way to deal with JSX's rules for whitespace collapse – JSX entirely removes whitespace at the beginning and end of a node, and between two nodes or between a node and text if the whitespace contains a newline(?); other cases of whitespace are collapsed to a single space character. the established practice in React when a space is wanted but JSX removes it is [to include an additional text node via `{" "}`](https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx), but this can be ugly. you can instead add a `<` sigil to a node to emit an additional space before it, or `>` to emit one after it, or both.)
 
+if a single `_` directive combines multiple mutually contradictory sigils in one string, such as `_="|~"`, the result is unreliable (it could change unexpectedly between versions of luxscript). don't do it if you want consistent output. on the other hand, *multiple* `_` directives (e.g. as the output of `Directives.withAnnotationPlus`) with contradictory sigils very much do have well-defined behavior: they favor the last one, which in the case of `withAnnotationPlus` is the annotation supplied in the second argument.
+
 you might notice that if you pass a string containing literal newlines, **they will be output as-is**. this is for performance reasons – strings are HTML escaped, nothing more – and also because a lot of the time it's an indication of poor component design. if you want to output several lines with the correct indentation, *pass several strings as child nodes*. set the layout to “block mode” with the `|` sigil if necessary.
 
 ```tsx

@@ -71,16 +71,16 @@ export default FancyQuote;
 <blockquote class="bold italic very-fancy">I had an argument with a 90-degree angle. It turned out it was right.</blockquote>
 ```
 
-(there's nothing magical about the double curly braces in `<FancyQuoteWithObject/>`; that's [just a JavaScript plain object inside the JSX curly braces](https://stackoverflow.com/questions/22671582/what-is-the-purpose-of-double-curly-braces-in-reacts-jsx-syntax).)
+(there's nothing magical about the double curly braces in `<FancyQuoteWithObject/>`; that's [just a JavaScript object literal inside the JSX curly braces](https://stackoverflow.com/questions/22671582/what-is-the-purpose-of-double-curly-braces-in-reacts-jsx-syntax).)
 
 
 ## `style:set`
 
-you've already seen the `style:set` directive in the example for `Directives` transformation functions, so you have a basic idea of what it does. the `style:set` directive allows you to set styles as a JavaScript plain object, similar to React. the object's own properties are converted into a CSS declaration string and written to the `style` attribute if not already present. the reason why `style` itself is not used for this purpose is to not special-case the type of value it can have (normally plain attributes can only be primitives, remember?) nor its behavior.
+you've already seen the `style:set` directive in the example for `Directives` transformation functions, so you have a basic idea of what it does. the `style:set` directive allows you to set styles as a JavaScript plain object, similar to React. the object's own properties are converted into a CSS declaration string and written to the `style` attribute if not already present. `style:set` can also be a string, which simply gets trimmed with no further processing, or `undefined`, `null`, or a boolean, which are ignored. (the reason why `style` itself is not used for this purpose is to not special-case the type of value it can have (normally plain attributes can only be primitives, remember?) nor its behavior.)
 
 unlike in React, the property keys are not automatically converted from camelCase to kebab-case, to avoid complications regarding what to do with vendor prefixes and CSS variables. they *do*, however, convert *underscores* to hyphens, to allow you to unquote the keys if you so wish. the property values must be primitives (`undefined | null | boolean | string | number | bigint`); the former three are ignored, the latter three are converted to strings.
 
-be aware that **the resulting string is not checked for validity as a CSS declaration**, as doing so would be far beyond the scope of luxscript. worst case, the styles just won't work, but at least the HTML will still be sound. in any case, the style string *is* properly escaped.
+be aware that **the resulting string is not checked for validity as a CSS declaration**, as doing so would be far beyond the scope of luxscript. worst case, the styles just won't work, but at least the HTML will still be sound. in any case, the style string *is* properly escaped. also, note that while `Directives.withStylesPlus` can merge two style *objects*, it can't merge a style object with a string nor two strings, since that would require parsing the strings as CSS. in those cases, it simply favors the second over the first.
 
 ```tsx
 // tsc/components/visua11y-hidden.tsx
