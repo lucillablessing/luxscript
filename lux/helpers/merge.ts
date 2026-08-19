@@ -4,7 +4,7 @@ export function merge<T>(first: T | undefined, second: T): T {
 		typeof second === "object" &&
 		first  != null &&
 		second != null
-	) ? { ...first, ...second } : (first ?? second);
+	) ? { ...second, ...first } : (first ?? second);
 }
 
 

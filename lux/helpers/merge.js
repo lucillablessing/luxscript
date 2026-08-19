@@ -2,7 +2,7 @@ export function merge(first, second) {
     return (typeof first === "object" &&
         typeof second === "object" &&
         first != null &&
-        second != null) ? { ...first, ...second } : (first ?? second);
+        second != null) ? { ...second, ...first } : (first ?? second);
 }
 export function mergeField(a, b, key) {
     const first = a[key];
