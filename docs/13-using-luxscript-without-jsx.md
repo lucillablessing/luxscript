@@ -97,6 +97,7 @@ when you're working with non-JSX, the tag type (the type of things you can pass 
 	* passing `$fragment` as the tag makes a fragment node, as *yet another* way to declare them. (way to go, fragment! you take the world record for having the largest number of distinct ways to declare you!)
 	* passing `$doctype(string)` as the tag makes a doctype node (`<!doctype>`), where the parameter `string` determines what to print as the doctype – for instance, `$doctype("HTML")`. the parameter can also be `undefined` or omitted, in which case it defaults to `"html"`. (this is equivalent to `<Doctype is={string} />` from the JSX world.)
 	* there's one more special key, `$context(contextInterface)`, for making [context nodes](./08-context.md). however, you can't actually use it yourself, as it requires a very peculiar argument type. it's only used internally by luxscript to make context layer components.
+* one notable type *not* allowed for the tag is `undefined`. this is to prevent an error with JSX configuration in your project where the fragment factory comes out to `undefined`, usually due to a misspelled property on the `Lux` module.
 
 with that, here's an even more grassroots way to write the basic layout component in JSX-less luxscript, with an additional HTML comment sprinkled in for fun:
 

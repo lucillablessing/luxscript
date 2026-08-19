@@ -121,7 +121,7 @@ for comment, fragment, context, atomic, and virtual nodes, you can get the tag, 
 * `Node.directives(it): <directives object>`;
 * `Node.children(it): Lux.Renderable[] | undefined`,
 
-where the directives object (which may be `null` or `undefined`) can be safely passed to the `with*` functions from the `Directives` module to apply changes. if it's not nullish, it optionally contains keys which are directive names, like `_`, and the corresponding values or `undefined`.
+where the directives object (which may be `null` or `undefined`) can be safely passed to the `with*` functions from the `Directives` module to apply changes. if it's not nullish, it optionally contains keys which are directive names, like `_`, and the corresponding values.
 
 
 ## traverser example: printing a list of nodes with their nested indices

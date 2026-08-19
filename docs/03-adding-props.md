@@ -127,4 +127,4 @@ export default ProgressBarDynamic;
 <progress max="100" value="75">75%</progress>
 ```
 
-in fact, as you saw in the example just above, even HTML elements aren't limited to only strings and `true` as attributes. they can actually take any *primitive*, which luxscript defines as the type `undefined | null | boolean | string | number | bigint`. of these, `undefined`, `null`, and `false` will be ignored, `true` will be output as a boolean attribute, and strings, numbers, and bigints will be converted to strings. if HTML elements are found having attributes of any other type, luxscript will error.
+in fact, as you saw in the example just above, even HTML elements aren't limited to only strings and `true` as attributes. they can actually take any *primitive*, which luxscript defines as the type `undefined | null | boolean | string | number | bigint`. of these, `undefined`, `null`, and `false` will be ignored, `true` will be output as a boolean attribute, and strings, numbers, and bigints (the *string-like* primitives) will be converted to strings. if HTML elements are found having attributes of any other type, luxscript will error.

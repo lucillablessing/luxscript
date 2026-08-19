@@ -63,7 +63,7 @@ the processing of `_` is done in three steps:
 * in each string, we first strip it of special sigils at the beginning or the end (or both). these sigils control layout details, overriding the default layout of an HTML element determined by heuristics. the current list of these sigils is `~ = | ^ < > $`. you've already seen `|` in the example above; for the rest, [see below](#layout-sigils).
 * the remaining string is expected to be composed of segments beginning with either `#` or `.`, which apply IDs and classes respectively. the first segment may lack a prefix, in which case `.` is assumed. you can't pass multiple IDs; if you mistakenly do, luxscript will error. these segments may contain placeholders; these consist of either `&` or `*` followed by any number of `+` characters. [their meaning is explained below](#placeholders-for-ids-and-classes).
 
-note also that **the `_` directive only adds IDs and classes if there is no `id` or `class` attribute already specified**. bare `id` and `class` attributes take precedence. (yes, you can write `class` as an attribute; it used to [not be possible in older versions of JSX](https://stackoverflow.com/questions/46989454/class-vs-classname-in-react-16), but nowadays it works just fine. `class` can also be an object key in plain JavaScript!)
+note also that **the `_` directive only adds IDs and classes if there is no `id` or `class` attribute already specified**. bare `id` and `class` attributes take precedence. (yes, you can write `class` as an attribute! it used to [not be possible in older versions of JSX](https://stackoverflow.com/questions/46989454/class-vs-classname-in-react-16), but nowadays it works just fine. `class` can also be an object key in plain JavaScript!)
 
 
 ## layout sigils

@@ -54,7 +54,7 @@ there are quite a few distinct types involved when dealing with luxscript nodes.
 
 the first relevant type here is `Lux.NodeType`, which is the type of an *awaited* JSX expression – something like `<p/>`, `<></>`, or `<ul><li>item</li></ul>`. (the type of JSX expressions *themselves* is `Promise<Lux.NodeType>`, though you'll rarely need to `await` them yourself; consumer functions mostly already do so for you.)
 
-another important type is `Lux.Renderable`, the internal supertype of possible children for a JSX node. it includes primitives (`undefined | null | boolean | string | number | bigint`, where the first three are ignored and the latter three are converted to strings), `Lux.NodeType`, and functions. any other type will make luxscript error.
+another important type is `Lux.Renderable`, the internal supertype of possible children for a JSX node. it includes primitives (where the string-likes are converted to strings and the others are ignored), `Lux.NodeType`, and functions. any other type will make luxscript error.
 
 functions are a bit weird here. they can't be children of HTML elements (luxscript will error if you do it – what is it supposed to do with them?), but they're allowed so they can be passed as children to *custom* components, following the [render pattern](https://www.patterns.dev/react/render-props-pattern/#the-children-as-a-function-variant). such functions will probably return `Lux.ComponentOut`, which is the return type of `Lux.Component`.
 

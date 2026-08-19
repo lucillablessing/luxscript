@@ -7,8 +7,10 @@ for the most part, you don't really need to know anything to not use TypeScript 
 a few of the most crucial parts of the rendering lifecycle *do* typecheck their values at runtime, though, for that little bit of extra protection:
 
 * the element factory (`$`, `Lux.createElement`, etc.) will check that its tag is a string, function, or special key, and that its props are an object, `null`, or `undefined`.
-	* additionally, it will check that its props are, if an object, then a *simple* object – that is, an object whose prototype is either `null` or `Object.prototype`. this is to prevent accidentally passing something like an array or a promise as props.
+	* additionally, it will check that its props are, if an object, then a *plain* object – that is, an object whose prototype is either `null` or `Object.prototype`. this is to prevent accidentally passing something like an array or a promise as props.
 * the `Traverser` class (and any class extending it) will check the type of each traversed item that it touches, ensuring it is a valid `Lux.Renderable`.
+* attributes written on HTML element nodes will be typechecked to ensure they are primitives.
+* the `class:list` and `style:set` directives will also have their values typechecked when they're being resolved.
 * the render functions will check the validity of the settings object, which includes type checking.
 * [as mentioned before, function components will check that they didn't return `undefined` or `Promise<undefined>`](./04-passing-children#children-types).
 
