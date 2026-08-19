@@ -723,7 +723,7 @@ function parseAnnotationSegments(
 		return Ok({ "classes": [] });
 	} else {
 		const segments = annotation.split(
-			new RegExp(LuxRegex.annotationSegmentBorder, "g"),
+			LuxRegex.annotationSegmentBorder("g"),
 		);
 		return promiseReduce<string, Omit<LuxParsedAnnotation, "metadata">>(
 			segments,
@@ -1106,9 +1106,7 @@ async function resolveName({
 	"tag":         string;
 }): Promise<string> {
 	const replacements = await promiseReduce<string, Map<string, string>>(
-		name.matchAll(
-			new RegExp(LuxRegex.directivesSlot, "g"),
-		).map(([match, ]) => match),
+		name.matchAll(LuxRegex.directivesSlot("g")).map(([match, ]) => match),
 		(state, match) => {
 			const index       = match.length - 1;
 			const isStarMatch = match[0] === "*";
@@ -1133,7 +1131,7 @@ async function resolveName({
 		Ok(new Map()),
 	);
 	const resolvedName = name.replaceAll(
-		new RegExp(LuxRegex.directivesSlot, "g"),
+		LuxRegex.directivesSlot("g"),
 		match => (
 			replacements.get(match) ??
 			panic(LuxParadox.impossibleResolvandName())
@@ -2026,7 +2024,7 @@ function validateCharacterReference(pair: unknown): boolean {
 		} else if ([...escapand].length !== 1) {
 			return false;
 		} else {
-			const match  = LuxRegex.characterReference.exec(escape);
+			const match  = LuxRegex.characterReference().exec(escape);
 			const groups = match?.["groups"];
 			return (
 				match == null ?
@@ -2086,7 +2084,7 @@ namespace LuxSettings {
 			"allCapsDoctype":        mustBe.boolean,
 			"contextSwitchElements": mustBe.objectOfPairs(
 				mustBe.tuple([
-					mustBe.matching(LuxRegex.tagName),
+					mustBe.matching(LuxRegex.tagName()),
 					mustBe.oneOf(DocumentTypes),
 				]),
 			),
@@ -2094,7 +2092,7 @@ namespace LuxSettings {
 			"finalNewline":          mustBe.boolean,
 			"htmlVoidElements":      mustBe.objectOfPairs(
 				mustBe.tuple([
-					mustBe.matching(LuxRegex.tagName),
+					mustBe.matching(LuxRegex.tagName()),
 					mustBe.exactly(true),
 				]),
 			),
@@ -2242,7 +2240,7 @@ function checkPropName({
 	"tag":  string;
 }): Promise<string> {
 	return (
-		LuxRegex.attributeName.test(name) ?
+		LuxRegex.attributeName().test(name) ?
 		Ok(name) :
 		Fail(LuxError.malformedPropName({ "name": name, "tag": tag }))
 	);
@@ -2290,7 +2288,7 @@ function hasCharacterReferenceAtOffset(offset: number, string: string) {
 				offset,
 				nextSemicolonIndex + 1,
 			);
-			return LuxRegex.characterReference.test(maybeCharacterReference);
+			return LuxRegex.characterReference().test(maybeCharacterReference);
 		}
 	}
 }
@@ -2595,7 +2593,7 @@ async function drawStartingTag({
 	"escapes"?:    Nullish<LuxHtmlEscapes>;
 	"indentation": number;
 }): Promise<string> {
-	if (!LuxRegex.tagName.test(tag)) {
+	if (!LuxRegex.tagName().test(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	} else {
 		const drawnProps = await drawProps({
@@ -2657,7 +2655,7 @@ function drawStartingTagSafe({ tag }: { "tag": string }): string {
 
 function drawEndingTag({ tag }: { "tag": string }): Promise<string> {
 	return (
-		!LuxRegex.tagName.test(tag) ?
+		!LuxRegex.tagName().test(tag) ?
 		Fail(LuxError.invalidTagName({ "tag": tag })) :
 		Ok(drawEndingTagSafe({ tag }))
 	);
@@ -3069,8 +3067,19 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 
+function luxRegex(
+	flags:   string,
+	pattern: string,
+): (moreFlags?: string) => RegExp {
+	const regex = new RegExp(pattern, flags);
+	return function(moreFlags = "") {
+		return new RegExp(regex, flags + moreFlags);
+	};
+}
+
+
 namespace LuxRegex {
-	export const annotationSegmentBorder = new RegExp(
+	export const annotationSegmentBorder = luxRegex("",
 		"(?<!"        /* preceded by not:                                 */ +
 			"^"       /*     beginning of text (so that `split()` doesn't
 			.                capture an empty string right at the start)  */ +
@@ -3079,10 +3088,10 @@ namespace LuxRegex {
 			"[#.]"    /*     literal `#` (ID segment)
 			.                or literal `.` (class segment)               */ +
 		")"           /* end. (the actual capture is an empty string)     */ ,
-	"");
+	);
 
 	// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
-	export const attributeName = new RegExp(
+	export const attributeName = luxRegex("u",
 		"^"                  /* beginning of text,                        */ +
 		"[^"                 /* then not one of:                          */ +
 			"\\x00-\\x20"    /*     ASCII controls/whitespace,            */ +
@@ -3093,10 +3102,10 @@ namespace LuxRegex {
 			"="              /*     or literal `=`                        */ +
 		"]+"                 /* end,                                      */ +
 		"$"                  /* then end of text.                         */ ,
-	"u");
+	);
 
 	// https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
-	export const characterReference = new RegExp(
+	export const characterReference = luxRegex("",
 		"^"                        /* beginning of text,                  */ +
 		"&"                        /* then literal `&`,                   */ +
 		"(?:"                      /* then:                               */ +
@@ -3121,16 +3130,16 @@ namespace LuxRegex {
 		")"                        /* end,                                */ +
 		";"                        /* then literal `;`,                   */ +
 		"$"                        /* then end of text.                   */ ,
-	"");
+	);
 
-	export const directivesSlot = new RegExp(
+	export const directivesSlot = luxRegex("",
 		"[&*]"    /* literal `&` (parent from the virtual ones only),
 		.            or literal `*` (atomic or virtual parent),           */ +
 		"\\+*"    /* then literal `+`, any number of times.               */ ,
-	"");
+	);
 
 	// https://dom.spec.whatwg.org/#namespaces
-	export const tagName = new RegExp(
+	export const tagName = luxRegex("u",
 		"^"                         /* beginning of text,                 */ +
 		"(?:"                       /* then:                              */ +
 			"[A-Za-z]"              /*     an ASCII letter,               */ +
@@ -3158,7 +3167,7 @@ namespace LuxRegex {
 			")*"                    /*     end, any number of times       */ +
 		")"                         /* end,                               */ +
 		"$"                         /* then end of text.                  */ ,
-	"u");
+	);
 }
 
 

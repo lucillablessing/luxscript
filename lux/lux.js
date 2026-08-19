@@ -244,7 +244,7 @@ function parseAnnotationSegments(annotation) {
         return Ok({ "classes": [] });
     }
     else {
-        const segments = annotation.split(new RegExp(LuxRegex.annotationSegmentBorder, "g"));
+        const segments = annotation.split(LuxRegex.annotationSegmentBorder("g"));
         return promiseReduce(segments, (state, segment) => {
             const { id, classes } = state;
             return (segment.startsWith("#") ? (id != null ? Fail(LuxError.multipleIds({
@@ -414,7 +414,7 @@ async function unpackDirectives({ directives, tag, }) {
     };
 }
 async function resolveName({ name, parentChain, tag, }) {
-    const replacements = await promiseReduce(name.matchAll(new RegExp(LuxRegex.directivesSlot, "g")).map(([match,]) => match), (state, match) => {
+    const replacements = await promiseReduce(name.matchAll(LuxRegex.directivesSlot("g")).map(([match,]) => match), (state, match) => {
         const index = match.length - 1;
         const isStarMatch = match[0] === "*";
         const parentNode = (isStarMatch ?
@@ -431,7 +431,7 @@ async function resolveName({ name, parentChain, tag, }) {
             [match, kebabCase(getTag(parentNode))],
         ])));
     }, Ok(new Map()));
-    const resolvedName = name.replaceAll(new RegExp(LuxRegex.directivesSlot, "g"), match => (replacements.get(match) ??
+    const resolvedName = name.replaceAll(LuxRegex.directivesSlot("g"), match => (replacements.get(match) ??
         panic(LuxParadox.impossibleResolvandName())));
     return (AnnotationBannedCharacters.some(sigil => (resolvedName.includes(sigil))) ?
         Fail(LuxError.invalidResolvedName({
@@ -888,7 +888,7 @@ function validateCharacterReference(pair) {
             return false;
         }
         else {
-            const match = LuxRegex.characterReference.exec(escape);
+            const match = LuxRegex.characterReference().exec(escape);
             const groups = match?.["groups"];
             return (match == null ?
                 false :
@@ -934,13 +934,13 @@ class LuxSettings {
         "additionalEscapes": mustBe.objectOfPairs(mustBe.custom("<correct [character, escape] pair>", validateCharacterReference)),
         "allCapsDoctype": mustBe.boolean,
         "contextSwitchElements": mustBe.objectOfPairs(mustBe.tuple([
-            mustBe.matching(LuxRegex.tagName),
+            mustBe.matching(LuxRegex.tagName()),
             mustBe.oneOf(DocumentTypes),
         ])),
         "documentType": mustBe.oneOf(DocumentTypes),
         "finalNewline": mustBe.boolean,
         "htmlVoidElements": mustBe.objectOfPairs(mustBe.tuple([
-            mustBe.matching(LuxRegex.tagName),
+            mustBe.matching(LuxRegex.tagName()),
             mustBe.exactly(true),
         ])),
         "htmlVoidTrailingSlash": mustBe.boolean,
@@ -1021,7 +1021,7 @@ const AlwaysEscapeInText = {
     "<": "&lt;",
 };
 function checkPropName({ name, tag, }) {
-    return (LuxRegex.attributeName.test(name) ?
+    return (LuxRegex.attributeName().test(name) ?
         Ok(name) :
         Fail(LuxError.malformedPropName({ "name": name, "tag": tag })));
 }
@@ -1053,7 +1053,7 @@ function hasCharacterReferenceAtOffset(offset, string) {
         }
         else {
             const maybeCharacterReference = string.slice(offset, nextSemicolonIndex + 1);
-            return LuxRegex.characterReference.test(maybeCharacterReference);
+            return LuxRegex.characterReference().test(maybeCharacterReference);
         }
     }
 }
@@ -1200,7 +1200,7 @@ function drawStartingTagWithProps({ tag, drawnProps, startSpace, middleSpace, en
         `<${tag}${startSpace}${joinedProps}${endSpace}/>`);
 }
 async function drawStartingTag({ tag, props, metadata, settings, escapes, indentation, }) {
-    if (!LuxRegex.tagName.test(tag)) {
+    if (!LuxRegex.tagName().test(tag)) {
         return Fail(LuxError.invalidTagName({ "tag": tag }));
     }
     else {
@@ -1253,7 +1253,7 @@ function drawStartingTagSafe({ tag }) {
     });
 }
 function drawEndingTag({ tag }) {
-    return (!LuxRegex.tagName.test(tag) ?
+    return (!LuxRegex.tagName().test(tag) ?
         Fail(LuxError.invalidTagName({ "tag": tag })) :
         Ok(drawEndingTagSafe({ tag })));
 }
@@ -1563,17 +1563,23 @@ class LuxRenderer extends LuxTraverser {
         }
     };
 }
+function luxRegex(flags, pattern) {
+    const regex = new RegExp(pattern, flags);
+    return function (moreFlags = "") {
+        return new RegExp(regex, flags + moreFlags);
+    };
+}
 var LuxRegex;
 (function (LuxRegex) {
-    LuxRegex.annotationSegmentBorder = new RegExp("(?<!" +
+    LuxRegex.annotationSegmentBorder = luxRegex("", "(?<!" +
         "^"
         +
             ")" +
         "(?=" +
         "[#.]"
         +
-            ")", "");
-    LuxRegex.attributeName = new RegExp("^" +
+            ")");
+    LuxRegex.attributeName = luxRegex("u", "^" +
         "[^" +
         "\\x00-\\x20" +
         '"' +
@@ -1582,8 +1588,8 @@ var LuxRegex;
         "/" +
         "=" +
         "]+" +
-        "$", "u");
-    LuxRegex.characterReference = new RegExp("^" +
+        "$");
+    LuxRegex.characterReference = luxRegex("", "^" +
         "&" +
         "(?:" +
         "[" +
@@ -1606,11 +1612,11 @@ var LuxRegex;
         ")" +
         ")" +
         ";" +
-        "$", "");
-    LuxRegex.directivesSlot = new RegExp("[&*]"
+        "$");
+    LuxRegex.directivesSlot = luxRegex("", "[&*]"
         +
-            "\\+*", "");
-    LuxRegex.tagName = new RegExp("^" +
+            "\\+*");
+    LuxRegex.tagName = luxRegex("u", "^" +
         "(?:" +
         "[A-Za-z]" +
         "[^" +
@@ -1636,7 +1642,7 @@ var LuxRegex;
         "|[^\\x00-\\x7f]" +
         ")*" +
         ")" +
-        "$", "u");
+        "$");
 })(LuxRegex || (LuxRegex = {}));
 function luxErrorOf(message) {
     return function self(details) {

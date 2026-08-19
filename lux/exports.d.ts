@@ -27,19 +27,7 @@ export declare const $: typeof Lux.createElement, $fragment: {
     readonly [$key]: typeof Lux.$fragmentKey;
 }, $comment: {
     readonly [$key]: typeof Lux.$commentKey;
-}, $context: (it: {
-    push: (id: symbol) => void;
-    pop: (id: symbol) => void;
-}) => {
-    readonly [$key]: typeof Lux.$contextKey;
-    readonly [$with]: {
-        push: (id: symbol) => void;
-        pop: (id: symbol) => void;
-    };
-}, $doctype: (it?: string | undefined) => {
-    readonly [$key]: typeof Lux.$doctypeKey;
-    readonly [$with]: string | undefined;
-}, Traverser: typeof Lux.LuxTraverser, anonymous: typeof Lux.anonymous, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
+}, $context: typeof Lux.$context, $doctype: typeof Lux.$doctype, Traverser: typeof Lux.LuxTraverser, anonymous: typeof Lux.anonymous, createContext: typeof Lux.createContext, createElement: typeof Lux.createElement, forward: typeof Lux.forward, unsafe: typeof Lux.unsafe;
 export declare namespace Children {
     const isEmpty: typeof Lux.childIsEmpty, isDempty: typeof Lux.childIsDempty, isPrimitive: typeof Lux.childIsPrimitive, isNotPrimitive: typeof Lux.childIsNotPrimitive, toArray: typeof Lux.childrenToArray, demptyToArray: typeof Lux.demptyChildrenToArray, toAwaitedArray: typeof Lux.childrenToAwaitedArray, demptyToAwaitedArray: typeof Lux.demptyChildrenToAwaitedArray;
 }
@@ -88,4 +76,3 @@ export declare namespace Types {
     export import Values = LuxTypes.Values;
 }
 import $key = Lux.$key;
-import $with = Lux.$with;
