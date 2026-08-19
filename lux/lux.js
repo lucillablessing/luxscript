@@ -3,7 +3,7 @@ import { panic, unreachable } from "./helpers/types.js";
 import { kebabCase } from "./helpers/casing.js";
 import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
-import { mergeObject } from "./helpers/merge.js";
+import { merge, mergeObject } from "./helpers/merge.js";
 import { cached, typeOf } from "./helpers/misc.js";
 import { isEmptyObject, isPlain, objectReduce } from "./helpers/object.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
@@ -302,7 +302,7 @@ export function withStyles(directives, newStyleSet) {
 }
 export function withStylesPlus(directives, newStyleSet) {
     const styleSet = directives?.[$styleSet];
-    return { ...directives, [$styleSet]: { ...styleSet, ...newStyleSet } };
+    return { ...directives, [$styleSet]: merge(styleSet, newStyleSet) };
 }
 function classesFromObject(source) {
     const sourceList = Object.entries(source);

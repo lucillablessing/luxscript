@@ -19,7 +19,7 @@ import { AllKeysFrom,
 import { kebabCase }                            from "./helpers/casing.ts";
 import { compare, putFirst, putLastIf }         from "./helpers/compare.ts";
 import { displayFunction, format }              from "./helpers/display.ts";
-import { mergeObject }                          from "./helpers/merge.ts";
+import { merge, mergeObject }                   from "./helpers/merge.ts";
 import { cached, typeOf }                       from "./helpers/misc.ts";
 import { isEmptyObject, isPlain, objectReduce } from "./helpers/object.ts";
 import { Fail, Ok, promiseReduce }              from "./helpers/promise.ts";
@@ -815,7 +815,11 @@ type LuxClassesLike = (
 	| Iterable<LuxClassesLike>
 );
 
-type LuxStyleSetLike = Nullish<Record<string, string>>;
+type LuxStyleSetLike = (
+	| undefined | null | boolean
+	| string
+	| Record<string, undefined | null | boolean | string | number | bigint>
+);
 
 type LuxClassesIntermediate = string[];
 
@@ -894,7 +898,7 @@ export function withStylesPlus(
 	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
 	const styleSet = directives?.[$styleSet];
-	return { ...directives, [$styleSet]: { ...styleSet, ...newStyleSet } };
+	return { ...directives, [$styleSet]: merge(styleSet, newStyleSet) };
 }
 
 

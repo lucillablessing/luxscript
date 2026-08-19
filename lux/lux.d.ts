@@ -172,7 +172,7 @@ declare const $classList = "class:list";
 declare const $styleSet = "style:set";
 type LuxDirectivesKeys = (typeof $annotation | typeof $classList | typeof $styleSet);
 type LuxClassesLike = (undefined | null | boolean | string | object | Iterable<LuxClassesLike>);
-type LuxStyleSetLike = Nullish<Record<string, string>>;
+type LuxStyleSetLike = (undefined | null | boolean | string | Record<string, undefined | null | boolean | string | number | bigint>);
 type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
     [$annotation]: LuxAnnotationLike;
     [$classList]: LuxClassesLike;
