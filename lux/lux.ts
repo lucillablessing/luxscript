@@ -2,7 +2,7 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }                              from "@rgrove/parse-xml";
+         XmlText }                       from "@rgrove/parse-xml";
 import { AllKeysFrom,
          AllKeysOf,
          AnyObject,
@@ -15,16 +15,16 @@ import { AllKeysFrom,
          Tail,
          Undepartial,
          panic,
-         unreachable }                          from "./helpers/types.ts";
-import { kebabCase }                            from "./helpers/casing.ts";
-import { compare, putFirst, putLastIf }         from "./helpers/compare.ts";
-import { displayFunction, format }              from "./helpers/display.ts";
-import { merge, mergeObject }                   from "./helpers/merge.ts";
-import { cached, typeOf }                       from "./helpers/misc.ts";
-import { isEmptyObject, isPlain, objectReduce } from "./helpers/object.ts";
-import { Fail, Ok, promiseReduce }              from "./helpers/promise.ts";
-import { deprefix, desuffix, replaceBy }        from "./helpers/string.ts";
-import { Validator, mustBe }                    from "./helpers/validate.ts";
+         unreachable }                   from "./helpers/types.ts";
+import { kebabCase }                     from "./helpers/casing.ts";
+import { compare, putFirst, putLastIf }  from "./helpers/compare.ts";
+import { displayFunction, format }       from "./helpers/display.ts";
+import { merge, mergeObject }            from "./helpers/merge.ts";
+import { cached, typeOf }                from "./helpers/misc.ts";
+import { isEmptyObject, isPlain }        from "./helpers/object.ts";
+import { Fail, Ok, promiseReduce }       from "./helpers/promise.ts";
+import { deprefix, desuffix, replaceBy } from "./helpers/string.ts";
+import { Validator, mustBe }             from "./helpers/validate.ts";
 
 
 
@@ -646,7 +646,7 @@ const AnnotationBannedCharacters = [
 	...AnnotationPlaceholderCharacters,
 ] as const;
 
-type LuxAnnotationSigil = (typeof AnnotationSigils)[number];
+type LuxAnnotationSigils = (typeof AnnotationSigils)[number];
 
 type LuxAnnotationLike = (
 	| undefined
@@ -669,7 +669,7 @@ type LuxParsedAnnotation = {
 	"metadata"?: Nullish<Partial<LuxNodeMetadata>>;
 };
 
-const SigilMeanings = {
+const SigilMeanings: Record<string, Partial<LuxNodeMetadata>> = {
 	"~": { "layout": "inline" },
 	"=": { "layout": "inlineBlock" },
 	"|": { "layout": "block" },
@@ -677,8 +677,8 @@ const SigilMeanings = {
 	"<": { "left": true },
 	">": { "right": true },
 	"$": { "newline": true },
-} as const satisfies AllKeysFrom<
-	LuxAnnotationSigil,
+} satisfies AllKeysFrom<
+	LuxAnnotationSigils,
 	Partial<LuxNodeMetadata>
 >;
 
@@ -696,23 +696,30 @@ function annotationFrom(
 }
 
 
-function desigilAnnotation(annotation: string): LuxDesigiledAnnotation {
-	return objectReduce<LuxDesigiledAnnotation, Partial<LuxNodeMetadata>>(
-		SigilMeanings,
-		(state, [sigil, meaning]) => {
-			const { annotation, metadata } = state;
-			return (
-				annotation.startsWith(sigil) ? {
-					"annotation": deprefix(sigil, annotation),
-					"metadata":   { ...metadata, ...meaning },
-				} : annotation.endsWith(sigil) ? {
-					"annotation": desuffix(sigil, annotation),
-					"metadata":   { ...metadata, ...meaning },
-				} : state
-			);
-		},
-		{ "annotation": annotation },
-	);
+function desigilAnnotation(state: {
+	"annotation": string;
+	"metadata"?:  Partial<LuxNodeMetadata>;
+}): LuxDesigiledAnnotation {
+	const { annotation, metadata } = state;
+	if (annotation === "") {
+		return state;
+	} else {
+		const maybeMeaningOfFirst = SigilMeanings[annotation.at(0)  ?? ""];
+		const maybeMeaningOfLast  = SigilMeanings[annotation.at(-1) ?? ""];
+		return (
+			maybeMeaningOfFirst != null ?
+			desigilAnnotation({
+				"annotation": annotation.slice(1),
+				"metadata":   { ...metadata, ...maybeMeaningOfFirst }
+			}) :
+			maybeMeaningOfLast != null ?
+			desigilAnnotation({
+				"annotation": annotation.slice(0, -1),
+				"metadata":   { ...metadata, ...maybeMeaningOfLast }
+			}) :
+			state
+		);
+	}
 }
 
 
@@ -759,7 +766,7 @@ async function parseAnnotationSingle(
 	const {
 		"annotation": desigiledAnnotation,
 		"metadata":   metadata,
-	} = desigilAnnotation(annotation);
+	} = desigilAnnotation({ "annotation": annotation });
 	return {
 		...await parseAnnotationSegments(desigiledAnnotation),
 		"metadata": metadata,

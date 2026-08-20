@@ -5,7 +5,7 @@ import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
 import { merge, mergeObject } from "./helpers/merge.js";
 import { cached, typeOf } from "./helpers/misc.js";
-import { isEmptyObject, isPlain, objectReduce } from "./helpers/object.js";
+import { isEmptyObject, isPlain } from "./helpers/object.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
 import { mustBe } from "./helpers/validate.js";
@@ -227,17 +227,26 @@ function annotationFrom(source) {
                 typeof source === "string" ? [source] :
                     [...source].flat(Infinity).flatMap(annotationFrom));
 }
-function desigilAnnotation(annotation) {
-    return objectReduce(SigilMeanings, (state, [sigil, meaning]) => {
-        const { annotation, metadata } = state;
-        return (annotation.startsWith(sigil) ? {
-            "annotation": deprefix(sigil, annotation),
-            "metadata": { ...metadata, ...meaning },
-        } : annotation.endsWith(sigil) ? {
-            "annotation": desuffix(sigil, annotation),
-            "metadata": { ...metadata, ...meaning },
-        } : state);
-    }, { "annotation": annotation });
+function desigilAnnotation(state) {
+    const { annotation, metadata } = state;
+    if (annotation === "") {
+        return state;
+    }
+    else {
+        const maybeMeaningOfFirst = SigilMeanings[annotation.at(0) ?? ""];
+        const maybeMeaningOfLast = SigilMeanings[annotation.at(-1) ?? ""];
+        return (maybeMeaningOfFirst != null ?
+            desigilAnnotation({
+                "annotation": annotation.slice(1),
+                "metadata": { ...metadata, ...maybeMeaningOfFirst }
+            }) :
+            maybeMeaningOfLast != null ?
+                desigilAnnotation({
+                    "annotation": annotation.slice(0, -1),
+                    "metadata": { ...metadata, ...maybeMeaningOfLast }
+                }) :
+                state);
+    }
 }
 function parseAnnotationSegments(annotation) {
     if (annotation === "") {
@@ -264,7 +273,7 @@ function parseAnnotationSegments(annotation) {
     }
 }
 async function parseAnnotationSingle(annotation) {
-    const { "annotation": desigiledAnnotation, "metadata": metadata, } = desigilAnnotation(annotation);
+    const { "annotation": desigiledAnnotation, "metadata": metadata, } = desigilAnnotation({ "annotation": annotation });
     return {
         ...await parseAnnotationSegments(desigiledAnnotation),
         "metadata": metadata,
