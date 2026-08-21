@@ -864,6 +864,7 @@ const TrailingSlashModes = [
 ];
 const DefaultVoidElements = {
     "br": true,
+    "hr": true,
     "img": true,
     "input": true,
     "link": true,

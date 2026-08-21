@@ -59,13 +59,13 @@ whether to output an additional newline at the end of the file.
 ## `htmlVoidElements`
 
 * type: `Record<string, true>`
-* default: `{ "br": true, "img": true, "input": true, "link": true, "meta": true }`
+* default: `{ "br": true, "hr": true, "img": true, "input": true, "link": true, "meta": true }`
 
-you already know this setting; it controls which elements are considered void in HTML mode. luxscript knows the top five by default, and this setting exists so you can tell luxscript about the rarer ones.
+you already know this setting; it controls which elements are considered void in HTML mode. luxscript knows the top six by default, and this setting exists so you can tell luxscript about the rarer ones.
 
 this setting has no effect in XML mode, and XML elements **should not** be specified in it.
 
-if you're writing inline SVG, you might notice the default output of elements like `circle` looks like `<circle></circle>`. this is valid SVG, if not visually pleasing, but if you're finding yourself wanting to change this to `<circle/>`, **don't** do so by adding `"circle": true` to `htmlVoidElements`! `<circle/>` is not an HTML void element; it's an XML element. the reason why luxscript doesn't generate the obvious output here isn't because it doesn't know that “`<circle/>` is a void element” (it isn't), but because it doesn't know that an `<svg>` element starts a nested XML document. the proper way to achieve what you want in this case is to add `{ "svg": "xml" }` to the `contextSwitchElements` setting and to ensure that the `xmlEmptyElementsVoid` setting is not set to `false`.
+if you're writing inline SVG, you might notice the default output of elements like `circle` looks like `<circle></circle>`. this is valid SVG, if not visually pleasing, but if you're finding yourself wanting to change this to `<circle/>`, **don't** do so by adding `"circle": true` to `htmlVoidElements` (even though it would work)! `<circle/>` is **not an HTML void element**; it's an XML element. the reason why luxscript doesn't generate the obvious output here isn't because it doesn't know that “`<circle/>` is a void element” (it isn't), but because it doesn't know that an `<svg>` element starts a nested XML document. the proper way to achieve what you want in this case is to add `{ "svg": "xml" }` to the `contextSwitchElements` setting and to ensure that the `xmlEmptyElementsVoid` setting is not set to `false`.
 
 being an object rather than a primitive, changing this setting *merges* with the default value, instead of *overwriting* it.
 
