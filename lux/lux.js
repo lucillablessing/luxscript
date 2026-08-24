@@ -1,14 +1,12 @@
 import { parseXml, XmlElement, XmlText } from "@rgrove/parse-xml";
-import { panic, unreachable } from "./helpers/types.js";
-import { kebabCase } from "./helpers/casing.js";
-import { compare, putFirst, putLastIf } from "./helpers/compare.js";
-import { displayFunction, format } from "./helpers/display.js";
-import { merge, mergeObject } from "./helpers/merge.js";
-import { cached, typeOf } from "./helpers/misc.js";
-import { isEmptyObject, isPlainObject } from "./helpers/object.js";
-import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
-import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
-import { validate } from "./helpers/validate.js";
+import { Fail, Ok, cached, panic, typeOf } from "./helpers/misc.js";
+import { unreachable } from "./helpers/types.js";
+import * as Compare from "./helpers/compare.js";
+import * as Display from "./helpers/display.js";
+import * as Iterable from "./helpers/iterable.js";
+import * as Record from "./helpers/record.js";
+import * as Schema from "./helpers/schema.js";
+import * as Text from "./helpers/text.js";
 function luxRegex(flags, pattern) {
     const regex = new RegExp(pattern, flags);
     return function (moreFlags = "") {
@@ -163,7 +161,7 @@ async function createVirtualElement(...inputs) {
 }
 export function createElement(...inputs) {
     const [tag, props] = inputs;
-    return (tag == null || (props != null && (typeof props !== "object" || !isPlainObject(props))) ? (Fail(LuxError.createElementWrongTypes({
+    return (tag == null || (props != null && (typeof props !== "object" || !Record.isPlain(props))) ? (Fail(LuxError.createElementWrongTypes({
         "tag": tag,
         "props": props,
         "tagType": typeOf(tag),
@@ -334,18 +332,18 @@ function parseAnnotationSegments(annotation) {
         return Ok({ "classes": [] });
     }
     else {
-        return promiseReduce(annotation.split(LuxRegex.annotationSegmentBorder("g")), (state, segment) => {
+        return Iterable.promiseReduce(annotation.split(LuxRegex.annotationSegmentBorder("g")), (state, segment) => {
             const { id, classes } = state;
             return (segment.startsWith("#") ? (id != null ? Fail(LuxError.multipleIds({
                 "annotation": annotation,
             })) : Ok({
                 ...state,
-                "id": deprefix("#", segment) || "&",
+                "id": Text.deprefix("#", segment) || "&",
             })) : Ok({
                 ...state,
                 "classes": [
                     ...classes,
-                    deprefix(".", segment) || "&",
+                    Text.deprefix(".", segment) || "&",
                 ],
             }));
         }, Ok({ "classes": [] }));
@@ -359,7 +357,7 @@ async function parseAnnotationSingle(annotation) {
     };
 }
 function parseAnnotation(source) {
-    return promiseReduce(annotationFrom(source), async (state, it) => {
+    return Iterable.promiseReduce(annotationFrom(source), async (state, it) => {
         const { "id": currentId, "classes": currentClasses, "metadata": currentMetadata, } = state;
         const { "id": nextId, "classes": nextClasses, "metadata": nextMetadata, } = await parseAnnotationSingle(it);
         return (currentId != null && nextId != null ?
@@ -379,21 +377,27 @@ export function withAnnotation(directives, newAnnotation) {
 }
 export function withAnnotationPlus(directives, newAnnotation) {
     const annotation = directives?.[$annotation];
-    return { ...directives, [$annotation]: [annotation, newAnnotation] };
+    return {
+        ...directives,
+        [$annotation]: [annotation, newAnnotation],
+    };
 }
 export function withClasses(directives, newClassList) {
     return { ...directives, [$classList]: newClassList };
 }
 export function withClassesPlus(directives, newClassList) {
     const classList = directives?.[$classList];
-    return { ...directives, [$classList]: [classList, newClassList] };
+    return {
+        ...directives,
+        [$classList]: [classList, newClassList],
+    };
 }
 export function withStyles(directives, newStyleSet) {
     return { ...directives, [$styleSet]: newStyleSet };
 }
 export function withStylesPlus(directives, newStyleSet) {
     const styleSet = directives?.[$styleSet];
-    return { ...directives, [$styleSet]: merge(newStyleSet, styleSet) };
+    return { ...directives, [$styleSet]: mergeStyles(styleSet, newStyleSet) };
 }
 function classesFromObject(source) {
     const sourceList = Object.entries(source);
@@ -413,7 +417,7 @@ async function classesFrom({ source, tag, }) {
                         "source": it,
                         "tag": tag,
                     })))).flat() :
-                    isPlainObject(source) ?
+                    Record.isPlain(source) ?
                         Ok(classesFromObject(source)) :
                         Fail(LuxError.classListWrongType({
                             "tag": tag,
@@ -432,7 +436,15 @@ function classesToString(classes) {
         .filter(it => it !== ""));
     return (trimmedClasses.length === 0 ?
         undefined :
-        [...new Set(trimmedClasses)].toSorted().join(" "));
+        Iterable.nub(trimmedClasses).toSorted().join(" "));
+}
+function mergeStyles(first, second) {
+    const firstIsObject = typeof first === "object" && first !== null;
+    const secondIsObject = typeof second === "object" && second !== null;
+    return (firstIsObject && secondIsObject ? { ...first, ...second } :
+        firstIsObject ? first :
+            secondIsObject ? second :
+                undefined);
 }
 async function styleObjectToString({ styles, tag, }) {
     const styleEntries = Object.entries(styles);
@@ -451,25 +463,24 @@ async function styleObjectToString({ styles, tag, }) {
             })))));
     return (verifiedStyles
         .filter(it => it != null)
-        .toSorted(([a,], [b,]) => compare(a, b))
+        .toSorted(Compare.by(([key,]) => key))
         .map(([key, value]) => (`${key.trim().replaceAll("_", "-")}: ${value.trim()}`))
         .join("; "));
 }
 function stylesToString({ styles, tag, }) {
     return (typeof styles === "boolean" ? Ok(undefined) :
-        typeof styles === "string" ? Ok(styles.trim()) :
-            typeof styles === "object" ? (!isPlainObject(styles) ? Fail(LuxError.styleSetWrongType({
+        typeof styles === "object" ? (!Record.isPlain(styles) ? Fail(LuxError.styleSetWrongType({
+            "tag": tag,
+            "type": typeOf(styles),
+            "value": styles,
+        })) :
+            Record.isEmpty(styles) ? Ok(undefined) :
+                styleObjectToString({ "styles": styles, "tag": tag })) :
+            Fail(LuxError.styleSetWrongType({
                 "tag": tag,
                 "type": typeOf(styles),
-                "value": styles,
-            })) :
-                isEmptyObject(styles) ? Ok(undefined) :
-                    styleObjectToString({ "styles": styles, "tag": tag })) :
-                Fail(LuxError.styleSetWrongType({
-                    "tag": tag,
-                    "type": typeOf(styles),
-                    "value": unreachable(styles),
-                })));
+                "value": unreachable(styles),
+            })));
 }
 function cleanseDirectives(props) {
     const { [$annotation]: annotation, [$classList]: classList, [$styleSet]: styleSet, ...rest } = props;
@@ -505,7 +516,7 @@ async function unpackDirectives({ directives, tag, }) {
     };
 }
 async function resolveName({ name, parentChain, tag, }) {
-    const replacements = await promiseReduce(name.matchAll(LuxRegex.directivesSlot("g")).map(([match,]) => match), (state, match) => {
+    const replacements = (await Iterable.promiseReduce(name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]), (state, match) => {
         const index = match.length - 1;
         const isStarMatch = match[0] === "*";
         const usedParentChain = (isStarMatch ?
@@ -520,9 +531,9 @@ async function resolveName({ name, parentChain, tag, }) {
             "tag": tag,
         })) : Ok(new Map([
             ...state,
-            [match, kebabCase(getTag(parentNode))],
+            [match, Text.kebabCase(getTag(parentNode))],
         ])));
-    }, Ok(new Map()));
+    }, Ok(new Map())));
     const resolvedName = name.replaceAll(LuxRegex.directivesSlot("g"), match => (replacements.get(match) ??
         panic(LuxParadox.impossibleResolvandName())));
     return (AnnotationBannedCharacters.some(sigil => (resolvedName.includes(sigil))) ?
@@ -1023,51 +1034,34 @@ class LuxSettings {
     }
 }
 (function (LuxSettings) {
-    LuxSettings.schema = (validate.shape({
-        "allCapsDoctype": validate.boolean,
-        "documentType": validate.oneOf(DocumentTypes),
-        "finalNewline": validate.boolean,
-        "htmlVoidTrailingSlash": validate.boolean,
-        "indentationString": validate.match(/^[ \t]*$/),
-        "indentHtmlTag": validate.boolean,
-        "newlineString": validate.match(/^[\r\n]*$/),
-        "trailingSlash": validate.oneOf(TrailingSlashModes),
-        "xmlEmptyElementsVoid": validate.boolean,
-        "additionalEscapes": (validate.objectOfPairs(validate.custom("<correct [character, escape] pair>", validateCharacterReference))),
-        "contextSwitchElements": (validate.objectOfPairs(validate.tuple([
-            validate.match(LuxRegex.tagName()),
-            validate.oneOf(DocumentTypes),
+    LuxSettings.schema = (Schema.shape({
+        "allCapsDoctype": Schema.boolean,
+        "documentType": Schema.oneOf(DocumentTypes),
+        "finalNewline": Schema.boolean,
+        "htmlVoidTrailingSlash": Schema.boolean,
+        "indentationString": Schema.match(/^[ \t]*$/),
+        "indentHtmlTag": Schema.boolean,
+        "newlineString": Schema.match(/^[\r\n]*$/),
+        "trailingSlash": Schema.oneOf(TrailingSlashModes),
+        "xmlEmptyElementsVoid": Schema.boolean,
+        "additionalEscapes": (Schema.objectOfPairs(Schema.custom("<correct [character, escape] pair>", validateCharacterReference))),
+        "contextSwitchElements": (Schema.objectOfPairs(Schema.tuple([
+            Schema.match(LuxRegex.tagName()),
+            Schema.oneOf(DocumentTypes),
         ]))),
-        "htmlVoidElements": (validate.objectOfPairs(validate.tuple([
-            validate.match(LuxRegex.tagName()),
-            validate.exactly(true),
+        "htmlVoidElements": (Schema.objectOfPairs(Schema.tuple([
+            Schema.match(LuxRegex.tagName()),
+            Schema.exactly(true),
         ]))),
     }));
     function init(settings) {
-        if (settings == null) {
-            return DefaultSettings;
-        }
-        else {
-            const m = mergeObject(settings, DefaultSettings);
-            return {
-                "additionalEscapes": m("additionalEscapes"),
-                "allCapsDoctype": m("allCapsDoctype"),
-                "contextSwitchElements": m("contextSwitchElements"),
-                "documentType": m("documentType"),
-                "finalNewline": m("finalNewline"),
-                "htmlVoidElements": m("htmlVoidElements"),
-                "htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
-                "indentationString": m("indentationString"),
-                "indentHtmlTag": m("indentHtmlTag"),
-                "newlineString": m("newlineString"),
-                "trailingSlash": m("trailingSlash"),
-                "xmlEmptyElementsVoid": m("xmlEmptyElementsVoid"),
-            };
-        }
+        return (settings == null ?
+            DefaultSettings :
+            Record.deepMerge(settings, DefaultSettings));
     }
     LuxSettings.init = init;
     function validateThem(settings) {
-        const maybeWrongSetting = validate(LuxSettings.schema, settings);
+        const maybeWrongSetting = Schema.validate(LuxSettings.schema, settings);
         if (maybeWrongSetting == null) {
             return Ok(undefined);
         }
@@ -1162,7 +1156,7 @@ function escapeLooseAmpersands(string) {
         "&amp;"));
 }
 function escapeHtml(string, replacements) {
-    return replaceBy(escapeLooseAmpersands(string), replacements);
+    return Text.replaceBy(escapeLooseAmpersands(string), replacements);
 }
 function indentationStringAtDepth({ indentation, settings, }) {
     return (settings.newlineString +
@@ -1209,13 +1203,7 @@ async function drawProp({ escapes, name, tag, value, }) {
 }
 function sortProps(props) {
     const propsList = Object.entries(props);
-    return propsList.toSorted(([a,], [b,]) => (putFirst("id", a, b) ||
-        putFirst("class", a, b) ||
-        putFirst("name", a, b) ||
-        putFirst("content", a, b) ||
-        putLastIf(it => it.startsWith("data-"), a, b) ||
-        putLastIf(it => it.startsWith("aria-"), a, b) ||
-        compare(a, b)));
+    return propsList.toSorted(Compare.by(([key,]) => key, Compare.using(Compare.putFirst("id"), Compare.putFirst("class"), Compare.putFirst("name"), Compare.putFirst("content"), Compare.putLastIf(it => it.startsWith("data-")), Compare.putLastIf(it => it.startsWith("aria-")), Compare.compare)));
 }
 async function drawProps({ tag, props, escapes, }) {
     if (props == null) {
@@ -1223,7 +1211,7 @@ async function drawProps({ tag, props, escapes, }) {
     }
     else {
         const drawnProps = await Promise.all(sortProps(props)
-            .map(([key, value]) => ([deprefix("_", key), value]))
+            .map(([key, value]) => ([Text.deprefix("_", key), value]))
             .map(([key, value]) => drawProp({
             "escapes": escapes,
             "name": key,
@@ -1278,7 +1266,7 @@ function drawComment({ children, indentation, metadata, settings, }) {
             ?.join(indentationString)) ?? "";
         const commentStart = drawCommentStart();
         const commentEnd = drawCommentEnd();
-        const trimmedContents = (deprefix(commentStart, desuffix(commentEnd, contents)));
+        const trimmedContents = (Text.deprefix(commentStart, Text.desuffix(commentEnd, contents)));
         return (isInvalidComment(trimmedContents) ?
             Fail(LuxError.invalidComment({ "contents": contents })) :
             Ok(trimmedContents));
@@ -1386,7 +1374,7 @@ function drawChildShallowly(child) {
         typeof child === "string" ? child :
             typeof child === "number" ||
                 typeof child === "bigint" ? String(child) :
-                typeof child === "function" ? displayFunction(child) :
+                typeof child === "function" ? Display.display(child) :
                     drawNodeShallowly(child));
 }
 function drawChildrenShallowly(children) {
@@ -1450,7 +1438,7 @@ class LuxRenderer extends LuxTraverser {
     constructor(settings) {
         super("");
         this.#settings = new LuxSettings(settings);
-        this.#settingsWereEmpty = (settings == null || isEmptyObject(settings));
+        this.#settingsWereEmpty = (settings == null || Record.isEmpty(settings));
         this.#documentType = this.#settings.documentType;
         this.#escapeInProps = {
             ...this.#settings.additionalEscapes,
@@ -1679,7 +1667,7 @@ class LuxErrorOrParadox extends Error {
     code;
     details;
     constructor(fn, message, details) {
-        const formattedMessage = format(message, details ?? undefined);
+        const formattedMessage = Display.format(message, details ?? undefined);
         super(formattedMessage);
         const me = this.constructor;
         const entries = Object.entries(me);

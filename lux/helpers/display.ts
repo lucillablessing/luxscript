@@ -1,3 +1,54 @@
+function displayArray(items: unknown[] | readonly unknown[]): string {
+	const inner = items.map(display).join(", ");
+	return `[${inner}]`;
+}
+
+
+function displayFunction(fn: Function): string {
+	const { name, length } = fn;
+	const prefix = name !== "" ? `function ${name}` : "function";
+	const infix  = length === 0 ? "" : `...[${length}]`;
+	return `${prefix}(${infix}) { ... }`;
+}
+
+
+function displayMap(map: Map<unknown, unknown>): string {
+	const inner = (
+		map.entries()
+		.map(([key, value]) => `${display(key)}: ${display(value)}`)
+		.toArray()
+		.join(", ")
+	);
+	return `Map{ ${inner} }`;
+}
+
+
+function displayObject(object: object): string {
+	const proto: unknown = Object.getPrototypeOf(object);
+	return (
+		proto !== Object.prototype && proto !== null ?
+		`new ${object.constructor.name}() ${displayRecord(object)}` :
+		displayRecord(object)
+	);
+}
+
+
+function displayRecord(items: object): string {
+	const inner = (
+		Object.entries(items)
+		.map(([key, value]) => `${display(key)}: ${display(value)}`)
+		.join(", ")
+	);
+	return inner === "" ? "{}" : `{ ${inner} }`;
+}
+
+
+function displaySet(set: Set<unknown>): string {
+	const inner = set.values().map(display).toArray().join(", ");
+	return `Set{ ${inner} }`;
+}
+
+
 export function display(it: unknown): string {
 	return (
 		it === undefined         ? "undefined" :
@@ -15,57 +66,6 @@ export function display(it: unknown): string {
 }
 
 
-export function displayArray(items: unknown[] | readonly unknown[]): string {
-	const inner = items.map(display).join(", ");
-	return `[${inner}]`;
-}
-
-
-export function displayFunction(fn: Function): string {
-	const { name, length } = fn;
-	const prefix = name !== "" ? `function ${name}` : "function";
-	const infix  = length === 0 ? "" : `...[${length}]`;
-	return `${prefix}(${infix}) { ... }`;
-}
-
-
-export function displayMap(map: Map<unknown, unknown>): string {
-	const inner = (
-		map.entries()
-		.map(([key, value]) => `${display(key)}: ${display(value)}`)
-		.toArray()
-		.join(", ")
-	);
-	return `Map{ ${inner} }`;
-}
-
-
-export function displayObject(object: object): string {
-	const proto: unknown = Object.getPrototypeOf(object);
-	return (
-		proto !== Object.prototype && proto !== null ?
-		`new ${object.constructor.name}() ${displayRecord(object)}` :
-		displayRecord(object)
-	);
-}
-
-
-export function displayRecord(items: object): string {
-	const inner = (
-		Object.entries(items)
-		.map(([key, value]) => `${display(key)}: ${display(value)}`)
-		.join(", ")
-	);
-	return inner === "" ? "{}" : `{ ${inner} }`;
-}
-
-
-export function displaySet(set: Set<unknown>): string {
-	const inner = set.values().map(display).toArray().join(", ");
-	return `Set{ ${inner} }`;
-}
-
-
 export function format(
 	template:      string,
 	replacements?: Record<string, unknown>,
@@ -75,7 +75,7 @@ export function format(
 	const D = (it: unknown) => d(it).replaceAll("\n", "\n\t");
 	const S = (it: unknown) => s(it).replaceAll("\n", "\n\t");
 	return replacements == null ? template : template.replaceAll(
-		/{{([^|}]+?)(?:\|([dsDSx]))?}}/g,
+		/{{([a-zA-Z]+)(?:\|([dsDSx]))?}}/g,
 		(match, $1: unknown, $2: unknown) => (
 			typeof $1 !== "string" ? match :
 			!($1 in replacements)  ? match :

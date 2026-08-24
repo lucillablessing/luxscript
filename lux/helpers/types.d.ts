@@ -18,15 +18,15 @@ export type OptionalKeys<T extends object> = Extract<Values<{
     [K in keyof T]: {} extends Pick<T, K> ? K : never;
 }>, PropertyKey>;
 export type RequiredKeys<T extends object> = Exclude<keyof T, OptionalKeys<T>>;
-export type Merge<T extends object, U extends object> = Id<{
+export type Spread<T extends object, U extends object> = Id<{
     [K in keyof T]: K extends keyof U ? U[K] : T[K];
 } & U>;
-export type Add<T extends object, K extends PropertyKey, V> = Merge<T, Record<K, V>>;
-export type AddOptional<T extends object, K extends PropertyKey, V> = Merge<T, PartialRecord<K, V>>;
+export type Add<T extends object, K extends PropertyKey, V> = Spread<T, Record<K, V>>;
+export type AddOptional<T extends object, K extends PropertyKey, V> = Spread<T, PartialRecord<K, V>>;
 export type Replace<T extends object, K extends keyof T, V> = Add<Omit<T, K>, K, V>;
 export type ReplaceWithOptional<T extends object, K extends keyof T, V> = AddOptional<Omit<T, K>, K, V>;
 export type ReplaceKey<T extends object, K extends keyof T, L extends PropertyKey> = Add<Omit<T, K>, L, T[K]>;
-export type ReplaceKeys<T extends object, U extends Record<string, keyof T>> = Merge<Omit<T, Values<U>>, {
+export type ReplaceKeys<T extends object, U extends Record<string, keyof T>> = Spread<Omit<T, Values<U>>, {
     [K in keyof U]: T[U[K]];
 }>;
 export type SomeKeysFrom<K extends PropertyKey, V = unknown> = PartialRecord<K, V>;
@@ -54,6 +54,5 @@ export type Id<T> = {} & {
 };
 export type AssertExtends<T, U extends T> = U;
 export declare function assertExtends<T, U extends T>(): T | U | unknown;
-export declare function panic(it: unknown): never;
 export declare function unreachable<T extends never>(it: T): T;
 export {};

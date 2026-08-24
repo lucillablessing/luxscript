@@ -55,7 +55,6 @@ export declare namespace Types {
     export import GetWithFallback = LuxTypes.GetWithFallback;
     export import Head = LuxTypes.Head;
     export import Id = LuxTypes.Id;
-    export import Merge = LuxTypes.Merge;
     export import Nullish = LuxTypes.Nullish;
     export import OptionalKeys = LuxTypes.OptionalKeys;
     export import PartialExcept = LuxTypes.PartialExcept;
@@ -70,6 +69,7 @@ export declare namespace Types {
     export import RequiredKeys = LuxTypes.RequiredKeys;
     export import SomeKeysFrom = LuxTypes.SomeKeysFrom;
     export import SomeKeysOf = LuxTypes.SomeKeysOf;
+    export import Spread = LuxTypes.Spread;
     export import Tail = LuxTypes.Tail;
     export import Undepartial = LuxTypes.Undepartial;
     export import UndepartialExcept = LuxTypes.UndepartialExcept;

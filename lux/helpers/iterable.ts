@@ -1,10 +1,5 @@
-export function Fail(reason?: unknown): Promise<never> {
-	return Promise.reject(reason);
-}
-
-
-export function Ok<T>(value: T): Promise<T> {
-	return Promise.resolve(value);
+export function nub<T>(them: Iterable<T>): T[] {
+	return [...new Set(them)];
 }
 
 

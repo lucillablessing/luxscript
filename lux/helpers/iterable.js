@@ -1,8 +1,5 @@
-export function Fail(reason) {
-    return Promise.reject(reason);
-}
-export function Ok(value) {
-    return Promise.resolve(value);
+export function nub(them) {
+    return [...new Set(them)];
 }
 export async function promiseReduce(them, f, initial) {
     let state = await initial;

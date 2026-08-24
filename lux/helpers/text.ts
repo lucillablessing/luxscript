@@ -22,8 +22,8 @@ function asciiUppercase(input: string): string {
 
 function asciiWords(
 	joinand:     string,
-	firstMapper: (it: string, index: number) => string,
-	restMapper:  (it: string, index: number) => string = firstMapper,
+	firstMapper: Parameters<Array<string>["map"]>[0],
+	restMapper:  Parameters<Array<string>["map"]>[0] = firstMapper,
 ): (input: string) => string {
 	return function(input) {
 		const splitWords = (
@@ -35,12 +35,37 @@ function asciiWords(
 			.flatMap(it => it.split(/(?<!^)(?=[A-Z])/))
 		);
 		const [first, ...rest] = splitWords;
-		return (
-			first === undefined ?
-			input :
-			[firstMapper(first, 0), ...rest.map(restMapper)].join(joinand)
+		return first === undefined ? input : (
+			[
+				firstMapper(first, 0, splitWords),
+				...rest.map(restMapper)
+			].join(joinand)
 		);
 	};
+}
+
+
+export function deprefix(prefix: string, from: string): string {
+	return from.startsWith(prefix) ? from.slice(prefix.length) : from;
+}
+
+
+export function desuffix(suffix: string, from: string): string {
+	return from.endsWith(suffix) ? from.slice(0, -suffix.length) : from;
+}
+
+
+export function replaceBy(
+	input:        string,
+	replacements: Record<string, string>,
+): string {
+	let result = input;
+	for (const key in replacements) {
+		if (replacements[key] !== undefined) {
+			result = result.replaceAll(key, replacements[key]);
+		}
+	}
+	return result;
 }
 
 

@@ -1,3 +1,13 @@
+export function Fail(reason?: unknown): Promise<never> {
+	return Promise.reject(reason);
+}
+
+
+export function Ok<T>(value: T): Promise<T> {
+	return Promise.resolve(value);
+}
+
+
 export function cached<T extends WeakKey, U>(f: (it: T) => U): (it: T) => U {
 	const cache = new WeakMap<T, U>();
 	return it => cache.getOrInsertComputed(it, () => f(it));
@@ -7,6 +17,11 @@ export function cached<T extends WeakKey, U>(f: (it: T) => U): (it: T) => U {
 export function debug<T>(it: T, ...more: unknown[]): T {
 	console.log(it, ...more);
 	return it;
+}
+
+
+export function panic(it: unknown): never {
+	throw it;
 }
 
 

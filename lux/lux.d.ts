@@ -1,4 +1,4 @@
-import { AllKeysFrom, AnyObject, AssertExtends, FunctionOf, Merge, Nullish, ReplaceParameter, Tail, Undepartial } from "./helpers/types.ts";
+import { AllKeysFrom, AnyObject, AssertExtends, FunctionOf, Nullish, ReplaceParameter, Spread, Tail, Undepartial } from "./helpers/types.ts";
 export interface LuxIntrinsicElements {
 }
 type LuxIntrinsicElementsDefault = Record<string, AnyObject>;
@@ -42,14 +42,14 @@ type LuxNodeInnerCommonKeys<C extends LuxRenderable = LuxRenderable> = Undeparti
 }>;
 type LuxCommentNodeInnerInterface = LuxNodeInnerCommonKeys;
 type LuxFragmentNodeInnerInterface = LuxNodeInnerCommonKeys;
-type LuxContextNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
+type LuxContextNodeInnerInterface = Spread<LuxNodeInnerCommonKeys, {
     context: LuxActiveContextInterface;
 }>;
-type LuxAtomicNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
+type LuxAtomicNodeInnerInterface = Spread<LuxNodeInnerCommonKeys, {
     tag: string;
     props?: Nullish<Props>;
 }>;
-type LuxVirtualNodeInnerInterface<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = Merge<LuxNodeInnerCommonKeys<C>, {
+type LuxVirtualNodeInnerInterface<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = Spread<LuxNodeInnerCommonKeys<C>, {
     tag: LuxComponent<P, C>;
     props: LuxPureProps<P>;
     children: C[];
@@ -172,7 +172,7 @@ declare const $classList = "class:list";
 declare const $styleSet = "style:set";
 type LuxDirectivesKeys = (typeof $annotation | typeof $classList | typeof $styleSet);
 type LuxClassesLike = (undefined | null | boolean | string | object | Iterable<LuxClassesLike>);
-type LuxStyleSetLike = (undefined | null | boolean | string | Record<string, undefined | null | boolean | string | number | bigint>);
+type LuxStyleSetLike = (undefined | null | boolean | Record<string, undefined | null | boolean | string | number | bigint>);
 type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
     [$annotation]: LuxAnnotationLike;
     [$classList]: LuxClassesLike;
@@ -180,7 +180,7 @@ type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
 }>;
 type LuxDirectives = Undepartial<LuxFullDirectives>;
 export type LuxDirectivesLike = Nullish<LuxDirectives>;
-type LuxDirectivesAndChildren = Merge<LuxDirectives, LuxMaybeChildrenProp>;
+type LuxDirectivesAndChildren = Spread<LuxDirectives, LuxMaybeChildrenProp>;
 type LuxDirectivesAnd<P extends Props = Props> = P & LuxDirectivesLike;
 type LuxNullishDirectivesAnd<P extends Props = Props> = Nullish<LuxDirectivesAnd<P>>;
 type LuxDirectivesRemovedFrom<P extends Props = Props> = Omit<P, LuxDirectivesKeys>;

@@ -48,7 +48,7 @@ export type RequiredKeys<T extends object> = Exclude<
 	OptionalKeys<T>
 >;
 
-export type Merge<T extends object, U extends object> = Id<{
+export type Spread<T extends object, U extends object> = Id<{
 	[K in keyof T]: K extends keyof U ? U[K] : T[K];
 } & U>;
 
@@ -56,13 +56,13 @@ export type Add<
 	T extends object,
 	K extends PropertyKey,
 	V,
-> = Merge<T, Record<K, V>>;
+> = Spread<T, Record<K, V>>;
 
 export type AddOptional<
 	T extends object,
 	K extends PropertyKey,
 	V,
-> = Merge<T, PartialRecord<K, V>>;
+> = Spread<T, PartialRecord<K, V>>;
 
 export type Replace<
 	T extends object,
@@ -85,7 +85,7 @@ export type ReplaceKey<
 export type ReplaceKeys<
 	T extends object,
 	U extends Record<string, keyof T>,
-> = Merge<Omit<T, Values<U>>, {
+> = Spread<Omit<T, Values<U>>, {
 	[K in keyof U]: T[U[K]];
 }>;
 
@@ -172,12 +172,6 @@ export function assertExtends<T, U extends T>(): T | U | unknown {
 }
 
 
-export function panic(it: unknown): never {
-	throw it;
-}
-
-
 export function unreachable<T extends never>(it: T): T {
 	return it;
 }
-

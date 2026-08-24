@@ -2,29 +2,30 @@ import { parseXml,
          XmlDocument,
          XmlElement,
          XmlNode,
-         XmlText }                       from "@rgrove/parse-xml";
+         XmlText }          from "@rgrove/parse-xml";
+import { Fail,
+         Ok,
+         cached,
+         panic,
+         typeOf }           from "./helpers/misc.ts";
 import { AllKeysFrom,
          AllKeysOf,
          AnyObject,
          AssertExtends,
          ExtractWhereKeyIs,
          FunctionOf,
-         Merge,
          Nullish,
          ReplaceParameter,
+         Spread,
          Tail,
          Undepartial,
-         panic,
-         unreachable }                   from "./helpers/types.ts";
-import { kebabCase }                     from "./helpers/casing.ts";
-import { compare, putFirst, putLastIf }  from "./helpers/compare.ts";
-import { displayFunction, format }       from "./helpers/display.ts";
-import { merge, mergeObject }            from "./helpers/merge.ts";
-import { cached, typeOf }                from "./helpers/misc.ts";
-import { isEmptyObject, isPlainObject }  from "./helpers/object.ts";
-import { Fail, Ok, promiseReduce }       from "./helpers/promise.ts";
-import { deprefix, desuffix, replaceBy } from "./helpers/string.ts";
-import { Validator, validate }           from "./helpers/validate.ts";
+         unreachable }      from "./helpers/types.ts";
+import * as Compare         from "./helpers/compare.ts";
+import * as Display         from "./helpers/display.ts";
+import * as Iterable        from "./helpers/iterable.ts";
+import * as Record          from "./helpers/record.ts";
+import * as Schema          from "./helpers/schema.ts";
+import * as Text            from "./helpers/text.ts";
 
 
 
@@ -154,11 +155,11 @@ type LuxCommentNodeInnerInterface = LuxNodeInnerCommonKeys;
 
 type LuxFragmentNodeInnerInterface = LuxNodeInnerCommonKeys;
 
-type LuxContextNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
+type LuxContextNodeInnerInterface = Spread<LuxNodeInnerCommonKeys, {
 	context: LuxActiveContextInterface;
 }>;
 
-type LuxAtomicNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
+type LuxAtomicNodeInnerInterface = Spread<LuxNodeInnerCommonKeys, {
 	tag:    string;
 	props?: Nullish<Props>;
 }>;
@@ -166,7 +167,7 @@ type LuxAtomicNodeInnerInterface = Merge<LuxNodeInnerCommonKeys, {
 type LuxVirtualNodeInnerInterface<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
-> = Merge<LuxNodeInnerCommonKeys<C>, {
+> = Spread<LuxNodeInnerCommonKeys<C>, {
 	tag:      LuxComponent<P, C>;
 	props:    LuxPureProps<P>;
 	children: C[];
@@ -555,7 +556,7 @@ export function createElement<
 	return (
 		tag == null || (
 			props != null && (
-				typeof props !== "object" || !isPlainObject(props)
+				typeof props !== "object" || !Record.isPlain(props)
 			)
 		) ? (
 			Fail(LuxError.createElementWrongTypes({
@@ -779,11 +780,14 @@ type LuxDesigiledAnnotation = {
 	"metadata"?:  Nullish<Partial<LuxNodeMetadata>>;
 };
 
-type LuxParsedAnnotation = {
+type LuxAnnotationNames = {
 	"id"?:       Nullish<string>;
 	"classes":   string[];
-	"metadata"?: Nullish<Partial<LuxNodeMetadata>>;
 };
+
+type LuxParsedAnnotation = Spread<LuxAnnotationNames, {
+	"metadata"?: Nullish<Partial<LuxNodeMetadata>>;
+}>;
 
 const SigilMeanings: Record<string, Partial<LuxNodeMetadata>> = {
 	"~": { "layout": "inline" },
@@ -841,11 +845,11 @@ function desigilAnnotation(state: {
 
 function parseAnnotationSegments(
 	annotation: string,
-): Promise<Omit<LuxParsedAnnotation, "metadata">> {
+): Promise<LuxAnnotationNames> {
 	if (annotation === "") {
 		return Ok({ "classes": [] });
 	} else {
-		return promiseReduce<string, Omit<LuxParsedAnnotation, "metadata">>(
+		return Iterable.promiseReduce<string, LuxAnnotationNames>(
 			annotation.split(LuxRegex.annotationSegmentBorder("g")),
 			(state, segment) => {
 				const { id, classes } = state;
@@ -855,13 +859,13 @@ function parseAnnotationSegments(
 							"annotation": annotation,
 						})) : Ok({
 							...state,
-							"id": deprefix("#", segment) || "&",
+							"id": Text.deprefix("#", segment) || "&",
 						})
 					) : Ok({
 						...state,
 						"classes": [
 							...classes,
-							deprefix(".", segment) || "&",
+							Text.deprefix(".", segment) || "&",
 						],
 					})
 				);
@@ -889,7 +893,7 @@ async function parseAnnotationSingle(
 function parseAnnotation(
 	source: LuxAnnotationLike,
 ): Promise<LuxParsedAnnotation> {
-	return promiseReduce<string, LuxParsedAnnotation>(
+	return Iterable.promiseReduce<string, LuxParsedAnnotation>(
 		annotationFrom(source),
 		async (state, it) => {
 			const {
@@ -949,7 +953,6 @@ type LuxClassesLike = (
 
 type LuxStyleSetLike = (
 	| undefined | null | boolean
-	| string
 	| Record<string, undefined | null | boolean | string | number | bigint>
 );
 
@@ -964,9 +967,9 @@ type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
 type LuxDirectives            = Undepartial<LuxFullDirectives>;
 export type LuxDirectivesLike = Nullish<LuxDirectives>;
 
-type LuxDirectivesAndChildren = Merge<LuxDirectives, LuxMaybeChildrenProp>;
+type LuxDirectivesAndChildren = Spread<LuxDirectives, LuxMaybeChildrenProp>;
 
-type LuxUnpackedDirectives = Merge<LuxParsedAnnotation, {
+type LuxUnpackedDirectives = Spread<LuxParsedAnnotation, {
 	"styles"?: LuxStyleSetLike;
 }>;
 
@@ -996,7 +999,10 @@ export function withAnnotationPlus(
 	newAnnotation: LuxAnnotationLike,
 ): LuxDirectives {
 	const annotation = directives?.[$annotation];
-	return { ...directives, [$annotation]: [annotation, newAnnotation] };
+	return {
+		...directives,
+		[$annotation]: [annotation, newAnnotation],
+	};
 }
 
 
@@ -1013,7 +1019,10 @@ export function withClassesPlus(
 	newClassList: LuxClassesLike,
 ): LuxDirectives {
 	const classList = directives?.[$classList];
-	return { ...directives, [$classList]: [classList, newClassList] };
+	return {
+		...directives,
+		[$classList]: [classList, newClassList],
+	};
 }
 
 
@@ -1030,7 +1039,7 @@ export function withStylesPlus(
 	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
 	const styleSet = directives?.[$styleSet];
-	return {...directives, [$styleSet]: merge(newStyleSet, styleSet) };
+	return { ...directives, [$styleSet]: mergeStyles(styleSet, newStyleSet) };
 }
 
 
@@ -1068,7 +1077,7 @@ async function classesFrom({
 					"tag":    tag,
 				}))
 			)).flat() :
-			isPlainObject(source) ?
+			Record.isPlain(source) ?
 			Ok(classesFromObject(source)) :
 			Fail(LuxError.classListWrongType({
 				"tag":   tag,
@@ -1096,7 +1105,22 @@ function classesToString(
 	return (
 		trimmedClasses.length === 0 ?
 		undefined :
-		[...new Set(trimmedClasses)].toSorted().join(" ")
+		Iterable.nub(trimmedClasses).toSorted().join(" ")
+	);
+}
+
+
+function mergeStyles(
+	first:  LuxStyleSetLike,
+	second: LuxStyleSetLike,
+): LuxStyleSetLike {
+	const firstIsObject  = typeof first  === "object" && first  !== null;
+	const secondIsObject = typeof second === "object" && second !== null;
+	return (
+		firstIsObject && secondIsObject ? { ...first, ...second } :
+		firstIsObject                   ? first :
+		secondIsObject                  ? second :
+		undefined
 	);
 }
 
@@ -1133,7 +1157,7 @@ async function styleObjectToString({
 	return (
 		verifiedStyles
 		.filter(it => it != null)
-		.toSorted(([a, ], [b, ]) => compare(a, b))
+		.toSorted(Compare.by(([key, ]) => key))
 		.map(([key, value]) => (
 			`${key.trim().replaceAll("_", "-")}: ${value.trim()}`
 		))
@@ -1151,18 +1175,13 @@ function stylesToString({
 }): Promise<Nullish<string>> {
 	return (
 		typeof styles === "boolean" ? Ok(undefined) :
-		// parsing ready-made CSS strings to see if they're valid CSS
-		// is outside the scope of luxscript. we just accept it,
-		// especially given that unlike broken HTML, a broken style
-		// attribute won't break the whole page.
-		typeof styles === "string" ? Ok(styles.trim()) :
 		typeof styles === "object" ? (
-			!isPlainObject(styles) ? Fail(LuxError.styleSetWrongType({
+			!Record.isPlain(styles) ? Fail(LuxError.styleSetWrongType({
 				"tag":   tag,
 				"type":  typeOf(styles),
 				"value": styles,
 			})) :
-			isEmptyObject(styles) ? Ok(undefined) :
+			Record.isEmpty(styles) ? Ok(undefined) :
 			styleObjectToString({ "styles": styles, "tag": tag })
 		) :
 		Fail(LuxError.styleSetWrongType({
@@ -1237,31 +1256,33 @@ async function resolveName({
 	"parentChain": LuxParentChain;
 	"tag":         string;
 }): Promise<string> {
-	const replacements = await promiseReduce<string, Map<string, string>>(
-		name.matchAll(LuxRegex.directivesSlot("g")).map(([match, ]) => match),
-		(state, match) => {
-			const index           = match.length - 1;
-			const isStarMatch     = match[0] === "*";
-			const usedParentChain = (
-				isStarMatch ?
-				parentChain :
-				parentChain.filter(it => it.type === "virtual")
-			);
-			const parentNode = usedParentChain[index];
-			return (
-				parentNode == null ? Fail(LuxError.notEnoughParents({
-					"length":         usedParentChain.length,
-					"name":           name,
-					"parentNames":    usedParentChain.map(getTag),
-					"requiredLength": index + 1,
-					"tag":            tag,
-				})) : Ok(new Map([
-					...state,
-					[match, kebabCase(getTag(parentNode))],
-				]))
-			);
-		},
-		Ok(new Map()),
+	const replacements = (
+		await Iterable.promiseReduce<string, Map<string, string>>(
+			name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]),
+			(state, match) => {
+				const index           = match.length - 1;
+				const isStarMatch     = match[0] === "*";
+				const usedParentChain = (
+					isStarMatch ?
+					parentChain :
+					parentChain.filter(it => it.type === "virtual")
+				);
+				const parentNode = usedParentChain[index];
+				return (
+					parentNode == null ? Fail(LuxError.notEnoughParents({
+						"length":         usedParentChain.length,
+						"name":           name,
+						"parentNames":    usedParentChain.map(getTag),
+						"requiredLength": index + 1,
+						"tag":            tag,
+					})) : Ok(new Map([
+						...state,
+						[match, Text.kebabCase(getTag(parentNode))],
+					]))
+				);
+			},
+			Ok(new Map()),
+		)
 	);
 	const resolvedName = name.replaceAll(
 		LuxRegex.directivesSlot("g"),
@@ -2207,74 +2228,63 @@ class LuxSettings implements LuxSettingsInterface {
 
 
 namespace LuxSettings {
-	export const schema: Validator = (
-		validate.shape({
-			"allCapsDoctype":        validate.boolean,
-			"documentType":          validate.oneOf(DocumentTypes),
-			"finalNewline":          validate.boolean,
-			"htmlVoidTrailingSlash": validate.boolean,
-			"indentationString":     validate.match(/^[ \t]*$/),
-			"indentHtmlTag":         validate.boolean,
-			"newlineString":         validate.match(/^[\r\n]*$/),
-			"trailingSlash":         validate.oneOf(TrailingSlashModes),
-			"xmlEmptyElementsVoid":  validate.boolean,
+	export const schema: Schema.Validator = (
+		Schema.shape({
+			"allCapsDoctype":        Schema.boolean,
+			"documentType":          Schema.oneOf(DocumentTypes),
+			"finalNewline":          Schema.boolean,
+			"htmlVoidTrailingSlash": Schema.boolean,
+			"indentationString":     Schema.match(/^[ \t]*$/),
+			"indentHtmlTag":         Schema.boolean,
+			"newlineString":         Schema.match(/^[\r\n]*$/),
+			"trailingSlash":         Schema.oneOf(TrailingSlashModes),
+			"xmlEmptyElementsVoid":  Schema.boolean,
 			"additionalEscapes":     (
-				validate.objectOfPairs(
-					validate.custom(
+				Schema.objectOfPairs(
+					Schema.custom(
 						"<correct [character, escape] pair>",
 						validateCharacterReference,
 					),
 				)
 			),
 			"contextSwitchElements": (
-				validate.objectOfPairs(
-					validate.tuple([
-						validate.match(LuxRegex.tagName()),
-						validate.oneOf(DocumentTypes),
+				Schema.objectOfPairs(
+					Schema.tuple([
+						Schema.match(LuxRegex.tagName()),
+						Schema.oneOf(DocumentTypes),
 					]),
 				)
 			),
 			"htmlVoidElements": (
-				validate.objectOfPairs(
-					validate.tuple([
-						validate.match(LuxRegex.tagName()),
-						validate.exactly(true),
+				Schema.objectOfPairs(
+					Schema.tuple([
+						Schema.match(LuxRegex.tagName()),
+						Schema.exactly(true),
 					]),
 				)
 			),
-		} as const satisfies AllKeysOf<LuxSettingsInterface, Validator>)
+		} as const satisfies AllKeysOf<LuxSettingsInterface>)
 	);
 
 
 	export function init(
 		settings: Partial<LuxSettingsInterface> | undefined,
 	): LuxSettingsInterface {
-		if (settings == null) {
-			return DefaultSettings;
-		} else {
-			const m = mergeObject(settings, DefaultSettings);
-			return {
-				"additionalEscapes":     m("additionalEscapes"),
-				"allCapsDoctype":        m("allCapsDoctype"),
-				"contextSwitchElements": m("contextSwitchElements"),
-				"documentType":          m("documentType"),
-				"finalNewline":          m("finalNewline"),
-				"htmlVoidElements":      m("htmlVoidElements"),
-				"htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
-				"indentationString":     m("indentationString"),
-				"indentHtmlTag":         m("indentHtmlTag"),
-				"newlineString":         m("newlineString"),
-				"trailingSlash":         m("trailingSlash"),
-				"xmlEmptyElementsVoid":  m("xmlEmptyElementsVoid"),
-			};
-		}
+		return (
+			settings == null ?
+			DefaultSettings :
+			Record.deepMerge(settings, DefaultSettings)
+		);
 	}
 
 
 	export function validateThem(
 		settings: LuxSettingsInterface,
 	): Promise<void> {
-		const maybeWrongSetting = validate(LuxSettings.schema, settings);
+		const maybeWrongSetting = Schema.validate(
+			LuxSettings.schema,
+			settings,
+		);
 		if (maybeWrongSetting == null) {
 			return Ok(undefined);
 		} else {
@@ -2454,7 +2464,7 @@ function escapeLooseAmpersands(string: string): string {
 
 
 function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
-	return replaceBy(escapeLooseAmpersands(string), replacements);
+	return Text.replaceBy(escapeLooseAmpersands(string), replacements);
 }
 
 
@@ -2540,15 +2550,20 @@ async function drawProp({
 
 function sortProps(props: Props): [string, unknown][] {
 	const propsList: [string, unknown][] = Object.entries(props);
-	return propsList.toSorted(([a, ], [b, ]) => (
-		putFirst("id", a, b) ||
-		putFirst("class", a, b) ||
-		putFirst("name", a, b) ||
-		putFirst("content", a, b) ||
-		putLastIf(it => it.startsWith("data-"), a, b) ||
-		putLastIf(it => it.startsWith("aria-"), a, b) ||
-		compare(a, b)
-	));
+	return propsList.toSorted(
+		Compare.by(
+			([key, ]) => key,
+			Compare.using(
+				Compare.putFirst("id"),
+				Compare.putFirst("class"),
+				Compare.putFirst("name"),
+				Compare.putFirst("content"),
+				Compare.putLastIf(it => it.startsWith("data-")),
+				Compare.putLastIf(it => it.startsWith("aria-")),
+				Compare.compare,
+			),
+		),
+	);
 }
 
 
@@ -2567,7 +2582,7 @@ async function drawProps({
 		const drawnProps = await Promise.all(
 			sortProps(props)
 			.map<[string, unknown]>(([key, value]) => (
-				[deprefix("_", key), value]
+				[Text.deprefix("_", key), value]
 			))
 			.map(([key, value]) => drawProp({
 				"escapes": escapes,
@@ -2670,7 +2685,7 @@ function drawComment({
 		const commentStart = drawCommentStart();
 		const commentEnd   = drawCommentEnd();
 		const trimmedContents = (
-			deprefix(commentStart, desuffix(commentEnd, contents))
+			Text.deprefix(commentStart, Text.desuffix(commentEnd, contents))
 		);
 		return (
 			isInvalidComment(trimmedContents) ?
@@ -2844,7 +2859,7 @@ function drawChildShallowly(child: LuxRenderable): string {
 		typeof child === "string"    ? child :
 		typeof child === "number"   ||
 		typeof child === "bigint"    ? String(child) :
-		typeof child === "function"  ? displayFunction(child) :
+		typeof child === "function"  ? Display.display(child) :
 		drawNodeShallowly(child)
 	);
 }
@@ -2961,7 +2976,7 @@ class LuxRenderer extends LuxTraverser<string> {
 		super("");
 		this.#settings          = new LuxSettings(settings);
 		this.#settingsWereEmpty = (
-			settings == null || isEmptyObject(settings)
+			settings == null || Record.isEmpty(settings)
 		);
 		this.#documentType  = this.#settings.documentType;
 		this.#escapeInProps = {
@@ -3261,7 +3276,7 @@ class LuxErrorOrParadox extends Error {
 		message:  string,
 		details?: Details,
 	) {
-		const formattedMessage = format(message, details ?? undefined);
+		const formattedMessage = Display.format(message, details ?? undefined);
 		super(formattedMessage);
 		const me = this.constructor;
 		const entries: [string, unknown][] = Object.entries(me);

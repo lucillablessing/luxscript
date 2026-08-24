@@ -1,3 +1,9 @@
+export function Fail(reason) {
+    return Promise.reject(reason);
+}
+export function Ok(value) {
+    return Promise.resolve(value);
+}
 export function cached(f) {
     const cache = new WeakMap();
     return it => cache.getOrInsertComputed(it, () => f(it));
@@ -5,6 +11,9 @@ export function cached(f) {
 export function debug(it, ...more) {
     console.log(it, ...more);
     return it;
+}
+export function panic(it) {
+    throw it;
 }
 export function typeOf(it) {
     if (it === null) {
