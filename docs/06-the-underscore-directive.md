@@ -220,7 +220,7 @@ export { Multiline as Example };
 
 ## placeholders for IDs and classes
 
-the meaning of the placeholders for assigning IDs and classes (`&`, `*`, `&+`, `*+`, etc.) is to be replaced with the tag name of either the current element (if no pluses are given) or one of its ancestors (walking “up” the node tree as many times as there are pluses). this is useful for methodologies such as [BEM](https://getbem.com/introduction/), especially when combined with the shorthand of setting the whole `_` directive as a boolean attribute to mean `.&`. the difference between `&` and `*` is that `&` ignores native HTML elements when going up the tree, while `*` does not. in either case, the name found is converted to kebab case.
+the meaning of the placeholders for assigning IDs and classes (`&`, `*`, `&+`, `*+`, etc.) is to be replaced with the tag name of either the current element (if no pluses are given) or one of its ancestors (walking “up” the node tree as many times as there are pluses). the difference between `&` and `*` is that `&` ignores native HTML elements when going up the tree, while `*` does not. in either case, the name found is converted to kebab case. this is useful for methodologies such as [BEM](https://getbem.com/introduction/), especially when combined with the shorthand of using an empty segment (just `#` or `.` with no name after it) to mean `&`, or even setting the whole `_` directive as a boolean attribute to mean `.&`.
 
 ```tsx
 // tsc/components/placeholder-demo.tsx
@@ -243,6 +243,7 @@ const PlaceholderDemo: Lux.Component = () => {
 			<Text _="*">this, however, isn't, because we're not skipping p</Text>
 			<Box>this is a Box</Box>
 			<Text _="&+__&">ancestors allow for BEM-style combinators</Text>
+			<Text _="#..classy">empty segments are also &amp;!</Text>
 		</>
 	);
 };
@@ -258,6 +259,7 @@ export { PlaceholderDemo as Example };
 <p class="p">this, however, isn't, because we're not skipping p</p>
 <div class="box">this is a Box</div>
 <p class="placeholder-demo__text">ancestors allow for BEM-style combinators</p>
+<p id="text" class="classy text">empty segments are also &amp;!</p>
 ```
 
 by the way, if you want to attach the `_` directive to a *fragment* (a `<>`…`</>` thingy), you can do so by explicitly rendering the `Fragment` component, which is what `<>`…`</>` does under the hood. it's also known as `_`, to be a bit less intrusive.

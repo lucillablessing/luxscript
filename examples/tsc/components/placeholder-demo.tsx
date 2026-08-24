@@ -16,6 +16,7 @@ const PlaceholderDemo: Lux.Component = () => {
 			<Text _="*">this, however, isn't, because we're not skipping p</Text>
 			<Box>this is a Box</Box>
 			<Text _="&+__&">ancestors allow for BEM-style combinators</Text>
+			<Text _="#..classy">empty segments are also &amp;!</Text>
 		</>
 	);
 };
