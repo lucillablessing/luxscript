@@ -434,7 +434,7 @@ async function resolveName({ name, parentChain, tag, }) {
             "name": name,
             "parentNames": parentChain.map(getTag),
             "requiredLength": index + 1,
-            "tag": drawStartingTagSafe({ "tag": tag }),
+            "tag": tag,
         })) : Ok(new Map([
             ...state,
             [match, kebabCase(getTag(parentNode))],
