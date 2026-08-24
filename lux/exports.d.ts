@@ -1,11 +1,13 @@
 import * as Lux from "./lux.ts";
 import * as LuxTypes from "./helpers/types.ts";
+export import AnnotationType = Lux.LuxAnnotationLike;
 export import AnyProps = Lux.AnyProps;
 export import Component = Lux.LuxComponent;
 export import ComponentIn = Lux.LuxComponentIn;
 export import ComponentOf = Lux.LuxComponentOf;
 export import ComponentOut = Lux.LuxComponentOut;
 export import DeclareIntrinsicElements = Lux.LuxDeclareIntrinsicElements;
+export import DirectivesType = Lux.LuxDirectivesLike;
 export import ForwardPipe = Lux.LuxForwardPipe;
 export import ForwardPipeIn = Lux.LuxForwardPipeIn;
 export import ForwardPipeOut = Lux.LuxForwardPipeOut;

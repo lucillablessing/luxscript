@@ -166,7 +166,7 @@ export declare class LuxVirtualNode<P extends Props, C extends LuxRenderable> im
     readonly inner: LuxVirtualNodeInnerExistential;
     constructor(inner: LuxVirtualNodeInnerInterface<P, C>);
 }
-type LuxAnnotationLike = (undefined | null | boolean | string | Iterable<LuxAnnotationLike>);
+export type LuxAnnotationLike = (undefined | null | boolean | string | Iterable<LuxAnnotationLike>);
 declare const $annotation = "_";
 declare const $classList = "class:list";
 declare const $styleSet = "style:set";
@@ -178,8 +178,8 @@ type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
     [$classList]: LuxClassesLike;
     [$styleSet]: LuxStyleSetLike;
 }>;
-export type LuxDirectives = Undepartial<LuxFullDirectives>;
-type LuxDirectivesLike = Nullish<LuxDirectives>;
+type LuxDirectives = Undepartial<LuxFullDirectives>;
+export type LuxDirectivesLike = Nullish<LuxDirectives>;
 type LuxDirectivesAndChildren = Merge<LuxDirectives, LuxMaybeChildrenProp>;
 type LuxDirectivesAnd<P extends Props = Props> = P & LuxDirectivesLike;
 type LuxNullishDirectivesAnd<P extends Props = Props> = Nullish<LuxDirectivesAnd<P>>;

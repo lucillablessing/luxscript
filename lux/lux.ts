@@ -764,7 +764,7 @@ const AnnotationBannedCharacters = [
 
 type LuxAnnotationSigils = (typeof AnnotationSigils)[number];
 
-type LuxAnnotationLike = (
+export type LuxAnnotationLike = (
 	| undefined
 	| null
 	| boolean
@@ -961,8 +961,8 @@ type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
 	[$styleSet]:   LuxStyleSetLike;
 }>;
 
-export type LuxDirectives = Undepartial<LuxFullDirectives>;
-type LuxDirectivesLike    = Nullish<LuxDirectives>;
+type LuxDirectives            = Undepartial<LuxFullDirectives>;
+export type LuxDirectivesLike = Nullish<LuxDirectives>;
 
 type LuxDirectivesAndChildren = Merge<LuxDirectives, LuxMaybeChildrenProp>;
 
