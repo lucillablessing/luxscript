@@ -94,8 +94,8 @@ export const $commentKey = Symbol("$comment");
 export const $fragmentKey = Symbol("$fragment");
 export const $doctypeKey = Symbol("$doctype");
 export const $contextKey = Symbol("$context");
-export const $key = Symbol("key");
-export const $with = Symbol("with");
+export const $key = Symbol("$key");
+export const $with = Symbol("$with");
 export const $comment = {
     [$key]: $commentKey,
 };
@@ -305,7 +305,7 @@ function annotationFrom(source) {
     return (source == null ? [] :
         source === false ? [] :
             source === true ? [".&"] :
-                typeof source === "string" ? [source] :
+                typeof source === "string" ? source.trim().split(/\s+/) :
                     [...source].flat(Infinity).flatMap(annotationFrom));
 }
 function desigilAnnotation(state) {
@@ -334,12 +334,10 @@ function parseAnnotationSegments(annotation) {
         return Ok({ "classes": [] });
     }
     else {
-        const segments = annotation.split(LuxRegex.annotationSegmentBorder("g"));
-        return promiseReduce(segments, (state, segment) => {
+        return promiseReduce(annotation.split(LuxRegex.annotationSegmentBorder("g")), (state, segment) => {
             const { id, classes } = state;
             return (segment.startsWith("#") ? (id != null ? Fail(LuxError.multipleIds({
                 "annotation": annotation,
-                "segments": segments,
             })) : Ok({
                 ...state,
                 "id": deprefix("#", segment) || "&",
@@ -362,12 +360,15 @@ async function parseAnnotationSingle(annotation) {
 }
 function parseAnnotation(source) {
     return promiseReduce(annotationFrom(source), async (state, it) => {
-        const next = await parseAnnotationSingle(it);
-        return {
-            "id": (state["id"] ?? next["id"]),
-            "classes": [...state["classes"], ...next["classes"]],
-            "metadata": { ...state["metadata"], ...next["metadata"] },
-        };
+        const { "id": currentId, "classes": currentClasses, "metadata": currentMetadata, } = state;
+        const { "id": nextId, "classes": nextClasses, "metadata": nextMetadata, } = await parseAnnotationSingle(it);
+        return (currentId != null && nextId != null ?
+            Fail(LuxError.multipleIds({ "annotation": source })) :
+            Ok({
+                "id": (currentId ?? nextId),
+                "classes": [...currentClasses, ...nextClasses],
+                "metadata": { ...currentMetadata, ...nextMetadata },
+            }));
     }, Ok({ "classes": [] }));
 }
 const $annotation = "_";
@@ -1761,8 +1762,7 @@ class LuxParadox extends LuxErrorOrParadox {
         "may not contain certain characters such as `/`, `=`, or `>`");
     LuxError.multipleIds = luxErrorOf("an annotation may only have at most 1 ID, but " +
         "multiple IDs were found inside of " +
-        "annotation {{annotation|d}}. " +
-        "the list of segments was {{segments|d}}.");
+        "annotation {{annotation|d}}");
     LuxError.notEnoughParents = luxErrorOf("parent chain too short in the element " +
         "<{{tag}}/> when resolving name {{name|d}}; " +
         "required parent chain length {{requiredLength}}; " +

@@ -16,7 +16,9 @@ const UnderscoreDemo: Lux.Component = () => {
 		<>
 			<Text _=".look-a-class">classy!</Text>
 			<Text _="#my-id.classy.another-class">very classy!</Text>
+			<Text _="#my-id .classy .another-class">spaces work too</Text>
 			<Text _="just-a-class">first class can omit the dot</Text>
+			<Text _="#my-id just-a-class">can omit it after spaces too</Text>
 			<Text _="|">“block element”-like output!</Text>
 			<Text _=".classy|">this also works</Text>
 			<Text _="|.classy">so does this!</Text>
@@ -41,7 +43,9 @@ export { UnderscoreDemo as Example };
 
 <p class="look-a-class">classy!</p>
 <p id="my-id" class="another-class classy">very classy!</p>
+<p id="my-id" class="another-class classy">spaces work too</p>
 <p class="just-a-class">first class can omit the dot</p>
+<p id="my-id" class="just-a-class">can omit it after spaces too</p>
 <p>
 	“block element”-like output!
 </p>
@@ -59,7 +63,7 @@ export { UnderscoreDemo as Example };
 in other words, `_` can modify the layout of the output HTML nodes and easily add IDs and classes.
 
 the processing of `_` is done in three steps:
-* first, we try to coerce it into a string or an array of strings. deeper arrays are flattened, `undefined`, `null`, and `false` are ignored, and `true` is translated to the string `.&` (more on that below). in particular, this means that you can apply multiple annotations by just passing a tuple. if we end up with an array, we merge the annotation effects of each element.
+* first, we try to coerce it into a string or an array of strings. deeper arrays are flattened, `undefined`, `null`, and `false` are ignored, and `true` is translated to the string `.&` (more on that below). in particular, this means that you can apply multiple annotations by just passing a tuple. if we end up with an array, we merge the annotation effects of each element. space-separated strings are also split on whitespace.
 * in each string, we first strip it of special sigils at the beginning or the end (or both). these sigils control layout details, overriding the default layout of an HTML element determined by heuristics. the current list of these sigils is `~ = | ^ < > $`. you've already seen `|` in the example above; for the rest, [see below](#layout-sigils).
 * the remaining string is expected to be composed of segments beginning with either `#` or `.`, which apply IDs and classes respectively. the first segment may lack a prefix, in which case `.` is assumed. you can't pass multiple IDs; if you mistakenly do, luxscript will error. these segments may contain placeholders; these consist of either `&` or `*` followed by any number of `+` characters. [their meaning is explained below](#placeholders-for-ids-and-classes).
 

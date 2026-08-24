@@ -9,7 +9,9 @@ const UnderscoreDemo: Lux.Component = () => {
 		<>
 			<Text _=".look-a-class">classy!</Text>
 			<Text _="#my-id.classy.another-class">very classy!</Text>
+			<Text _="#my-id .classy .another-class">spaces work too</Text>
 			<Text _="just-a-class">first class can omit the dot</Text>
+			<Text _="#my-id just-a-class">can omit it after spaces too</Text>
 			<Text _="|">“block element”-like output!</Text>
 			<Text _=".classy|">this also works</Text>
 			<Text _="|.classy">so does this!</Text>
