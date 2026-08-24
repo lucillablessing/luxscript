@@ -9,7 +9,7 @@ export function isEmptyObject(it) {
         return true;
     }
 }
-export function isPlain(it) {
+export function isPlainObject(it) {
     if (typeof it !== "object" || it === null) {
         return false;
     }
@@ -17,11 +17,4 @@ export function isPlain(it) {
         const proto = Object.getPrototypeOf(it);
         return proto === Object.prototype || proto === null;
     }
-}
-export function objectReduce(object, f, initial) {
-    let state = initial;
-    for (const key in object) {
-        state = f(state, [key, object[key]]);
-    }
-    return state;
 }

@@ -21,7 +21,7 @@ import { compare, putFirst, putLastIf }  from "./helpers/compare.ts";
 import { displayFunction, format }       from "./helpers/display.ts";
 import { merge, mergeObject }            from "./helpers/merge.ts";
 import { cached, typeOf }                from "./helpers/misc.ts";
-import { isEmptyObject, isPlain }        from "./helpers/object.ts";
+import { isEmptyObject, isPlainObject }  from "./helpers/object.ts";
 import { Fail, Ok, promiseReduce }       from "./helpers/promise.ts";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.ts";
 import { Validator, mustBe }             from "./helpers/validate.ts";
@@ -439,7 +439,7 @@ export function createElement<
 	return (
 		tag == null || (
 			props != null && (
-				typeof props !== "object" || !isPlain(props)
+				typeof props !== "object" || !isPlainObject(props)
 			)
 		) ? (
 			Fail(LuxError.createElementWrongTypes({
@@ -943,7 +943,7 @@ async function classesFrom({
 					"tag":    tag,
 				}))
 			)).flat() :
-			isPlain(source) ?
+			isPlainObject(source) ?
 			Ok(classesFromObject(source)) :
 			Fail(LuxError.classListWrongType({
 				"tag":   tag,
@@ -1032,7 +1032,7 @@ function stylesToString({
 		// attribute won't break the whole page.
 		typeof styles === "string" ? Ok(styles.trim()) :
 		typeof styles === "object" ? (
-			!isPlain(styles) ? Fail(LuxError.styleSetWrongType({
+			!isPlainObject(styles) ? Fail(LuxError.styleSetWrongType({
 				"tag":   tag,
 				"type":  typeOf(styles),
 				"value": styles,

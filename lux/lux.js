@@ -5,7 +5,7 @@ import { compare, putFirst, putLastIf } from "./helpers/compare.js";
 import { displayFunction, format } from "./helpers/display.js";
 import { merge, mergeObject } from "./helpers/merge.js";
 import { cached, typeOf } from "./helpers/misc.js";
-import { isEmptyObject, isPlain } from "./helpers/object.js";
+import { isEmptyObject, isPlainObject } from "./helpers/object.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
 import { mustBe } from "./helpers/validate.js";
@@ -82,7 +82,7 @@ async function createVirtualElement(...inputs) {
 }
 export function createElement(...inputs) {
     const [tag, props] = inputs;
-    return (tag == null || (props != null && (typeof props !== "object" || !isPlain(props))) ? (Fail(LuxError.createElementWrongTypes({
+    return (tag == null || (props != null && (typeof props !== "object" || !isPlainObject(props))) ? (Fail(LuxError.createElementWrongTypes({
         "tag": tag,
         "props": props,
         "tagType": typeOf(tag),
@@ -331,7 +331,7 @@ async function classesFrom({ source, tag, }) {
                         "source": it,
                         "tag": tag,
                     })))).flat() :
-                    isPlain(source) ?
+                    isPlainObject(source) ?
                         Ok(classesFromObject(source)) :
                         Fail(LuxError.classListWrongType({
                             "tag": tag,
@@ -376,7 +376,7 @@ async function styleObjectToString({ styles, tag, }) {
 function stylesToString({ styles, tag, }) {
     return (typeof styles === "boolean" ? Ok(undefined) :
         typeof styles === "string" ? Ok(styles.trim()) :
-            typeof styles === "object" ? (!isPlain(styles) ? Fail(LuxError.styleSetWrongType({
+            typeof styles === "object" ? (!isPlainObject(styles) ? Fail(LuxError.styleSetWrongType({
                 "tag": tag,
                 "type": typeOf(styles),
                 "value": styles,
