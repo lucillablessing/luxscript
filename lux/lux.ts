@@ -1115,18 +1115,19 @@ async function resolveName({
 	const replacements = await promiseReduce<string, Map<string, string>>(
 		name.matchAll(LuxRegex.directivesSlot("g")).map(([match, ]) => match),
 		(state, match) => {
-			const index       = match.length - 1;
-			const isStarMatch = match[0] === "*";
-			const parentNode  = (
+			const index           = match.length - 1;
+			const isStarMatch     = match[0] === "*";
+			const usedParentChain = (
 				isStarMatch ?
 				parentChain :
 				parentChain.filter(it => it.type === "virtual")
-			)[index];
+			);
+			const parentNode = usedParentChain[index];
 			return (
 				parentNode == null ? Fail(LuxError.notEnoughParents({
-					"length":         parentChain.length,
+					"length":         usedParentChain.length,
 					"name":           name,
-					"parentNames":    parentChain.map(getTag),
+					"parentNames":    usedParentChain.map(getTag),
 					"requiredLength": index + 1,
 					"tag":            tag,
 				})) : Ok(new Map([
