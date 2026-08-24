@@ -24,7 +24,7 @@ import { cached, typeOf }                from "./helpers/misc.ts";
 import { isEmptyObject, isPlainObject }  from "./helpers/object.ts";
 import { Fail, Ok, promiseReduce }       from "./helpers/promise.ts";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.ts";
-import { Validator, mustBe }             from "./helpers/validate.ts";
+import { Validator, validate }           from "./helpers/validate.ts";
 
 
 
@@ -227,6 +227,123 @@ export namespace JSX {
 	export type ElementType              = LuxElementType;
 	export type IntrinsicAttributes      = LuxDirectivesLike;
 	export type IntrinsicElements        = LuxIntrinsicElementsInternal;
+}
+
+
+
+/*╶──────────────────────────────────────────────────────────────────────╴*\
+│                                                                          │
+│       %%%%%    %%%%%%    %%%%%   %%%%%%    %%%%%   %%%%%%    %%%%%       │
+│       %%  %%   %%       %%         %%     %%       %%       %%           │
+│       %%%%%    %%%%%    %% %%%     %%     %%       %%%%%     %%%%        │
+│       %%  %%   %%       %%  %%     %%     %%       %%           %%       │
+│       %%  %%   %%%%%%    %%%%    %%%%%%    %%%%%   %%%%%%   %%%%%        │
+│                                                                          │
+\*╶──────────────────────────────────────────────────────────────────────╴*/
+
+
+
+function luxRegex(
+	flags:   string,
+	pattern: string,
+): (moreFlags?: string) => RegExp {
+	const regex = new RegExp(pattern, flags);
+	return function(moreFlags = "") {
+		return new RegExp(regex, flags + moreFlags);
+	};
+}
+
+
+namespace LuxRegex {
+	export const annotationSegmentBorder = luxRegex("",
+		"(?<!"        /* preceded by not:                                 */ +
+			"^"       /*     beginning of text (so that `split()` doesn't
+			.                capture an empty string right at the start)  */ +
+		")"           /* end,                                             */ +
+		"(?="         /* followed by:                                     */ +
+			"[#.]"    /*     literal `#` (ID segment)
+			.                or literal `.` (class segment)               */ +
+		")"           /* end. (the actual capture is an empty string)     */ ,
+	);
+
+	// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
+	export const attributeName = luxRegex("u",
+		"^"                  /* beginning of text,                        */ +
+		"[^"                 /* then not one of:                          */ +
+			"\\x00-\\x20"    /*     ASCII controls/whitespace,            */ +
+			'"'              /*     literal `"`,                          */ +
+			"'"              /*     literal `'`,                          */ +
+			">"              /*     literal `>`,                          */ +
+			"/"              /*     literal `/`,                          */ +
+			"="              /*     or literal `=`                        */ +
+		"]+"                 /* end,                                      */ +
+		"$"                  /* then end of text.                         */ ,
+	);
+
+	// https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
+	export const characterReference = luxRegex("",
+		"^"                        /* beginning of text,                  */ +
+		"&"                        /* then literal `&`,                   */ +
+		"(?:"                      /* then:                               */ +
+			"["                    /*     one of:                         */ +
+				"A-Za-z0-9"        /*         ASCII letters/digits        */ +
+			"]+"                   /*     end, some number of times
+			.                             (named character references),   */ +
+			"|#"                   /*     or else literal `#`,            */ +
+			"(?<decimal>"          /*     then a group called “decimal”   */ +
+				"["                /*         with one of:                */ +
+					"0-9"          /*             ASCII digits            */ +
+				"]+"               /*         end, some number of times   */ +
+			")"                    /*     end
+			.                             (decimal character references), */ +
+			"|#"                   /*     or else literal `#`,            */ +
+			"[xX]"                 /*     then letter `x` ignoring case,  */ +
+			"(?<hex>"              /*     then a group called “hex”       */ +
+				"["                /*         with one of:                */ +
+					"0-9A-Fa-f"    /*             ASCII hex digits        */ +
+				"]+"               /*         end, some number of times   */ +
+			")"                    /*     end (hex character references)  */ +
+		")"                        /* end,                                */ +
+		";"                        /* then literal `;`,                   */ +
+		"$"                        /* then end of text.                   */ ,
+	);
+
+	export const directivesSlot = luxRegex("",
+		"[&*]"    /* literal `&` (parent from the virtual ones only),
+		.            or literal `*` (atomic or virtual parent),           */ +
+		"\\+*"    /* then literal `+`, any number of times.               */ ,
+	);
+
+	// https://dom.spec.whatwg.org/#namespaces
+	export const tagName = luxRegex("u",
+		"^"                         /* beginning of text,                 */ +
+		"(?:"                       /* then:                              */ +
+			"[A-Za-z]"              /*     an ASCII letter,               */ +
+			"[^"                    /*     then not one of:               */ +
+				"\\x00-\\x20"       /*         ASCII controls/whitespace, */ +
+				"/"                 /*         literal `/`,               */ +
+				">"                 /*         or literal `>`             */ +
+			"]*"                    /*     end, any number of times       */ +
+		")"                         /* end,                               */ +
+		"|(?:"                      /* or else:                           */ +
+			"(?:"                   /*     the following:                 */ +
+				":"                 /*         literal `:`,               */ +
+				"|_"                /*         or else literal `_`,       */ +
+				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
+			")"                     /*     end,                           */ +
+			"(?:"                   /*     then:                          */ +
+				"["                 /*         one of:                    */ +
+					"A-Za-z0-9"     /*             ASCII letters/digits,  */ +
+					"."             /*             literal `.`,           */ +
+					":"             /*             literal `:`,           */ +
+					"_"             /*             literal `_`,           */ +
+					"-"             /*             or literal `-`         */ +
+				"]"                 /*         end,                       */ +
+				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
+			")*"                    /*     end, any number of times       */ +
+		")"                         /* end,                               */ +
+		"$"                         /* then end of text.                  */ ,
+	);
 }
 
 
@@ -2082,35 +2199,41 @@ class LuxSettings implements LuxSettingsInterface {
 
 
 namespace LuxSettings {
-	export const schema: () => Validator = () => (
-		mustBe.shape({
-			"additionalEscapes":     mustBe.objectOfPairs(
-				mustBe.custom(
-					"<correct [character, escape] pair>",
-					validateCharacterReference,
-				),
+	export const schema: Validator = (
+		validate.shape({
+			"allCapsDoctype":        validate.boolean,
+			"documentType":          validate.oneOf(DocumentTypes),
+			"finalNewline":          validate.boolean,
+			"htmlVoidTrailingSlash": validate.boolean,
+			"indentationString":     validate.match(/^[ \t]*$/),
+			"indentHtmlTag":         validate.boolean,
+			"newlineString":         validate.match(/^[\r\n]*$/),
+			"trailingSlash":         validate.oneOf(TrailingSlashModes),
+			"xmlEmptyElementsVoid":  validate.boolean,
+			"additionalEscapes":     (
+				validate.objectOfPairs(
+					validate.custom(
+						"<correct [character, escape] pair>",
+						validateCharacterReference,
+					),
+				)
 			),
-			"allCapsDoctype":        mustBe.boolean,
-			"contextSwitchElements": mustBe.objectOfPairs(
-				mustBe.tuple([
-					mustBe.matching(LuxRegex.tagName()),
-					mustBe.oneOf(DocumentTypes),
-				]),
+			"contextSwitchElements": (
+				validate.objectOfPairs(
+					validate.tuple([
+						validate.match(LuxRegex.tagName()),
+						validate.oneOf(DocumentTypes),
+					]),
+				)
 			),
-			"documentType":          mustBe.oneOf(DocumentTypes),
-			"finalNewline":          mustBe.boolean,
-			"htmlVoidElements":      mustBe.objectOfPairs(
-				mustBe.tuple([
-					mustBe.matching(LuxRegex.tagName()),
-					mustBe.exactly(true),
-				]),
+			"htmlVoidElements": (
+				validate.objectOfPairs(
+					validate.tuple([
+						validate.match(LuxRegex.tagName()),
+						validate.exactly(true),
+					]),
+				)
 			),
-			"htmlVoidTrailingSlash": mustBe.boolean,
-			"indentationString":     mustBe.matching(/^[ \t]*$/),
-			"indentHtmlTag":         mustBe.boolean,
-			"newlineString":         mustBe.matching(/^[\r\n]*$/),
-			"trailingSlash":         mustBe.oneOf(TrailingSlashModes),
-			"xmlEmptyElementsVoid":  mustBe.boolean,
 		} as const satisfies AllKeysOf<LuxSettingsInterface, Validator>)
 	);
 
@@ -2118,26 +2241,32 @@ namespace LuxSettings {
 	export function init(
 		settings: Partial<LuxSettingsInterface> | undefined,
 	): LuxSettingsInterface {
-		const m = mergeObject(settings, DefaultSettings);
-		return {
-			"additionalEscapes":     m("additionalEscapes"),
-			"allCapsDoctype":        m("allCapsDoctype"),
-			"contextSwitchElements": m("contextSwitchElements"),
-			"documentType":          m("documentType"),
-			"finalNewline":          m("finalNewline"),
-			"htmlVoidElements":      m("htmlVoidElements"),
-			"htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
-			"indentationString":     m("indentationString"),
-			"indentHtmlTag":         m("indentHtmlTag"),
-			"newlineString":         m("newlineString"),
-			"trailingSlash":         m("trailingSlash"),
-			"xmlEmptyElementsVoid":  m("xmlEmptyElementsVoid"),
-		};
+		if (settings == null) {
+			return DefaultSettings;
+		} else {
+			const m = mergeObject(settings, DefaultSettings);
+			return {
+				"additionalEscapes":     m("additionalEscapes"),
+				"allCapsDoctype":        m("allCapsDoctype"),
+				"contextSwitchElements": m("contextSwitchElements"),
+				"documentType":          m("documentType"),
+				"finalNewline":          m("finalNewline"),
+				"htmlVoidElements":      m("htmlVoidElements"),
+				"htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
+				"indentationString":     m("indentationString"),
+				"indentHtmlTag":         m("indentHtmlTag"),
+				"newlineString":         m("newlineString"),
+				"trailingSlash":         m("trailingSlash"),
+				"xmlEmptyElementsVoid":  m("xmlEmptyElementsVoid"),
+			};
+		}
 	}
 
 
-	export function validate(settings: LuxSettingsInterface): Promise<void> {
-		const maybeWrongSetting = LuxSettings.schema()(settings);
+	export function validateThem(
+		settings: LuxSettingsInterface,
+	): Promise<void> {
+		const maybeWrongSetting = validate(LuxSettings.schema, settings);
 		if (maybeWrongSetting == null) {
 			return Ok(undefined);
 		} else {
@@ -2813,15 +2942,19 @@ export async function runSite(
 
 
 class LuxRenderer extends LuxTraverser<string> {
-	readonly #settings: LuxSettings;
-	#documentType:      LuxDocumentType;
-	#escapeInProps:     LuxHtmlEscapes;
-	#escapeInText:      LuxHtmlEscapes;
-	#indentation:       number = 0;
+	readonly #escapeInProps:     LuxHtmlEscapes;
+	readonly #escapeInText:      LuxHtmlEscapes;
+	readonly #settings:          LuxSettings;
+	readonly #settingsWereEmpty: boolean;
+	#documentType:               LuxDocumentType;
+	#indentation:                number = 0;
 
 	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
 		super("");
-		this.#settings      = new LuxSettings(settings);
+		this.#settings          = new LuxSettings(settings);
+		this.#settingsWereEmpty = (
+			settings == null || isEmptyObject(settings)
+		);
 		this.#documentType  = this.#settings.documentType;
 		this.#escapeInProps = {
 			...this.#settings.additionalEscapes,
@@ -2883,7 +3016,9 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 	async #asyncDoAtStart(): Promise<void> {
-		await LuxSettings.validate(this.#settings);
+		if (!this.#settingsWereEmpty) {
+			await LuxSettings.validateThem(this.#settings);
+		}
 	}
 
 
@@ -3060,123 +3195,6 @@ class LuxRenderer extends LuxTraverser<string> {
 			default:        unreachable(at);
 		}
 	}
-}
-
-
-
-/*╶──────────────────────────────────────────────────────────────────────╴*\
-│                                                                          │
-│       %%%%%    %%%%%%    %%%%%   %%%%%%    %%%%%   %%%%%%    %%%%%       │
-│       %%  %%   %%       %%         %%     %%       %%       %%           │
-│       %%%%%    %%%%%    %% %%%     %%     %%       %%%%%     %%%%        │
-│       %%  %%   %%       %%  %%     %%     %%       %%           %%       │
-│       %%  %%   %%%%%%    %%%%    %%%%%%    %%%%%   %%%%%%   %%%%%        │
-│                                                                          │
-\*╶──────────────────────────────────────────────────────────────────────╴*/
-
-
-
-function luxRegex(
-	flags:   string,
-	pattern: string,
-): (moreFlags?: string) => RegExp {
-	const regex = new RegExp(pattern, flags);
-	return function(moreFlags = "") {
-		return new RegExp(regex, flags + moreFlags);
-	};
-}
-
-
-namespace LuxRegex {
-	export const annotationSegmentBorder = luxRegex("",
-		"(?<!"        /* preceded by not:                                 */ +
-			"^"       /*     beginning of text (so that `split()` doesn't
-			.                capture an empty string right at the start)  */ +
-		")"           /* end,                                             */ +
-		"(?="         /* followed by:                                     */ +
-			"[#.]"    /*     literal `#` (ID segment)
-			.                or literal `.` (class segment)               */ +
-		")"           /* end. (the actual capture is an empty string)     */ ,
-	);
-
-	// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
-	export const attributeName = luxRegex("u",
-		"^"                  /* beginning of text,                        */ +
-		"[^"                 /* then not one of:                          */ +
-			"\\x00-\\x20"    /*     ASCII controls/whitespace,            */ +
-			'"'              /*     literal `"`,                          */ +
-			"'"              /*     literal `'`,                          */ +
-			">"              /*     literal `>`,                          */ +
-			"/"              /*     literal `/`,                          */ +
-			"="              /*     or literal `=`                        */ +
-		"]+"                 /* end,                                      */ +
-		"$"                  /* then end of text.                         */ ,
-	);
-
-	// https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
-	export const characterReference = luxRegex("",
-		"^"                        /* beginning of text,                  */ +
-		"&"                        /* then literal `&`,                   */ +
-		"(?:"                      /* then:                               */ +
-			"["                    /*     one of:                         */ +
-				"A-Za-z0-9"        /*         ASCII letters/digits        */ +
-			"]+"                   /*     end, some number of times
-			.                             (named character references),   */ +
-			"|#"                   /*     or else literal `#`,            */ +
-			"(?<decimal>"          /*     then a group called “decimal”   */ +
-				"["                /*         with one of:                */ +
-					"0-9"          /*             ASCII digits            */ +
-				"]+"               /*         end, some number of times   */ +
-			")"                    /*     end
-			.                             (decimal character references), */ +
-			"|#"                   /*     or else literal `#`,            */ +
-			"[xX]"                 /*     then letter `x` ignoring case,  */ +
-			"(?<hex>"              /*     then a group called “hex”       */ +
-				"["                /*         with one of:                */ +
-					"0-9A-Fa-f"    /*             ASCII hex digits        */ +
-				"]+"               /*         end, some number of times   */ +
-			")"                    /*     end (hex character references)  */ +
-		")"                        /* end,                                */ +
-		";"                        /* then literal `;`,                   */ +
-		"$"                        /* then end of text.                   */ ,
-	);
-
-	export const directivesSlot = luxRegex("",
-		"[&*]"    /* literal `&` (parent from the virtual ones only),
-		.            or literal `*` (atomic or virtual parent),           */ +
-		"\\+*"    /* then literal `+`, any number of times.               */ ,
-	);
-
-	// https://dom.spec.whatwg.org/#namespaces
-	export const tagName = luxRegex("u",
-		"^"                         /* beginning of text,                 */ +
-		"(?:"                       /* then:                              */ +
-			"[A-Za-z]"              /*     an ASCII letter,               */ +
-			"[^"                    /*     then not one of:               */ +
-				"\\x00-\\x20"       /*         ASCII controls/whitespace, */ +
-				"/"                 /*         literal `/`,               */ +
-				">"                 /*         or literal `>`             */ +
-			"]*"                    /*     end, any number of times       */ +
-		")"                         /* end,                               */ +
-		"|(?:"                      /* or else:                           */ +
-			"(?:"                   /*     the following:                 */ +
-				":"                 /*         literal `:`,               */ +
-				"|_"                /*         or else literal `_`,       */ +
-				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
-			")"                     /*     end,                           */ +
-			"(?:"                   /*     then:                          */ +
-				"["                 /*         one of:                    */ +
-					"A-Za-z0-9"     /*             ASCII letters/digits,  */ +
-					"."             /*             literal `.`,           */ +
-					":"             /*             literal `:`,           */ +
-					"_"             /*             literal `_`,           */ +
-					"-"             /*             or literal `-`         */ +
-				"]"                 /*         end,                       */ +
-				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
-			")*"                    /*     end, any number of times       */ +
-		")"                         /* end,                               */ +
-		"$"                         /* then end of text.                  */ ,
-	);
 }
 
 

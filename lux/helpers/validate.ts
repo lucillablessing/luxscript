@@ -10,7 +10,7 @@ export type Validator = (
 ) => ValidationResult;
 
 
-function path(keys: (string | number)[] = []): string {
+function keyPath(keys: (string | number)[] = []): string {
 	return keys.map(it => (
 		typeof it === "number" ? `[${it}]` : it
 	)).join(".").replaceAll(".[", "[");
@@ -53,7 +53,7 @@ function mustBeA(expectedType: string): Validator {
 	return function(it, keys) {
 		return typeof it === expectedType ? undefined : {
 			"expected": expectedType,
-			"path":     path(keys),
+			"path":     keyPath(keys),
 			"value":    it,
 		};
 	};
@@ -67,7 +67,7 @@ function mustBeACustom(
 	return function(it, keys) {
 		return customPredicate(it) ? undefined : {
 			"expected": expectedType,
-			"path":     path(keys),
+			"path":     keyPath(keys),
 			"value":    it,
 		};
 	};
@@ -78,11 +78,26 @@ function mustBeATupleOf(
 	schema: Validator[] | readonly Validator[],
 ): Validator {
 	return function(it, keys) {
-		return (
-			!Array.isArray(it) ?
-			validateAlwaysFail("array")(it, keys) :
-			validateAllKeys(schema, it.entries(), keys)
-		);
+		if (!Array.isArray(it)) {
+			return validateAlwaysFail("array")(it, keys);
+		} else {
+			const array: unknown[] = it;
+			return validateAllKeys(schema, array.entries(), keys);
+		}
+	};
+}
+
+
+function mustBeAnArrayOf(
+	schema: Validator,
+): Validator {
+	return function(it, keys) {
+		if (!Array.isArray(it)) {
+			return validateAlwaysFail("array")(it, keys);
+		} else {
+			const array: unknown[] = it;
+			return validateAll(schema, array.entries(), keys);
+		}
 	};
 }
 
@@ -104,7 +119,7 @@ function mustBeExactly(something: unknown): Validator {
 	return function(it, keys) {
 		return it === something ? undefined : {
 			"expected": String(something),
-			"path":     path(keys),
+			"path":     keyPath(keys),
 			"value":    it,
 		};
 	};
@@ -154,26 +169,34 @@ function validateAlwaysSucceed(label?: string): Validator {
 }
 
 
-export const mustBe = {
-	impossible:    validateAlwaysFail,
-	anything:      validateAlwaysSucceed,
-	custom:        mustBeACustom,
-	exactly:       mustBeExactly,
-	oneOf:         mustBeOneOf,
-	matching:      mustMatch,
-	shape:         mustBeOfShape,
-	objectOfPairs: mustBeAnObjectOfPairs,
-	tuple:         mustBeATupleOf,
-	undefined:     mustBeA("undefined"),
-	boolean:       mustBeA("boolean"),
-	string:        mustBeA("string"),
-	number:        mustBeA("number"),
-	bigint:        mustBeA("bigint"),
-	symbol:        mustBeA("symbol"),
-	function:      mustBeA("function"),
-	array:         mustBeACustom("array", Array.isArray),
-	null:          mustBeACustom("null", it => it === null),
-	object:        mustBeACustom("object", it => (
-		typeof it === "object" && it != null && !Array.isArray(it)
-	)),
-} as const;
+export const validate = Object.assign(
+	function(validator: Validator, it: unknown) {
+		return validator(it);
+	},
+	{
+		impossible:    validateAlwaysFail,
+		anything:      validateAlwaysSucceed,
+		custom:        mustBeACustom,
+		exactly:       mustBeExactly,
+		oneOf:         mustBeOneOf,
+		match:         mustMatch,
+		shape:         mustBeOfShape,
+		objectOfPairs: mustBeAnObjectOfPairs,
+		tuple:         mustBeATupleOf,
+		arrayOf:       mustBeAnArrayOf,
+		undefined:     mustBeA("undefined"),
+		boolean:       mustBeA("boolean"),
+		string:        mustBeA("string"),
+		number:        mustBeA("number"),
+		bigint:        mustBeA("bigint"),
+		symbol:        mustBeA("symbol"),
+		function:      mustBeA("function"),
+		array:         mustBeACustom("array", Array.isArray),
+		null:          mustBeACustom("null", it => it === null),
+		object:        mustBeACustom("object", it => (
+			typeof it === "object" &&
+			it !== null &&
+			!Array.isArray(it)
+		)),
+	} as const,
+);

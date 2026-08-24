@@ -8,7 +8,88 @@ import { cached, typeOf } from "./helpers/misc.js";
 import { isEmptyObject, isPlainObject } from "./helpers/object.js";
 import { Fail, Ok, promiseReduce } from "./helpers/promise.js";
 import { deprefix, desuffix, replaceBy } from "./helpers/string.js";
-import { mustBe } from "./helpers/validate.js";
+import { validate } from "./helpers/validate.js";
+function luxRegex(flags, pattern) {
+    const regex = new RegExp(pattern, flags);
+    return function (moreFlags = "") {
+        return new RegExp(regex, flags + moreFlags);
+    };
+}
+var LuxRegex;
+(function (LuxRegex) {
+    LuxRegex.annotationSegmentBorder = luxRegex("", "(?<!" +
+        "^"
+        +
+            ")" +
+        "(?=" +
+        "[#.]"
+        +
+            ")");
+    LuxRegex.attributeName = luxRegex("u", "^" +
+        "[^" +
+        "\\x00-\\x20" +
+        '"' +
+        "'" +
+        ">" +
+        "/" +
+        "=" +
+        "]+" +
+        "$");
+    LuxRegex.characterReference = luxRegex("", "^" +
+        "&" +
+        "(?:" +
+        "[" +
+        "A-Za-z0-9" +
+        "]+"
+        +
+            "|#" +
+        "(?<decimal>" +
+        "[" +
+        "0-9" +
+        "]+" +
+        ")"
+        +
+            "|#" +
+        "[xX]" +
+        "(?<hex>" +
+        "[" +
+        "0-9A-Fa-f" +
+        "]+" +
+        ")" +
+        ")" +
+        ";" +
+        "$");
+    LuxRegex.directivesSlot = luxRegex("", "[&*]"
+        +
+            "\\+*");
+    LuxRegex.tagName = luxRegex("u", "^" +
+        "(?:" +
+        "[A-Za-z]" +
+        "[^" +
+        "\\x00-\\x20" +
+        "/" +
+        ">" +
+        "]*" +
+        ")" +
+        "|(?:" +
+        "(?:" +
+        ":" +
+        "|_" +
+        "|[^\\x00-\\x7f]" +
+        ")" +
+        "(?:" +
+        "[" +
+        "A-Za-z0-9" +
+        "." +
+        ":" +
+        "_" +
+        "-" +
+        "]" +
+        "|[^\\x00-\\x7f]" +
+        ")*" +
+        ")" +
+        "$");
+})(LuxRegex || (LuxRegex = {}));
 export const $commentKey = Symbol("$comment");
 export const $fragmentKey = Symbol("$fragment");
 export const $doctypeKey = Symbol("$doctype");
@@ -941,46 +1022,51 @@ class LuxSettings {
     }
 }
 (function (LuxSettings) {
-    LuxSettings.schema = () => (mustBe.shape({
-        "additionalEscapes": mustBe.objectOfPairs(mustBe.custom("<correct [character, escape] pair>", validateCharacterReference)),
-        "allCapsDoctype": mustBe.boolean,
-        "contextSwitchElements": mustBe.objectOfPairs(mustBe.tuple([
-            mustBe.matching(LuxRegex.tagName()),
-            mustBe.oneOf(DocumentTypes),
-        ])),
-        "documentType": mustBe.oneOf(DocumentTypes),
-        "finalNewline": mustBe.boolean,
-        "htmlVoidElements": mustBe.objectOfPairs(mustBe.tuple([
-            mustBe.matching(LuxRegex.tagName()),
-            mustBe.exactly(true),
-        ])),
-        "htmlVoidTrailingSlash": mustBe.boolean,
-        "indentationString": mustBe.matching(/^[ \t]*$/),
-        "indentHtmlTag": mustBe.boolean,
-        "newlineString": mustBe.matching(/^[\r\n]*$/),
-        "trailingSlash": mustBe.oneOf(TrailingSlashModes),
-        "xmlEmptyElementsVoid": mustBe.boolean,
+    LuxSettings.schema = (validate.shape({
+        "allCapsDoctype": validate.boolean,
+        "documentType": validate.oneOf(DocumentTypes),
+        "finalNewline": validate.boolean,
+        "htmlVoidTrailingSlash": validate.boolean,
+        "indentationString": validate.match(/^[ \t]*$/),
+        "indentHtmlTag": validate.boolean,
+        "newlineString": validate.match(/^[\r\n]*$/),
+        "trailingSlash": validate.oneOf(TrailingSlashModes),
+        "xmlEmptyElementsVoid": validate.boolean,
+        "additionalEscapes": (validate.objectOfPairs(validate.custom("<correct [character, escape] pair>", validateCharacterReference))),
+        "contextSwitchElements": (validate.objectOfPairs(validate.tuple([
+            validate.match(LuxRegex.tagName()),
+            validate.oneOf(DocumentTypes),
+        ]))),
+        "htmlVoidElements": (validate.objectOfPairs(validate.tuple([
+            validate.match(LuxRegex.tagName()),
+            validate.exactly(true),
+        ]))),
     }));
     function init(settings) {
-        const m = mergeObject(settings, DefaultSettings);
-        return {
-            "additionalEscapes": m("additionalEscapes"),
-            "allCapsDoctype": m("allCapsDoctype"),
-            "contextSwitchElements": m("contextSwitchElements"),
-            "documentType": m("documentType"),
-            "finalNewline": m("finalNewline"),
-            "htmlVoidElements": m("htmlVoidElements"),
-            "htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
-            "indentationString": m("indentationString"),
-            "indentHtmlTag": m("indentHtmlTag"),
-            "newlineString": m("newlineString"),
-            "trailingSlash": m("trailingSlash"),
-            "xmlEmptyElementsVoid": m("xmlEmptyElementsVoid"),
-        };
+        if (settings == null) {
+            return DefaultSettings;
+        }
+        else {
+            const m = mergeObject(settings, DefaultSettings);
+            return {
+                "additionalEscapes": m("additionalEscapes"),
+                "allCapsDoctype": m("allCapsDoctype"),
+                "contextSwitchElements": m("contextSwitchElements"),
+                "documentType": m("documentType"),
+                "finalNewline": m("finalNewline"),
+                "htmlVoidElements": m("htmlVoidElements"),
+                "htmlVoidTrailingSlash": m("htmlVoidTrailingSlash"),
+                "indentationString": m("indentationString"),
+                "indentHtmlTag": m("indentHtmlTag"),
+                "newlineString": m("newlineString"),
+                "trailingSlash": m("trailingSlash"),
+                "xmlEmptyElementsVoid": m("xmlEmptyElementsVoid"),
+            };
+        }
     }
     LuxSettings.init = init;
-    function validate(settings) {
-        const maybeWrongSetting = LuxSettings.schema()(settings);
+    function validateThem(settings) {
+        const maybeWrongSetting = validate(LuxSettings.schema, settings);
         if (maybeWrongSetting == null) {
             return Ok(undefined);
         }
@@ -995,7 +1081,7 @@ class LuxSettings {
             }));
         }
     }
-    LuxSettings.validate = validate;
+    LuxSettings.validateThem = validateThem;
 })(LuxSettings || (LuxSettings = {}));
 const WhenToIndentChildren = {
     "block": true,
@@ -1354,14 +1440,16 @@ export async function runSite(pages, settings, callback) {
         .map(([name, contents]) => callback(name, contents)));
 }
 class LuxRenderer extends LuxTraverser {
-    #settings;
-    #documentType;
     #escapeInProps;
     #escapeInText;
+    #settings;
+    #settingsWereEmpty;
+    #documentType;
     #indentation = 0;
     constructor(settings) {
         super("");
         this.#settings = new LuxSettings(settings);
+        this.#settingsWereEmpty = (settings == null || isEmptyObject(settings));
         this.#documentType = this.#settings.documentType;
         this.#escapeInProps = {
             ...this.#settings.additionalEscapes,
@@ -1402,7 +1490,9 @@ class LuxRenderer extends LuxTraverser {
         this.state += escapeHtml(String(text), this.#escapeInText);
     }
     async #asyncDoAtStart() {
-        await LuxSettings.validate(this.#settings);
+        if (!this.#settingsWereEmpty) {
+            await LuxSettings.validateThem(this.#settings);
+        }
     }
     #doAtEnd() {
         if (this.#settings.finalNewline) {
@@ -1574,87 +1664,6 @@ class LuxRenderer extends LuxTraverser {
         }
     };
 }
-function luxRegex(flags, pattern) {
-    const regex = new RegExp(pattern, flags);
-    return function (moreFlags = "") {
-        return new RegExp(regex, flags + moreFlags);
-    };
-}
-var LuxRegex;
-(function (LuxRegex) {
-    LuxRegex.annotationSegmentBorder = luxRegex("", "(?<!" +
-        "^"
-        +
-            ")" +
-        "(?=" +
-        "[#.]"
-        +
-            ")");
-    LuxRegex.attributeName = luxRegex("u", "^" +
-        "[^" +
-        "\\x00-\\x20" +
-        '"' +
-        "'" +
-        ">" +
-        "/" +
-        "=" +
-        "]+" +
-        "$");
-    LuxRegex.characterReference = luxRegex("", "^" +
-        "&" +
-        "(?:" +
-        "[" +
-        "A-Za-z0-9" +
-        "]+"
-        +
-            "|#" +
-        "(?<decimal>" +
-        "[" +
-        "0-9" +
-        "]+" +
-        ")"
-        +
-            "|#" +
-        "[xX]" +
-        "(?<hex>" +
-        "[" +
-        "0-9A-Fa-f" +
-        "]+" +
-        ")" +
-        ")" +
-        ";" +
-        "$");
-    LuxRegex.directivesSlot = luxRegex("", "[&*]"
-        +
-            "\\+*");
-    LuxRegex.tagName = luxRegex("u", "^" +
-        "(?:" +
-        "[A-Za-z]" +
-        "[^" +
-        "\\x00-\\x20" +
-        "/" +
-        ">" +
-        "]*" +
-        ")" +
-        "|(?:" +
-        "(?:" +
-        ":" +
-        "|_" +
-        "|[^\\x00-\\x7f]" +
-        ")" +
-        "(?:" +
-        "[" +
-        "A-Za-z0-9" +
-        "." +
-        ":" +
-        "_" +
-        "-" +
-        "]" +
-        "|[^\\x00-\\x7f]" +
-        ")*" +
-        ")" +
-        "$");
-})(LuxRegex || (LuxRegex = {}));
 function luxErrorOf(message) {
     return function self(details) {
         return new LuxError(self, message, details);
