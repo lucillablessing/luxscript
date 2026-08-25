@@ -2137,13 +2137,14 @@ const TrailingSlashModes = [
 type LuxDocumentType      = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
-type LuxHtmlEscapes      = Record<string, string>;
-type LuxHtmlVoidElements = Record<string, true>;
+type LuxContextSwitchElements = Record<string, LuxDocumentType>;
+type LuxHtmlEscapes           = Record<string, string>;
+type LuxHtmlVoidElements      = Record<string, true>;
 
 export type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
-	contextSwitchElements: Record<string, LuxDocumentType>;
+	contextSwitchElements: LuxContextSwitchElements;
 	documentType:          LuxDocumentType;
 	finalNewline:          boolean;
 	htmlVoidElements:      LuxHtmlVoidElements;
@@ -2164,10 +2165,15 @@ const DefaultVoidElements = {
 	"meta":  true,
 } as const satisfies LuxHtmlVoidElements;
 
+const DefaultContextSwitchElements = {
+	"math": "xml",
+	"svg":  "xml",
+} as const satisfies LuxContextSwitchElements;
+
 const DefaultSettings = {
 	"additionalEscapes":     {},
 	"allCapsDoctype":        false,
-	"contextSwitchElements": {},
+	"contextSwitchElements": DefaultContextSwitchElements,
 	"documentType":          "html",
 	"finalNewline":          true,
 	"htmlVoidElements":      DefaultVoidElements,

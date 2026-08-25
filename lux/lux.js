@@ -976,10 +976,14 @@ const DefaultVoidElements = {
     "link": true,
     "meta": true,
 };
+const DefaultContextSwitchElements = {
+    "math": "xml",
+    "svg": "xml",
+};
 const DefaultSettings = {
     "additionalEscapes": {},
     "allCapsDoctype": false,
-    "contextSwitchElements": {},
+    "contextSwitchElements": DefaultContextSwitchElements,
     "documentType": "html",
     "finalNewline": true,
     "htmlVoidElements": DefaultVoidElements,
@@ -1450,7 +1454,7 @@ class LuxRenderer extends LuxTraverser {
     constructor(settings) {
         super("");
         this.#settings = new LuxSettings(settings);
-        this.#settingsWereEmpty = (settings == null || Record.isEmpty(settings));
+        this.#settingsWereEmpty = settings == null || Record.isEmpty(settings);
         this.#documentType = this.#settings.documentType;
         this.#escapeInProps = {
             ...this.#settings.additionalEscapes,

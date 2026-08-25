@@ -26,16 +26,13 @@ this setting controls if the doctype declaration is emitted in all-caps (`<!DOCT
 ## `contextSwitchElements`
 
 * type: `Record<string, "html" | "xml">`
-* default: `{}`
+* default: `{ "math": "xml", "svg": "xml" }`
 
-this setting defines elements that act like a “barrier” for whether we're writing HTML or XML. these two are distinguished in luxscript because HTML and XML have different parsing rules (HTML has the concept of void elements, whereas in XML `<tag/>` is always equivalent to `<tag></tag>`). this setting exists because it's possible to nest XML documents inside an HTML document inline, for example with the `<svg>` element. if you want to do this, you could set `contextSwitchElements` to `{ "svg": "xml" }` in order to have luxscript switch to XML serializing rules whenever it's inside an `<svg>`.
+this setting defines elements that act like a “barrier” for whether we're writing HTML or XML. these two are distinguished in luxscript because HTML and XML have different parsing rules (HTML has the concept of void elements, whereas in XML `<tag/>` is always equivalent to `<tag></tag>`). this setting exists because it's possible to nest XML documents inside an HTML document inline, for example with the `<svg>` or `<math>` elements. in order to have luxscript switch to XML serializing rules whenever it's inside an `<svg>` or `<math>`, you can set `contextSwitchElements` to `{ "svg": "xml", "math": "xml" }` (which is in fact the default value).
 
-some more examples:
+more advanced behaviors are not included by default. for instance, an example of an *HTML* “barrier” that switches back into HTML mode from an XML document is the `<foreignObject>` element inside SVG. you could add it by specifying `{ "foreignObject": "html" }` in your settings.
 
-* another kind of “XML barrier” is the `<math>` element, containing inline MathML.
-* on the other hand, an example of an “HTML barrier” that switches back into HTML mode from an XML document is the `<foreignObject>` element inside SVG.
-
-a value for `contextSwitchElements` taking all of the above into account would be `{ "svg": "xml", "math": "xml", "foreignObject": "html" }`.
+being an object rather than a primitive, changing this setting *merges* with the default value, instead of *overwriting* it.
 
 
 ## `documentType`
