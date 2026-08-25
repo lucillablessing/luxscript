@@ -2,7 +2,7 @@
 
 luxscript supports a simple flavor of [React-style context](https://react.dev/learn/passing-data-deeply-with-context), for passing data deeply down an element subtree without the need to pass it through every component on the way. context works a little like CSS styles: once applied to a node in the tree, it's available in the entire subtree except in sub-sub-trees where it's overridden by a different value for the same context.
 
-to create a context, call the `createContext` function from the top-level module with no arguments. if you're using TypeScript, annotate it with the type of the context payload (typically an object with some specific shape, but any JavaScript value works; objects are just common to make them easier to extend later).
+to create a context, call the `createContext` function from the top-level module, with an optional string argument which is the name of the context used in error messages if something goes wrong. if you're using TypeScript, annotate it with the type of the context payload (typically an object with some specific shape, but any JavaScript value works; objects are just common to make them easier to extend later).
 
 ```ts
 // tsc/context/form-id-context.ts
