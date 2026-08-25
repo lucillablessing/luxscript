@@ -23,7 +23,7 @@ await files.writeFile(
 <samp>Hello World!</samp>
 ```
 
-`render` can optionally take a second argument, which is a [renderer settings](./12-renderer-settings.md) object; for that, see the corresponding section.
+`render` can optionally take a second argument, which is a [renderer settings](./11-renderer-settings.md) object; for that, see the corresponding section.
 
 if you want to render many luxscript components at once, use the `renderSite` or `runSite` functions. `renderSite` takes the same optional second argument as `render` (that is, a renderer settings object). however, its first argument is not a JSX expression, but rather a plain JavaScript object with arbitrary string keys and nullary luxscript function components as values. luxscript will attempt to render each one (passing it empty props and children; i.e. turning each function `Component` into `<Component/>`) and return a promise that resolves to a new object with the same keys and with the rendered HTML strings as values. if any component fails to render, the promise will immediately reject.
 

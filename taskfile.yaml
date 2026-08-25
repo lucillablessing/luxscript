@@ -18,6 +18,24 @@ tasks:
     - "node examples/main.js"
     - "node examples/refresh-docs.js"
 
+  "whatwg":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Refreshing HTML data from WHATWG..."
+    cmds:
+    - "tsc --project whatwg"
+    - "node whatwg/build.js"
+
+  "whatwg-update":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Refreshing HTML data from WHATWG..."
+    cmds:
+    - "tsc --project whatwg"
+    - "node whatwg/build.js write"
+
   "test":
     deps:
     - "build"
@@ -25,4 +43,4 @@ tasks:
     label:    "Running tests..."
     cmds:
     - "tsc --project tests"
-    - "node --test --no-strip-types"
+    - "node --no-strip-types --test --test-randomize"

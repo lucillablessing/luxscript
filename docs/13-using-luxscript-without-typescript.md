@@ -12,11 +12,11 @@ a few of the most crucial parts of the rendering lifecycle *do* typecheck their 
 * attributes written on HTML element nodes will be typechecked to ensure they are primitives.
 * the `class:list` and `style:set` directives will also have their values typechecked when they're being resolved.
 * the render functions will check the validity of the settings object, which includes type checking.
-* [as mentioned before, function components will check that they didn't return `undefined` or `Promise<undefined>`](./04-passing-children#children-types).
+* [as mentioned before, function components will check that they didn't return `undefined` or `Promise<undefined>`](./03-passing-children.md#children-types).
 
 
 ## using luxscript without TypeScript, but with JSX
 
-you can actually still use TypeScript (program) to transpile JSX, even if you don't want to write it in TypeScript (language)! TypeScript can be configured to allow JavaScript files in a compilation, and those can be JSX files. see the [recipes](./18-recipes.md).
+you can actually still use TypeScript (program) to transpile JSX, even if you don't want to write it in TypeScript (language)! TypeScript can be configured to allow JavaScript files in a compilation, and those can be JSX files. see the [recipes](./17-recipes.md).
 
-if you really don't like TypeScript (program), there's still other ways to transpile JSX. one example of an alternative JSX transpiler is [Babel](https://babeljs.io/). the [recipes](./18-recipes.md) chapter contains an example setup. Babel has some strange quirks, though, so really do consider using TypeScript instead.
+if you really don't like TypeScript (program), there's still other ways to transpile JSX. one example of an alternative JSX transpiler is [Babel](https://babeljs.io/). the [recipes](./17-recipes.md) chapter contains an example setup. Babel has some strange quirks, though, so really do consider using TypeScript instead.

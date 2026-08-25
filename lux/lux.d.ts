@@ -295,17 +295,12 @@ declare const DocumentTypes: readonly ["html", "xml"];
 declare const TrailingSlashModes: readonly ["compact", "comfortable", "spacious"];
 type LuxDocumentType = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
-type LuxContextSwitchElements = Record<string, LuxDocumentType>;
 type LuxHtmlEscapes = Record<string, string>;
-type LuxHtmlVoidElements = Record<string, true>;
 export type LuxSettingsInterface = {
     additionalEscapes: LuxHtmlEscapes;
     allCapsDoctype: boolean;
-    allowNonHtmlDoctype: boolean;
-    contextSwitchElements: LuxContextSwitchElements;
     documentType: LuxDocumentType;
     finalNewline: boolean;
-    htmlVoidElements: LuxHtmlVoidElements;
     htmlVoidTrailingSlash: boolean;
     indentationString: string;
     indentHtmlTag: boolean;

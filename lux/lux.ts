@@ -22,6 +22,7 @@ import { AllKeysFrom,
          unreachable }      from "./helpers/types.ts";
 import * as Compare         from "./helpers/compare.ts";
 import * as Display         from "./helpers/display.ts";
+import * as Html            from "./helpers/html.ts";
 import * as Iterable        from "./helpers/iterable.ts";
 import * as List            from "./helpers/list.ts";
 import * as Record          from "./helpers/record.ts";
@@ -268,83 +269,10 @@ namespace LuxRegex {
 		")"           /* end. (the actual capture is an empty string)     */ ,
 	);
 
-	// https://html.spec.whatwg.org/multipage/syntax.html#attributes-2
-	export const attributeName = luxRegex("u",
-		"^"                  /* beginning of text,                        */ +
-		"[^"                 /* then not one of:                          */ +
-			"\\x00-\\x20"    /*     ASCII controls/whitespace,            */ +
-			'"'              /*     literal `"`,                          */ +
-			"'"              /*     literal `'`,                          */ +
-			">"              /*     literal `>`,                          */ +
-			"/"              /*     literal `/`,                          */ +
-			"="              /*     or literal `=`                        */ +
-		"]+"                 /* end,                                      */ +
-		"$"                  /* then end of text.                         */ ,
-	);
-
-	// https://developer.mozilla.org/en-US/docs/Glossary/Character_reference
-	export const characterReference = luxRegex("",
-		"^"                        /* beginning of text,                  */ +
-		"&"                        /* then literal `&`,                   */ +
-		"(?:"                      /* then:                               */ +
-			"["                    /*     one of:                         */ +
-				"A-Za-z0-9"        /*         ASCII letters/digits        */ +
-			"]+"                   /*     end, some number of times
-			.                             (named character references),   */ +
-			"|#"                   /*     or else literal `#`,            */ +
-			"(?<decimal>"          /*     then a group called “decimal”   */ +
-				"["                /*         with one of:                */ +
-					"0-9"          /*             ASCII digits            */ +
-				"]+"               /*         end, some number of times   */ +
-			")"                    /*     end
-			.                             (decimal character references), */ +
-			"|#"                   /*     or else literal `#`,            */ +
-			"[xX]"                 /*     then letter `x` ignoring case,  */ +
-			"(?<hex>"              /*     then a group called “hex”       */ +
-				"["                /*         with one of:                */ +
-					"0-9A-Fa-f"    /*             ASCII hex digits        */ +
-				"]+"               /*         end, some number of times   */ +
-			")"                    /*     end (hex character references)  */ +
-		")"                        /* end,                                */ +
-		";"                        /* then literal `;`,                   */ +
-		"$"                        /* then end of text.                   */ ,
-	);
-
 	export const directivesSlot = luxRegex("",
 		"[&*]"    /* literal `&` (parent from the virtual ones only),
 		.            or literal `*` (atomic or virtual parent),           */ +
 		"\\+*"    /* then literal `+`, any number of times.               */ ,
-	);
-
-	// https://dom.spec.whatwg.org/#namespaces
-	export const tagName = luxRegex("u",
-		"^"                         /* beginning of text,                 */ +
-		"(?:"                       /* then:                              */ +
-			"[A-Za-z]"              /*     an ASCII letter,               */ +
-			"[^"                    /*     then not one of:               */ +
-				"\\x00-\\x20"       /*         ASCII controls/whitespace, */ +
-				"/"                 /*         literal `/`,               */ +
-				">"                 /*         or literal `>`             */ +
-			"]*"                    /*     end, any number of times       */ +
-		")"                         /* end,                               */ +
-		"|(?:"                      /* or else:                           */ +
-			"(?:"                   /*     the following:                 */ +
-				":"                 /*         literal `:`,               */ +
-				"|_"                /*         or else literal `_`,       */ +
-				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
-			")"                     /*     end,                           */ +
-			"(?:"                   /*     then:                          */ +
-				"["                 /*         one of:                    */ +
-					"A-Za-z0-9"     /*             ASCII letters/digits,  */ +
-					"."             /*             literal `.`,           */ +
-					":"             /*             literal `:`,           */ +
-					"_"             /*             literal `_`,           */ +
-					"-"             /*             or literal `-`         */ +
-				"]"                 /*         end,                       */ +
-				"|[^\\x00-\\x7f]"   /*         or else non-ASCII          */ +
-			")*"                    /*     end, any number of times       */ +
-		")"                         /* end,                               */ +
-		"$"                         /* then end of text.                  */ ,
 	);
 }
 
@@ -2144,18 +2072,13 @@ const TrailingSlashModes = [
 type LuxDocumentType      = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
-type LuxContextSwitchElements = Record<string, LuxDocumentType>;
-type LuxHtmlEscapes           = Record<string, string>;
-type LuxHtmlVoidElements      = Record<string, true>;
+type LuxHtmlEscapes = Record<string, string>;
 
 export type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
-	allowNonHtmlDoctype:   boolean;
-	contextSwitchElements: LuxContextSwitchElements;
 	documentType:          LuxDocumentType;
 	finalNewline:          boolean;
-	htmlVoidElements:      LuxHtmlVoidElements;
 	htmlVoidTrailingSlash: boolean;
 	indentationString:     string;
 	indentHtmlTag:         boolean;
@@ -2164,28 +2087,11 @@ export type LuxSettingsInterface = {
 	xmlEmptyElementsVoid:  boolean;
 };
 
-const DefaultVoidElements = {
-	"br":    true,
-	"hr":    true,
-	"img":   true,
-	"input": true,
-	"link":  true,
-	"meta":  true,
-} as const satisfies LuxHtmlVoidElements;
-
-const DefaultContextSwitchElements = {
-	"math": "xml",
-	"svg":  "xml",
-} as const satisfies LuxContextSwitchElements;
-
 const DefaultSettings: LuxSettingsInterface = {
 	additionalEscapes:     {},
 	allCapsDoctype:        true,
-	allowNonHtmlDoctype:   false,
-	contextSwitchElements: DefaultContextSwitchElements,
 	documentType:          "html",
 	finalNewline:          true,
-	htmlVoidElements:      DefaultVoidElements,
 	htmlVoidTrailingSlash: true,
 	indentationString:     "\t",
 	indentHtmlTag:         true,
@@ -2200,24 +2106,16 @@ function validateCharacterReference(pair: unknown): boolean {
 		return false;
 	} else {
 		const [escapand, escape]: unknown[] = pair;
-		if (
-			typeof escapand !== "string" ||
-			typeof escape !== "string"
-		) {
-			return false;
-		} else if ([...escapand].length !== 1) {
+		if (typeof escapand !== "string" || typeof escape !== "string") {
 			return false;
 		} else {
-			const match  = LuxRegex.characterReference().exec(escape);
-			const groups = match?.["groups"];
+			const { result, to } = Html.resolveCharacterReference(escape);
 			return (
-				match == null ?
-				false :
-				groups?.["decimal"] != null ?
-				escapand.codePointAt(0) === parseInt(groups["decimal"], 10) :
-				groups?.["hex"] != null ?
-				escapand.codePointAt(0) === parseInt(groups["hex"], 16) :
-				true
+				result === "decimal" ? to === escapand :
+				result === "hex"     ? to === escapand :
+				result === "invalid" ? false :
+				result === "named"   ? true  :
+				unreachable(result)
 			);
 		}
 	}
@@ -2227,11 +2125,8 @@ function validateCharacterReference(pair: unknown): boolean {
 class LuxSettings implements LuxSettingsInterface {
 	readonly additionalEscapes:     LuxHtmlEscapes;
 	readonly allCapsDoctype:        boolean;
-	readonly allowNonHtmlDoctype:   boolean;
-	readonly contextSwitchElements: Record<string, LuxDocumentType>;
 	readonly documentType:          LuxDocumentType;
 	readonly finalNewline:          boolean;
-	readonly htmlVoidElements:      LuxHtmlVoidElements;
 	readonly htmlVoidTrailingSlash: boolean;
 	readonly indentationString:     string;
 	readonly indentHtmlTag:         boolean;
@@ -2243,11 +2138,8 @@ class LuxSettings implements LuxSettingsInterface {
 		const that = LuxSettings.init(settings);
 		this.additionalEscapes     = that.additionalEscapes;
 		this.allCapsDoctype        = that.allCapsDoctype;
-		this.allowNonHtmlDoctype   = that.allowNonHtmlDoctype;
-		this.contextSwitchElements = that.contextSwitchElements;
 		this.documentType          = that.documentType;
 		this.finalNewline          = that.finalNewline;
-		this.htmlVoidElements      = that.htmlVoidElements;
 		this.htmlVoidTrailingSlash = that.htmlVoidTrailingSlash;
 		this.indentationString     = that.indentationString;
 		this.indentHtmlTag         = that.indentHtmlTag;
@@ -2261,38 +2153,21 @@ class LuxSettings implements LuxSettingsInterface {
 namespace LuxSettings {
 	export const schema: Schema.Validator = (
 		Schema.shape({
-			"allCapsDoctype":        Schema.boolean,
-			"allowNonHtmlDoctype":   Schema.boolean,
-			"documentType":          Schema.oneOf(DocumentTypes),
-			"finalNewline":          Schema.boolean,
-			"htmlVoidTrailingSlash": Schema.boolean,
-			"indentationString":     Schema.match(/^[ \t]*$/),
-			"indentHtmlTag":         Schema.boolean,
-			"newlineString":         Schema.match(/^[\r\n]*$/),
-			"trailingSlash":         Schema.oneOf(TrailingSlashModes),
-			"xmlEmptyElementsVoid":  Schema.boolean,
-			"additionalEscapes":     (
+			allCapsDoctype:        Schema.boolean,
+			documentType:          Schema.oneOf(DocumentTypes),
+			finalNewline:          Schema.boolean,
+			htmlVoidTrailingSlash: Schema.boolean,
+			indentationString:     Schema.match(/^[ \t]*$/),
+			indentHtmlTag:         Schema.boolean,
+			newlineString:         Schema.match(/^[\r\n]*$/),
+			trailingSlash:         Schema.oneOf(TrailingSlashModes),
+			xmlEmptyElementsVoid:  Schema.boolean,
+			additionalEscapes:     (
 				Schema.objectOfPairs(
 					Schema.custom(
 						"<correct [character, escape] pair>",
 						validateCharacterReference,
 					),
-				)
-			),
-			"contextSwitchElements": (
-				Schema.objectOfPairs(
-					Schema.tuple([
-						Schema.match(LuxRegex.tagName()),
-						Schema.oneOf(DocumentTypes),
-					]),
-				)
-			),
-			"htmlVoidElements": (
-				Schema.objectOfPairs(
-					Schema.tuple([
-						Schema.match(LuxRegex.tagName()),
-						Schema.exactly(true),
-					]),
 				)
 			),
 		} as const satisfies AllKeysOf<LuxSettingsInterface>)
@@ -2426,7 +2301,7 @@ function checkPropName({
 	"tag":  string;
 }): Promise<string> {
 	return (
-		LuxRegex.attributeName().test(name) ?
+		Html.isValidAttributeName(name) ?
 		Ok(name) :
 		Fail(LuxError.malformedPropName({ "name": name, "tag": tag }))
 	);
@@ -2462,39 +2337,11 @@ function getPropType({
 }
 
 
-function hasCharacterReferenceAtOffset(offset: number, string: string) {
-	if (string[offset] !== "&") {
-		return false;
-	} else {
-		const nextSemicolonIndex = string.indexOf(";", offset);
-		if (nextSemicolonIndex < 0) {
-			return false;
-		} else {
-			const maybeCharacterReference = string.slice(
-				offset,
-				nextSemicolonIndex + 1,
-			);
-			return LuxRegex.characterReference().test(maybeCharacterReference);
-		}
-	}
-}
-
-
-function escapeLooseAmpersands(string: string): string {
-	return string.replaceAll(
-		"&",
-		(_, offset: unknown) => (
-			typeof offset !== "number" ||
-			hasCharacterReferenceAtOffset(offset, string) ?
-			"&" :
-			"&amp;"
-		),
-	);
-}
-
-
-function escapeHtml(string: string, replacements: LuxHtmlEscapes): string {
-	return Text.replaceBy(escapeLooseAmpersands(string), replacements);
+function escapeHtml(
+	string:       string,
+	replacements: Record<string, string>,
+): string {
+	return Text.replaceBy(Html.escapeLooseAmpersands(string), replacements);
 }
 
 
@@ -2645,14 +2492,10 @@ function drawDoctypeTag({
 		"DOCTYPE" :
 		"doctype"
 	);
-	const badDoctype = doctype != null && (
-		settings.allowNonHtmlDoctype ?
-		doctype.includes(">") :
-		doctype.trim().toLowerCase() !== "html"
-	);
 	const theDoctype = (doctype ?? "html").trim();
+	const doctypeIsBad = theDoctype.toLowerCase() !== "html";
 	return (
-		badDoctype ?
+		doctypeIsBad ?
 		Fail(LuxError.invalidDoctype({
 			"doctype": theDoctype,
 		})) :
@@ -2793,7 +2636,7 @@ async function drawStartingTag({
 	"escapes"?:    Nullish<LuxHtmlEscapes>;
 	"indentation": number;
 }): Promise<string> {
-	if (!LuxRegex.tagName().test(tag)) {
+	if (!Html.isValidTagName(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	} else {
 		const drawnProps = await drawProps({
@@ -2855,7 +2698,7 @@ function drawStartingTagSafe({ tag }: { "tag": string }): string {
 
 function drawEndingTag({ tag }: { "tag": string }): Promise<string> {
 	return (
-		!LuxRegex.tagName().test(tag) ?
+		!Html.isValidTagName(tag) ?
 		Fail(LuxError.invalidTagName({ "tag": tag })) :
 		Ok(drawEndingTagSafe({ tag }))
 	);
@@ -2939,11 +2782,11 @@ function resolveNode({
 		"block"
 	);
 	const defaultIsVoid = (
-		documentType === "xml" ? (
+		documentType === "html" ?
+		tag in Html.voidElements :
+		(
 			settings.xmlEmptyElementsVoid &&
 			(children?.every(childIsEmpty) ?? true)
-		) : (
-			settings.htmlVoidElements[tag] ?? false
 		)
 	);
 	const defaultMetadata = {
@@ -3134,7 +2977,7 @@ class LuxRenderer extends LuxTraverser<string> {
 		);
 		const isHtmlVoidButHasChildren = (
 			this.#documentType === "html" &&
-			tag in this.#settings.htmlVoidElements &&
+			tag in Html.voidElements &&
 			childrenExist
 		);
 		if (isHtmlVoidButHasChildren) {
@@ -3142,9 +2985,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				"length":          children.length ?? 0,
 				"shallowChildren": drawChildrenShallowly(children),
 				"tag":             tag,
-				"voidElements":    Object.keys(
-					this.#settings.htmlVoidElements,
-				).toSorted(),
+				"voidElements":    Object.keys(Html.voidElements).toSorted(),
 			}));
 		} else {
 			const resolvedNode = await this.#resolve(it);

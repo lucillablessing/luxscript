@@ -45,7 +45,7 @@ export default BasicLayout;
 </html>
 ```
 
-(luxscript also provides the type aliases `Lux.Layout` and `Lux.Page`, if that's your cup of tea! they both mean the same as `Lux.Component`. also, note the built-in `Doctype` component provided by luxscript itself, used to create `<!doctype>` declarations. [there are a few more of these.](./15-builtin-components.md))
+(luxscript also provides the type aliases `Lux.Layout` and `Lux.Page`, if that's your cup of tea! they both mean the same as `Lux.Component`. also, note the built-in `Doctype` component provided by luxscript itself, used to create `<!doctype>` declarations. [there are a few more of these.](./14-builtin-components.md))
 
 
 ## children types
@@ -136,7 +136,7 @@ I will be included
 
 ## the cursed way: do not do this
 
-an alternative way, provided for compatibility with TypeScript's assumptions about JSX frameworks, but **disrecommended** (for reasons given below) if you want to do anything with it other than pass it down, is to read the special `$$` prop from the React-style first argument. this is the equivalent of React's [`children` prop](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children). (the reason this extra prop is called `$$` rather than something like `children` is to avoid reserving normal-looking prop names for special luxscript things – and the reason for `$$` in particular is because in [JSX-less mode](./13-using-luxscript-without-jsx.md), the element factory is usually called `$`, so `$$` means something like “the inner `$`s go here”.)
+an alternative way, provided for compatibility with TypeScript's assumptions about JSX frameworks, but **disrecommended** (for reasons given below) if you want to do anything with it other than pass it down, is to read the special `$$` prop from the React-style first argument. this is the equivalent of React's [`children` prop](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children). (the reason this extra prop is called `$$` rather than something like `children` is to avoid reserving normal-looking prop names for special luxscript things – and the reason for `$$` in particular is because in [JSX-less mode](./12-using-luxscript-without-jsx.md), the element factory is usually called `$`, so `$$` means something like “the inner `$`s go here”.)
 
 this extra prop is “injected” into the React-style props object by luxscript itself, and doesn't correspond to any prop actually passed by you to your component. (to help you with building components that mostly just pass down their props and children, luxscript will silently refuse to render an attribute called `$$` on a bare HTML element.)
 
@@ -183,7 +183,7 @@ one more thing: if you need to declare a component that's *generic* in either th
 
 in such a case, you can't declare your component as `Lux.Component`. instead, you have to inline the function type. for this, luxscript provides the types `Lux.ComponentIn` and `Lux.ComponentOut`, respectively the tuple of inputs and the return value of a `Lux.Component`.
 
-here's an example of a component that requires such a type declaration, a simplified version of [luxscript's own `<Each/>` component](./15-builtin-components):
+here's an example of a component that requires such a type declaration, a simplified version of [luxscript's own `<Each/>` component](./14-builtin-components.md):
 
 ```tsx
 // tsc/components/simple-each.tsx

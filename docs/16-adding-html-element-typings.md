@@ -115,7 +115,7 @@ export { HtmlTypes as Example };
 
 the pair of curly braces after `interface ... extends ...` is there for a reason: you can extend the interface even further with your own additions. this is useful if you want to use custom HTML elements in your project, for example.
 
-you can also add custom attributes that should be available on *all* HTML elements provided by your typing library, by passing them as the second type parameter to `Lux.DeclareIntrinsicElements`. this is for if you want to use nonstandard attributes such as the `_` attribute of [hyperscript](https://hyperscript.org/) ([which you'd need to write as `__`, remember?](./05-directives.md)) or the `hx-*` attributes of [htmx](https://htmx.org/).
+you can also add custom attributes that should be available on *all* HTML elements provided by your typing library, by passing them as the second type parameter to `Lux.DeclareIntrinsicElements`. this is for if you want to use nonstandard attributes such as the `_` attribute of [hyperscript](https://hyperscript.org/) ([which you'd need to write as `__`, remember?](./04-directives.md)) or the `hx-*` attributes of [htmx](https://htmx.org/).
 
 here's an example that does both of these:
 

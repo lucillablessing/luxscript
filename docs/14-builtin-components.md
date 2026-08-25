@@ -1,6 +1,6 @@
 # built-in components
 
-luxscript comes with a handful of built-in function components. you've encountered one of them before, `<Doctype/>`, which is actually simply a wrapper around the [special `$doctype(...)` magic key](./13-using-luxscript-without-jsx.md#special-tags). the same goes for `<Comment/>`, which is a wrapper around `$comment`, and `<Fragment/>` (also known as `<_/>`), which is the way to add directives to a JSX fragment.
+luxscript comes with a handful of built-in function components. you've encountered one of them before, `<Doctype/>`, which is actually simply a wrapper around the [special `$doctype(...)` magic key](./12-using-luxscript-without-jsx.md#special-tags). the same goes for `<Comment/>`, which is a wrapper around `$comment`, and `<Fragment/>` (also known as `<_/>`), which is the way to add directives to a JSX fragment.
 
 these exist because TypeScript JSX only allows non-empty lowercase strings and function components, and are very boring. but there also are a few other components that luxscript itself provides that are a little more interesting.
 
@@ -59,7 +59,7 @@ if the “if condition” is satisfied, `If` will render all of its children tha
 
 similarly to `<If/>`, `<Each/>` exists to make prettier JSX. the idiomatic way to loop through an array of items and render some JSX for each one in React is [to open a curly brace expression and use `Array.prototype.map`](https://react.dev/learn/rendering-lists), which again is quite ugly. (`for`-`of` loops don't even work here as an alternative unless you're willing to `.push` to an array… yuck!)
 
-`<Each/>` uses the render pattern mentioned in the [section on children](./04-passing-children.md): its children are *functions* that will be invoked with a special input generated from each item of the iterable passed into the `in` prop. this input is a plain JavaScript object with the current item itself under `it`, the current index under `index`, and a few extra properties inspired by Angular's [`@for` template block](https://angular.dev/api/core/@for#index-and-other-contextual-variables):
+`<Each/>` uses the render pattern mentioned in the [section on children](./03-passing-children.md): its children are *functions* that will be invoked with a special input generated from each item of the iterable passed into the `in` prop. this input is a plain JavaScript object with the current item itself under `it`, the current index under `index`, and a few extra properties inspired by Angular's [`@for` template block](https://angular.dev/api/core/@for#index-and-other-contextual-variables):
 
 * `count`: the total number of items processed;
 * `first`: `true` if this is the first item, `false` otherwise;

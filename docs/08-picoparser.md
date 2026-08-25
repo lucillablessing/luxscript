@@ -1,6 +1,6 @@
 # Picoparser
 
-the Picoparser is an optional feature of luxscript that allows you to inject *string* snippets of X(HT)ML into the luxscript node tree in a *safe* way. this is useful, for instance, if you're building something like a dictionary site and taking the data from a JSON or TOML file, and you want to be able to include safe luxscript markup in such files. this is *not* the injection of raw HTML; you can include XML tags with arbitrary names (not just HTML element names) and it will properly error on invalid markup and everything. [luxscript also lets you, separately, inject raw HTML](./10-injecting-raw-html.md).
+the Picoparser is an optional feature of luxscript that allows you to inject *string* snippets of X(HT)ML into the luxscript node tree in a *safe* way. this is useful, for instance, if you're building something like a dictionary site and taking the data from a JSON or TOML file, and you want to be able to include safe luxscript markup in such files. this is *not* the injection of raw HTML; you can include XML tags with arbitrary names (not just HTML element names) and it will properly error on invalid markup and everything. [luxscript also lets you, separately, inject raw HTML](./09-injecting-raw-html.md).
 
 at the moment, the Picoparser is dependent on the sole optional dependency of luxscript, namely @rgrove's [parse-xml](https://www.npmjs.com/package/@rgrove/parse-xml) XML parser (which itself has no dependencies). in a future major version of luxscript, this parser is planned to be replaced by a native parser, to closer match the syntax that we actually need. (the XML parser, for instance, parses `CDATA` and XML comments, and it's not until luxscript picks up the parse result that they get rejected; on the flipside, the XML parser rejects fragments like `this is some <i>text</i>` because an XML document must have a top level element. it'd also be cool if we had syntax sugar like `<Link>text</>` for `<Link>text</Link>`, but I digress.)
 
@@ -19,7 +19,7 @@ because of a limitation of TypeScript, only function components are allowed in t
 const a: Lux.Component = (_, lux) => $("a", ...forward(lux));
 ```
 
-where `$` is the element factory ([more on it below](./13-using-luxscript-without-jsx.md)), imported by name from the luxscript module, that is, via `import { $ } from "luxscript"`. the above basically means the same as
+where `$` is the element factory ([more on it below](./12-using-luxscript-without-jsx.md)), imported by name from the luxscript module, that is, via `import { $ } from "luxscript"`. the above basically means the same as
 
 ```tsx
 const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.children}</a>;
@@ -27,7 +27,7 @@ const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.
 
 except with less boilerplate for if you do this tens of times.
 
-you can also pass an optional second argument to `forward`, which is a “transformation pipe” (of type `Lux.ForwardPipe`) that transforms the element's props, directives, and children. it accepts them as three arguments in that order and returns a triple of them in the same order. this way you can make wrappers that also, for instance, always apply the `_="$"` directive on a `<br/>` element, giving you an alternative way to write the paragraph from the [layout sigils example](./06-the-underscore-directive.md#layout-sigils):
+you can also pass an optional second argument to `forward`, which is a “transformation pipe” (of type `Lux.ForwardPipe`) that transforms the element's props, directives, and children. it accepts them as three arguments in that order and returns a triple of them in the same order. this way you can make wrappers that also, for instance, always apply the `_="$"` directive on a `<br/>` element, giving you an alternative way to write the paragraph from the [layout sigils example](./05-the-underscore-directive.md#layout-sigils):
 
 ```tsx
 // tsc/components/dollar-br.tsx

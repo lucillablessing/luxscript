@@ -28,7 +28,9 @@
 	"scripts": {
 		"build": "tsc",
 		"examples": "task examples",
-		"test": "task test"
+		"test": "task test",
+		"whatwg": "task whatwg",
+		"whatwg-update": "task whatwg-update"
 	},
 	"optionalDependencies": {
 		"@rgrove/parse-xml": "^4.2.0"
