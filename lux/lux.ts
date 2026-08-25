@@ -1926,7 +1926,6 @@ const AfterVirtual = {
 
 
 export abstract class LuxTraverser<T> {
-	protected abstract readonly run: LuxTraverserCallback;
 	readonly #id: symbol        = Symbol();
 	#parentList:  LuxParentList = List.empty();
 	state:        T;
@@ -1942,7 +1941,7 @@ export abstract class LuxTraverser<T> {
 
 
 	protected get parentChain(): LuxParentChain {
-		return List.toArray(this.#parentList);
+		return LuxTraverser.#cachedFlatten(this.#parentList);
 	}
 
 
@@ -2107,6 +2106,14 @@ export abstract class LuxTraverser<T> {
 			panic(LuxParadox.asymmetricParentChain());
 		}
 	}
+
+
+	protected abstract readonly run: LuxTraverserCallback;
+
+
+	static readonly #cachedFlatten: (
+		parentList: LuxParentList,
+	) => LuxParentChain = cached(List.toArray);
 }
 
 
@@ -3020,7 +3027,7 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#resolve: (
+	readonly #resolve: (
 		node: LuxNodeInterface,
 	) => Promise<LuxResolvedNodeData> = cached(node => {
 		return resolveNode({

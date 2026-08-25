@@ -810,7 +810,7 @@ export class LuxTraverser {
         return this.#parentList[0];
     }
     get parentChain() {
-        return List.toArray(this.#parentList);
+        return LuxTraverser.#cachedFlatten(this.#parentList);
     }
     #setParentChainToPush(node) {
         if (getTag(node) !== "") {
@@ -958,6 +958,7 @@ export class LuxTraverser {
             panic(LuxParadox.asymmetricParentChain());
         }
     }
+    static #cachedFlatten = cached(List.toArray);
 }
 const DocumentTypes = [
     "html",

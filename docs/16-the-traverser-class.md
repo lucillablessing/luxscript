@@ -8,7 +8,7 @@ the `Traverser` class is generic, in one type parameter which represents the typ
 
 * `state: T` – the state itself;
 
-and the following protected properties:
+and the following protected getters:
 
 * `parentChain: Lux.NodeType[]` – the chain of ancestors of the current node, with the node itself at index 0 and higher ancestors at progressively higher indices;
 * `currentNode: Lux.NodeType | undefined` – equivalent to `parentChain[0]`.
