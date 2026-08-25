@@ -4,6 +4,7 @@ import { unreachable } from "./helpers/types.js";
 import * as Compare from "./helpers/compare.js";
 import * as Display from "./helpers/display.js";
 import * as Iterable from "./helpers/iterable.js";
+import * as List from "./helpers/list.js";
 import * as Record from "./helpers/record.js";
 import * as Schema from "./helpers/schema.js";
 import * as Text from "./helpers/text.js";
@@ -304,7 +305,7 @@ function annotationFrom(source) {
         source === false ? [] :
             source === true ? [".&"] :
                 typeof source === "string" ? source.trim().split(/\s+/) :
-                    [...source].flat(Infinity).flatMap(annotationFrom));
+                    [...source].flatMap(annotationFrom));
 }
 function desigilAnnotation(state) {
     const { annotation, metadata } = state;
@@ -397,7 +398,10 @@ export function withStyles(directives, newStyleSet) {
 }
 export function withStylesPlus(directives, newStyleSet) {
     const styleSet = directives?.[$styleSet];
-    return { ...directives, [$styleSet]: mergeStyles(styleSet, newStyleSet) };
+    return {
+        ...directives,
+        [$styleSet]: mergeStyles(styleSet, newStyleSet),
+    };
 }
 function classesFromObject(source) {
     const sourceList = Object.entries(source);
@@ -516,7 +520,7 @@ async function unpackDirectives({ directives, tag, }) {
     };
 }
 async function resolveName({ name, parentChain, tag, }) {
-    const replacements = (await Iterable.promiseReduce(name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]), (state, match) => {
+    const replacementsList = (await Iterable.promiseReduce(name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]), (state, match) => {
         const index = match.length - 1;
         const isStarMatch = match[0] === "*";
         const usedParentChain = (isStarMatch ?
@@ -529,11 +533,9 @@ async function resolveName({ name, parentChain, tag, }) {
             "parentNames": usedParentChain.map(getTag),
             "requiredLength": index + 1,
             "tag": tag,
-        })) : Ok(new Map([
-            ...state,
-            [match, Text.kebabCase(getTag(parentNode))],
-        ])));
-    }, Ok(new Map())));
+        })) : Ok(List.cons([match, Text.kebabCase(getTag(parentNode))], state)));
+    }, Ok(List.empty())));
+    const replacements = new Map(List.toArray(replacementsList));
     const resolvedName = name.replaceAll(LuxRegex.directivesSlot("g"), match => (replacements.get(match) ??
         panic(LuxParadox.impossibleResolvandName())));
     return (AnnotationBannedCharacters.some(sigil => (resolvedName.includes(sigil))) ?
@@ -660,7 +662,7 @@ class LuxContext {
         this.#name = name ?? "(anonymous)";
     }
     #getStack(id) {
-        return this.#values.getOrInsertComputed(id, () => []);
+        return this.#values.getOrInsertComputed(id, List.empty);
     }
     #setStack(id, stack) {
         this.#values.set(id, stack);
@@ -669,23 +671,31 @@ class LuxContext {
         const that = this;
         return new class {
             push(id) {
-                that.#setStack(id, [value, ...that.#getStack(id)]);
+                that.#setStack(id, List.cons(value, that.#getStack(id)));
             }
             pop(id) {
                 const stack = that.#getStack(id);
                 if (stack.length === 0) {
                     panic(LuxParadox.asymmetricContexts());
                 }
-                const [, ...stackTail] = stack;
-                that.#setStack(id, stackTail);
+                else {
+                    const [, stackTail] = stack;
+                    that.#setStack(id, stackTail);
+                }
             }
         };
     }
     peek(id) {
         const stack = this.#getStack(id);
-        return 0 in stack ? Ok(stack[0]) : Fail(LuxError.contextNotProvided({
-            "contextName": this.#name,
-        }));
+        if (stack.length === 0) {
+            return Fail(LuxError.contextNotProvided({
+                "contextName": this.#name,
+            }));
+        }
+        else {
+            const [head,] = stack;
+            return Ok(head);
+        }
     }
 }
 async function picoparse(input) {
@@ -791,29 +801,31 @@ const AfterVirtual = {
 };
 export class LuxTraverser {
     #id = Symbol();
-    #parentChain = [];
+    #parentList = List.empty();
     state;
     constructor(initialState) {
         this.state = initialState;
     }
     get currentNode() {
-        return this.#parentChain[0];
+        return this.#parentList[0];
     }
     get parentChain() {
-        return this.#parentChain;
+        return List.toArray(this.#parentList);
     }
     #setParentChainToPush(node) {
         if (getTag(node) !== "") {
-            this.#parentChain = [node, ...this.#parentChain];
+            this.#parentList = List.cons(node, this.#parentList);
         }
     }
     #setParentChainToPop(node) {
         if (getTag(node) !== "") {
-            const [parentChainHead, ...parentChainTail] = this.#parentChain;
-            if (parentChainHead !== node) {
+            const [parentListHead, parentListTail] = this.#parentList;
+            if (parentListHead !== node || parentListTail == null) {
                 panic(LuxParadox.asymmetricParentChain());
             }
-            this.#parentChain = parentChainTail;
+            else {
+                this.#parentList = parentListTail;
+            }
         }
     }
     #doContextPush(node) {
@@ -942,7 +954,7 @@ export class LuxTraverser {
             await this.#asyncDoNode(node);
         }
         await this.#asyncDoRunCallback(AtEnd);
-        if (this.#parentChain.length !== 0) {
+        if (this.#parentList.length !== 0) {
             panic(LuxParadox.asymmetricParentChain());
         }
     }

@@ -243,6 +243,7 @@ export declare function createContext<V extends ContextValue>(name?: string): {
 type LuxPicoparserComponentRecord = Record<string, LuxComponent<Record<string, string>, LuxRenderable>>;
 export declare function picoparserFrom(components: LuxPicoparserComponentRecord): (input: string) => Promise<LuxRenderable[]>;
 type Action<T> = FunctionOf<[T], void | Promise<void>>;
+type LuxParentChain = LuxNodeInterface[];
 export type LuxTraverserCallbackFrame = ({
     "at": "text";
     "when"?: never;
@@ -310,7 +311,6 @@ export type LuxSettingsInterface = {
     trailingSlash: LuxTrailingSlashMode;
     xmlEmptyElementsVoid: boolean;
 };
-type LuxParentChain = LuxNodeInterface[];
 type LuxRendererPageRecord = Record<string, LuxComponent<{}, undefined>>;
 type LuxRendererCookedPageRecord = Record<string, string>;
 export declare function render(children: LuxChildren | Promise<LuxChildren>, settings?: Partial<LuxSettingsInterface>): Promise<string>;

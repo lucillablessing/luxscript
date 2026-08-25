@@ -23,6 +23,7 @@ import { AllKeysFrom,
 import * as Compare         from "./helpers/compare.ts";
 import * as Display         from "./helpers/display.ts";
 import * as Iterable        from "./helpers/iterable.ts";
+import * as List            from "./helpers/list.ts";
 import * as Record          from "./helpers/record.ts";
 import * as Schema          from "./helpers/schema.ts";
 import * as Text            from "./helpers/text.ts";
@@ -781,8 +782,8 @@ type LuxDesigiledAnnotation = {
 };
 
 type LuxAnnotationNames = {
-	"id"?:       Nullish<string>;
-	"classes":   string[];
+	"id"?:     Nullish<string>;
+	"classes": string[];
 };
 
 type LuxParsedAnnotation = Spread<LuxAnnotationNames, {
@@ -811,7 +812,7 @@ function annotationFrom(
 		source === false           ? [] :
 		source === true            ? [".&"] :
 		typeof source === "string" ? source.trim().split(/\s+/) :
-		[...source].flat(Infinity).flatMap(annotationFrom)
+		[...source].flatMap(annotationFrom)
 	);
 }
 
@@ -1039,7 +1040,10 @@ export function withStylesPlus(
 	newStyleSet: LuxStyleSetLike,
 ): LuxDirectives {
 	const styleSet = directives?.[$styleSet];
-	return { ...directives, [$styleSet]: mergeStyles(styleSet, newStyleSet) };
+	return {
+		...directives,
+		[$styleSet]: mergeStyles(styleSet, newStyleSet),
+	};
 }
 
 
@@ -1256,8 +1260,8 @@ async function resolveName({
 	"parentChain": LuxParentChain;
 	"tag":         string;
 }): Promise<string> {
-	const replacements = (
-		await Iterable.promiseReduce<string, Map<string, string>>(
+	const replacementsList = (
+		await Iterable.promiseReduce<string, List.List<[string, string]>>(
 			name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]),
 			(state, match) => {
 				const index           = match.length - 1;
@@ -1275,15 +1279,16 @@ async function resolveName({
 						"parentNames":    usedParentChain.map(getTag),
 						"requiredLength": index + 1,
 						"tag":            tag,
-					})) : Ok(new Map([
-						...state,
+					})) : Ok(List.cons(
 						[match, Text.kebabCase(getTag(parentNode))],
-					]))
+						state,
+					))
 				);
 			},
-			Ok(new Map()),
+			Ok(List.empty()),
 		)
 	);
+	const replacements = new Map(List.toArray(replacementsList));
 	const resolvedName = name.replaceAll(
 		LuxRegex.directivesSlot("g"),
 		match => (
@@ -1642,19 +1647,19 @@ export function createContext<V extends ContextValue>(name?: string): {
 
 class LuxContext<V extends ContextValue> {
 	#name:   string;
-	#values: WeakMap<symbol, V[]> = new WeakMap();
+	#values: WeakMap<symbol, List.List<V>> = new WeakMap();
 
 	constructor(name?: Nullish<string>) {
 		this.#name = name ?? "(anonymous)";
 	}
 
 
-	#getStack(id: symbol): V[] {
-		return this.#values.getOrInsertComputed(id, () => []);
+	#getStack(id: symbol): List.List<V> {
+		return this.#values.getOrInsertComputed(id, List.empty);
 	}
 
 
-	#setStack(id: symbol, stack: V[]): void {
+	#setStack(id: symbol, stack: List.List<V>): void {
 		this.#values.set(id, stack);
 	}
 
@@ -1663,17 +1668,17 @@ class LuxContext<V extends ContextValue> {
 		const that = this;
 		return new class implements LuxActiveContextInterface {
 			push(id: symbol): void {
-				that.#setStack(id, [value, ...that.#getStack(id)]);
+				that.#setStack(id, List.cons(value, that.#getStack(id)));
 			}
-
 
 			pop(id: symbol): void {
 				const stack = that.#getStack(id);
 				if (stack.length === 0) {
 					panic(LuxParadox.asymmetricContexts());
+				} else {
+					const [, stackTail] = stack;
+					that.#setStack(id, stackTail);
 				}
-				const [, ...stackTail] = stack;
-				that.#setStack(id, stackTail);
 			}
 		};
 	}
@@ -1681,9 +1686,14 @@ class LuxContext<V extends ContextValue> {
 
 	peek(id: symbol): Promise<V> {
 		const stack = this.#getStack(id);
-		return 0 in stack ? Ok(stack[0]) : Fail(LuxError.contextNotProvided({
-			"contextName": this.#name,
-		}));
+		if (stack.length === 0) {
+			return Fail(LuxError.contextNotProvided({
+				"contextName": this.#name,
+			}));
+		} else {
+			const [head, ] = stack;
+			return Ok(head);
+		}
 	}
 }
 
@@ -1796,6 +1806,9 @@ export function picoparserFrom(
 
 
 type Action<T> = FunctionOf<[T], void | Promise<void>>;
+
+type LuxParentList  = List.List<LuxNodeInterface>;
+type LuxParentChain = LuxNodeInterface[];
 
 export type LuxTraverserCallbackFrame = (
 	| {
@@ -1914,9 +1927,9 @@ const AfterVirtual = {
 
 export abstract class LuxTraverser<T> {
 	protected abstract readonly run: LuxTraverserCallback;
-	readonly #id:                    symbol                = Symbol();
-	#parentChain:                    LuxParentChain        = [];
-	state:                           T;
+	readonly #id: symbol        = Symbol();
+	#parentList:  LuxParentList = List.empty();
+	state:        T;
 
 	constructor(initialState: T) {
 		this.state = initialState;
@@ -1924,29 +1937,30 @@ export abstract class LuxTraverser<T> {
 
 
 	protected get currentNode(): LuxNodeInterface | undefined {
-		return this.#parentChain[0];
+		return this.#parentList[0];
 	}
 
 
 	protected get parentChain(): LuxParentChain {
-		return this.#parentChain;
+		return List.toArray(this.#parentList);
 	}
 
 
 	#setParentChainToPush(node: LuxNodeInterface): void {
 		if (getTag(node) !== "") {
-			this.#parentChain = [node, ...this.#parentChain];
+			this.#parentList = List.cons(node, this.#parentList);
 		}
 	}
 
 
 	#setParentChainToPop(node: LuxNodeInterface): void {
 		if (getTag(node) !== "") {
-			const [parentChainHead, ...parentChainTail] = this.#parentChain;
-			if (parentChainHead !== node) {
+			const [parentListHead, parentListTail] = this.#parentList;
+			if (parentListHead !== node || parentListTail == null) {
 				panic(LuxParadox.asymmetricParentChain());
+			} else {
+				this.#parentList = parentListTail;
 			}
-			this.#parentChain = parentChainTail;
 		}
 	}
 
@@ -2089,7 +2103,7 @@ export abstract class LuxTraverser<T> {
 			await this.#asyncDoNode(node);
 		}
 		await this.#asyncDoRunCallback(AtEnd);
-		if (this.#parentChain.length !== 0) {
+		if (this.#parentList.length !== 0) {
 			panic(LuxParadox.asymmetricParentChain());
 		}
 	}
@@ -2327,8 +2341,6 @@ type LuxPrimitiveProp = (
 	| { "type": "boolean" }
 	| { "type": "string", "value": string }
 );
-
-type LuxParentChain = LuxNodeInterface[];
 
 type LuxNodeMetadata = {
 	"layout":     LuxNodeLayout;
@@ -2975,11 +2987,9 @@ class LuxRenderer extends LuxTraverser<string> {
 	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
 		super("");
 		this.#settings          = new LuxSettings(settings);
-		this.#settingsWereEmpty = (
-			settings == null || Record.isEmpty(settings)
-		);
-		this.#documentType  = this.#settings.documentType;
-		this.#escapeInProps = {
+		this.#settingsWereEmpty = settings == null || Record.isEmpty(settings);
+		this.#documentType      = this.#settings.documentType;
+		this.#escapeInProps     = {
 			...this.#settings.additionalEscapes,
 			...AlwaysEscapeInProps,
 		};
