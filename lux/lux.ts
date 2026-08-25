@@ -2144,6 +2144,7 @@ type LuxHtmlVoidElements      = Record<string, true>;
 export type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
+	allowNonHtmlDoctype:   boolean;
 	contextSwitchElements: LuxContextSwitchElements;
 	documentType:          LuxDocumentType;
 	finalNewline:          boolean;
@@ -2170,20 +2171,21 @@ const DefaultContextSwitchElements = {
 	"svg":  "xml",
 } as const satisfies LuxContextSwitchElements;
 
-const DefaultSettings = {
-	"additionalEscapes":     {},
-	"allCapsDoctype":        true,
-	"contextSwitchElements": DefaultContextSwitchElements,
-	"documentType":          "html",
-	"finalNewline":          true,
-	"htmlVoidElements":      DefaultVoidElements,
-	"htmlVoidTrailingSlash": true,
-	"indentationString":     "\t",
-	"indentHtmlTag":         true,
-	"newlineString":         "\n",
-	"trailingSlash":         "comfortable",
-	"xmlEmptyElementsVoid":  true,
-} as const satisfies LuxSettingsInterface;
+const DefaultSettings: LuxSettingsInterface = {
+	additionalEscapes:     {},
+	allCapsDoctype:        true,
+	allowNonHtmlDoctype:   false,
+	contextSwitchElements: DefaultContextSwitchElements,
+	documentType:          "html",
+	finalNewline:          true,
+	htmlVoidElements:      DefaultVoidElements,
+	htmlVoidTrailingSlash: true,
+	indentationString:     "\t",
+	indentHtmlTag:         true,
+	newlineString:         "\n",
+	trailingSlash:         "comfortable",
+	xmlEmptyElementsVoid:  true,
+} as const;
 
 
 function validateCharacterReference(pair: unknown): boolean {
@@ -2218,6 +2220,7 @@ function validateCharacterReference(pair: unknown): boolean {
 class LuxSettings implements LuxSettingsInterface {
 	readonly additionalEscapes:     LuxHtmlEscapes;
 	readonly allCapsDoctype:        boolean;
+	readonly allowNonHtmlDoctype:   boolean;
 	readonly contextSwitchElements: Record<string, LuxDocumentType>;
 	readonly documentType:          LuxDocumentType;
 	readonly finalNewline:          boolean;
@@ -2233,6 +2236,7 @@ class LuxSettings implements LuxSettingsInterface {
 		const that = LuxSettings.init(settings);
 		this.additionalEscapes     = that.additionalEscapes;
 		this.allCapsDoctype        = that.allCapsDoctype;
+		this.allowNonHtmlDoctype   = that.allowNonHtmlDoctype;
 		this.contextSwitchElements = that.contextSwitchElements;
 		this.documentType          = that.documentType;
 		this.finalNewline          = that.finalNewline;
@@ -2251,6 +2255,7 @@ namespace LuxSettings {
 	export const schema: Schema.Validator = (
 		Schema.shape({
 			"allCapsDoctype":        Schema.boolean,
+			"allowNonHtmlDoctype":   Schema.boolean,
 			"documentType":          Schema.oneOf(DocumentTypes),
 			"finalNewline":          Schema.boolean,
 			"htmlVoidTrailingSlash": Schema.boolean,
@@ -2625,18 +2630,27 @@ function drawDoctypeTag({
 	doctype,
 	settings,
 }: {
-	"doctype":   Nullish<string>;
-	"settings"?: Partial<LuxSettingsInterface>;
-}): string {
-	const zoDoctype = settings?.allCapsDoctype ? "DOCTYPE" : "doctype";
-	// only allow case variants of zo html.
-	// any other doctype is either invalid or disrecommended by html5
-	const theDoctype = (
-		doctype == null || doctype.trim().toLowerCase() !== "html" ?
-		"html" :
-		doctype.trim()
+	"doctype":  Nullish<string>;
+	"settings": LuxSettingsInterface;
+}): Promise<string> {
+	const zoDoctype = (
+		settings.allCapsDoctype ?
+		"DOCTYPE" :
+		"doctype"
 	);
-	return `<!${zoDoctype} ${theDoctype}>`;
+	const badDoctype = doctype != null && (
+		settings.allowNonHtmlDoctype ?
+		doctype.includes(">") :
+		doctype.trim().toLowerCase() !== "html"
+	);
+	const theDoctype = (doctype ?? "html").trim();
+	return (
+		badDoctype ?
+		Fail(LuxError.invalidDoctype({
+			"doctype": theDoctype,
+		})) :
+		Ok(`<!${zoDoctype} ${theDoctype}>`)
+	);
 }
 
 
@@ -3078,8 +3092,8 @@ class LuxRenderer extends LuxTraverser<string> {
 	}
 
 
-	#doAtDoctype(it: LuxNodeInterface<"doctype">): void {
-		this.#setStateToWriteRawText(drawDoctypeTag({
+	async #asyncDoAtDoctype(it: LuxNodeInterface<"doctype">): Promise<void> {
+		this.#setStateToWriteRawText(await drawDoctypeTag({
 			"doctype":  it.inner.doctype,
 			"settings": this.#settings,
 		}));
@@ -3228,7 +3242,7 @@ class LuxRenderer extends LuxTraverser<string> {
 			case "text":    this.#doAtText(it);               break;
 			case "html":    this.#doAtRawHtml(it);            break;
 			case "comment": await this.#asyncDoAtComment(it); break;
-			case "doctype": this.#doAtDoctype(it);            break;
+			case "doctype": await this.#asyncDoAtDoctype(it); break;
 			case "start":   await this.#asyncDoAtStart();     break;
 			case "end":     this.#doAtEnd();                  break;
 			default:        unreachable(at);
@@ -3419,6 +3433,21 @@ namespace LuxError {
 		"```\n" +
 		"{{contents|S}}\n" +
 		"```",
+	);
+
+
+	export const invalidDoctype: LuxErrorOf<{
+		"doctype": string;
+	}> = luxErrorOf(
+		"found invalid doctype declaration, either not a case variant of " +
+		"'html' or containing a `>` character: \n" +
+		"```\n" +
+		"{{doctype|S}}\n" +
+		"```\n" +
+		"hint: if this is an extended doctype declaration (not just a case " +
+		"variant of 'html') and it does not contain a `>` character, set " +
+		"'allowNonHtmlDoctype' to 'true' in your renderer settings to make " +
+		"luxscript allow it."
 	);
 
 

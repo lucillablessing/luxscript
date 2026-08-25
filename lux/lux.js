@@ -981,18 +981,19 @@ const DefaultContextSwitchElements = {
     "svg": "xml",
 };
 const DefaultSettings = {
-    "additionalEscapes": {},
-    "allCapsDoctype": true,
-    "contextSwitchElements": DefaultContextSwitchElements,
-    "documentType": "html",
-    "finalNewline": true,
-    "htmlVoidElements": DefaultVoidElements,
-    "htmlVoidTrailingSlash": true,
-    "indentationString": "\t",
-    "indentHtmlTag": true,
-    "newlineString": "\n",
-    "trailingSlash": "comfortable",
-    "xmlEmptyElementsVoid": true,
+    additionalEscapes: {},
+    allCapsDoctype: true,
+    allowNonHtmlDoctype: false,
+    contextSwitchElements: DefaultContextSwitchElements,
+    documentType: "html",
+    finalNewline: true,
+    htmlVoidElements: DefaultVoidElements,
+    htmlVoidTrailingSlash: true,
+    indentationString: "\t",
+    indentHtmlTag: true,
+    newlineString: "\n",
+    trailingSlash: "comfortable",
+    xmlEmptyElementsVoid: true,
 };
 function validateCharacterReference(pair) {
     if (!Array.isArray(pair)) {
@@ -1023,6 +1024,7 @@ function validateCharacterReference(pair) {
 class LuxSettings {
     additionalEscapes;
     allCapsDoctype;
+    allowNonHtmlDoctype;
     contextSwitchElements;
     documentType;
     finalNewline;
@@ -1037,6 +1039,7 @@ class LuxSettings {
         const that = LuxSettings.init(settings);
         this.additionalEscapes = that.additionalEscapes;
         this.allCapsDoctype = that.allCapsDoctype;
+        this.allowNonHtmlDoctype = that.allowNonHtmlDoctype;
         this.contextSwitchElements = that.contextSwitchElements;
         this.documentType = that.documentType;
         this.finalNewline = that.finalNewline;
@@ -1052,6 +1055,7 @@ class LuxSettings {
 (function (LuxSettings) {
     LuxSettings.schema = (Schema.shape({
         "allCapsDoctype": Schema.boolean,
+        "allowNonHtmlDoctype": Schema.boolean,
         "documentType": Schema.oneOf(DocumentTypes),
         "finalNewline": Schema.boolean,
         "htmlVoidTrailingSlash": Schema.boolean,
@@ -1240,11 +1244,18 @@ async function drawProps({ tag, props, escapes, }) {
     }
 }
 function drawDoctypeTag({ doctype, settings, }) {
-    const zoDoctype = settings?.allCapsDoctype ? "DOCTYPE" : "doctype";
-    const theDoctype = (doctype == null || doctype.trim().toLowerCase() !== "html" ?
-        "html" :
-        doctype.trim());
-    return `<!${zoDoctype} ${theDoctype}>`;
+    const zoDoctype = (settings.allCapsDoctype ?
+        "DOCTYPE" :
+        "doctype");
+    const badDoctype = doctype != null && (settings.allowNonHtmlDoctype ?
+        doctype.includes(">") :
+        doctype.trim().toLowerCase() !== "html");
+    const theDoctype = (doctype ?? "html").trim();
+    return (badDoctype ?
+        Fail(LuxError.invalidDoctype({
+            "doctype": theDoctype,
+        })) :
+        Ok(`<!${zoDoctype} ${theDoctype}>`));
 }
 function drawCommentStart() {
     return "<!--";
@@ -1510,8 +1521,8 @@ class LuxRenderer extends LuxTraverser {
     #doAtRawHtml(it) {
         this.#setStateToWriteRawText(it.inner.content ?? "");
     }
-    #doAtDoctype(it) {
-        this.#setStateToWriteRawText(drawDoctypeTag({
+    async #asyncDoAtDoctype(it) {
+        this.#setStateToWriteRawText(await drawDoctypeTag({
             "doctype": it.inner.doctype,
             "settings": this.#settings,
         }));
@@ -1657,7 +1668,7 @@ class LuxRenderer extends LuxTraverser {
                 await this.#asyncDoAtComment(it);
                 break;
             case "doctype":
-                this.#doAtDoctype(it);
+                await this.#asyncDoAtDoctype(it);
                 break;
             case "start":
                 await this.#asyncDoAtStart();
@@ -1753,6 +1764,15 @@ class LuxParadox extends LuxErrorOrParadox {
         "```\n" +
         "{{contents|S}}\n" +
         "```");
+    LuxError.invalidDoctype = luxErrorOf("found invalid doctype declaration, either not a case variant of " +
+        "'html' or containing a `>` character: \n" +
+        "```\n" +
+        "{{doctype|S}}\n" +
+        "```\n" +
+        "hint: if this is an extended doctype declaration (not just a case " +
+        "variant of 'html') and it does not contain a `>` character, set " +
+        "'allowNonHtmlDoctype' to 'true' in your renderer settings to make " +
+        "luxscript allow it.");
     LuxError.invalidResolvedName = luxErrorOf("invalid ID or class name {{resolvedName|d}} was found " +
         "on element <{{tag}}/> after resolving placeholders " +
         "(original string with placeholders was {{name|d}}; " +

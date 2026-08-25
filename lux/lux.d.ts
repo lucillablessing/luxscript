@@ -301,6 +301,7 @@ type LuxHtmlVoidElements = Record<string, true>;
 export type LuxSettingsInterface = {
     additionalEscapes: LuxHtmlEscapes;
     allCapsDoctype: boolean;
+    allowNonHtmlDoctype: boolean;
     contextSwitchElements: LuxContextSwitchElements;
     documentType: LuxDocumentType;
     finalNewline: boolean;
