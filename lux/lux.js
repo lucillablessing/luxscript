@@ -1488,7 +1488,12 @@ class LuxRenderer extends LuxTraverser {
         this.#indentation++;
     }
     #setIndentationToLower() {
-        this.#indentation = Math.max(0, this.#indentation - 1);
+        if (this.#indentation <= 0) {
+            panic(LuxParadox.asymmetricIndentation());
+        }
+        else {
+            this.#indentation--;
+        }
     }
     #setStateToWriteNewline() {
         this.state = this.state.trimEnd() + indentationStringAtDepth({
@@ -1832,6 +1837,8 @@ class LuxParadox extends LuxErrorOrParadox {
 (function (LuxParadox) {
     LuxParadox.asymmetricContexts = luxParadoxOf("something is wrong with contexts internally! " +
         "a context was popped more often than it was pushed.");
+    LuxParadox.asymmetricIndentation = luxParadoxOf("something is wrong with the Renderer class internally! " +
+        "the indentation level went down more often than it went up.");
     LuxParadox.asymmetricParentChain = luxParadoxOf("something is wrong with the Traverser class internally! " +
         "a parent chain was popped more often than it was pushed.");
     LuxParadox.createElementNullProps = luxParadoxOf("something is wrong with the element factory internally! " +

@@ -3038,7 +3038,11 @@ class LuxRenderer extends LuxTraverser<string> {
 
 
 	#setIndentationToLower(): void {
-		this.#indentation = Math.max(0, this.#indentation - 1);
+		if (this.#indentation <= 0) {
+			panic(LuxParadox.asymmetricIndentation());
+		} else {
+			this.#indentation--;
+		}
 	}
 
 
@@ -3607,6 +3611,12 @@ namespace LuxParadox {
 	export const asymmetricContexts: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with contexts internally! " +
 		"a context was popped more often than it was pushed.",
+	);
+
+
+	export const asymmetricIndentation: LuxParadoxOf<void> = luxParadoxOf(
+		"something is wrong with the Renderer class internally! " +
+		"the indentation level went down more often than it went up.",
 	);
 
 
