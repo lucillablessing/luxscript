@@ -433,7 +433,7 @@ export { RenderBlogPost as Example };
 ```html
 <!-- generated/render-blog-post.html -->
 
-<!doctype html>
+<!DOCTYPE html>
 <html>
 	<head>
 		<meta charset="utf-8" />

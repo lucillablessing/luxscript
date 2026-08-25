@@ -2172,7 +2172,7 @@ const DefaultContextSwitchElements = {
 
 const DefaultSettings = {
 	"additionalEscapes":     {},
-	"allCapsDoctype":        false,
+	"allCapsDoctype":        true,
 	"contextSwitchElements": DefaultContextSwitchElements,
 	"documentType":          "html",
 	"finalNewline":          true,

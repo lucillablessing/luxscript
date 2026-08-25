@@ -36,7 +36,7 @@ export default BasicLayout;
 ```html
 <!-- generated/basic-layout.html -->
 
-<!doctype html>
+<!DOCTYPE html>
 <html>
 	<head>
 		<meta charset="utf-8" />

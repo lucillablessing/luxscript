@@ -77,7 +77,7 @@ export default BasicLayoutNoJsx;
 ```html
 <!-- generated/basic-layout-no-jsx.html -->
 
-<!doctype html>
+<!DOCTYPE html>
 <html>
 	<head>
 		<meta charset="utf-8" />
@@ -133,7 +133,7 @@ export default BasicLayoutMagicKeys;
 ```html
 <!-- generated/basic-layout-magic-keys.html -->
 
-<!doctype html>
+<!DOCTYPE html>
 <html>
 	<head>
 		<meta charset="utf-8" />

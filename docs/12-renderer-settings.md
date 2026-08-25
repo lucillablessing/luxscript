@@ -18,9 +18,9 @@ note that luxscript handles the escaping of `&` “smartly”: if it's part of a
 ## `allCapsDoctype`
 
 * type: `boolean`
-* default: `false`
+* default: `true`
 
-this setting controls if the doctype declaration is emitted in all-caps (`<!DOCTYPE>`) or all-lowercase (`<!doctype>`). (the casing of `html` is controlled by the `Doctype` component itself: `<Doctype is="HTML" />` renders `<!doctype HTML>`, and so on.)
+this setting controls if the doctype declaration is emitted in all-caps (`<!DOCTYPE>`) or all-lowercase (`<!doctype>`). (the casing of `html` is controlled by the `Doctype` component itself: `<Doctype is="HTML" />` renders `<!DOCTYPE HTML>`, and so on.)
 
 
 ## `contextSwitchElements`
