@@ -1,0 +1,13 @@
+import Lux, { _ } from "luxscript";
+
+const DollarFragment: Lux.Component = () => {
+	return (
+		<p _="=">
+			here's a manual line break<_ _="$" />
+			in my lovely paragraph
+		</p>
+	);
+};
+
+export default DollarFragment;
+export { DollarFragment as Example };

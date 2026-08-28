@@ -2,7 +2,7 @@
 
 luxscript lets you define and string together arbitrary snippets of HTML (called [components](https://react.dev/learn#components), following the nomenclature popularized by React) via ordinary JavaScript functions or `async` functions. the function's return value is the HTML markup that will be created.
 
-the simplest possible component is a nullary function that returns some JSX. if you're using TypeScript, annotate such a function with the type `Lux.Component`.
+the simplest possible component is a nullary function that returns some JSX. if you're using TypeScript, annotate such a function with the type `Lux.Component`. you can skip this type annotation if your function takes no arguments and you don't need the function's return type to be checked.
 
 ```tsx
 // tsc/components/hello.tsx
@@ -17,7 +17,7 @@ export default Hello;
 export { Hello as Example };
 ```
 
-components should be pure functions, without side effects. **don't use side effects in components to reduce the entire component tree to compute some property of it**. if you have the need to do so, extend [the `Traverser` class](./15-the-traverser-class.md) instead.
+components should be pure functions, without side effects. **don't use side effects in components to reduce the entire component tree to compute some property of it**. that would be calculating the length of an array of `MyCustomClass` objects by making a global counter and incrementing it in the class's constructor. if you have the need to reduce a component tree, extend [the `Traverser` class](./15-the-traverser-class.md) instead.
 
 once you define a component, you can reuse it in other luxscript components. a component defined by a nullary function called `Component` is embedded in another JSX expression as `<Component/>`.
 
@@ -50,7 +50,9 @@ export { ThreeHellos as Example };
 </div>
 ```
 
-(as a rule of thumb, [**don't call components – render them**](https://react.dev/reference/rules/react-calls-components-and-hooks#never-call-component-functions-directly): write `<Component/>`, not `Component()`. luxscript components are lazy, and *need* to be lazy for its various features to work correctly, such as [the ability to embed async components in sync ones](https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/). if you're using TypeScript and have typed your component as `Lux.Component`, it won't even be possible to call them.)
+(you don't have to `export default` your components, nor do you have to name them. I do the latter throughout examples in this documentation for two reasons: firstly, because TypeScript has no syntax to `export default` a value and also type-annotate it at the same time, and secondly, because luxscript reads the `name` property of function components for some purposes such as error messages. luxscript handles anonymous functions as components just fine, though.)
+
+as a rule of thumb, [**don't call components – render them**](https://react.dev/reference/rules/react-calls-components-and-hooks#never-call-component-functions-directly): write `<Component/>`, not `Component()`. luxscript components are lazy – their functions only get called when the renderer needs to render them – and *need* to be lazy for its various features to work correctly, such as [the ability to embed async components in sync ones](https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function/). if you're using TypeScript and have typed your component as `Lux.Component`, it won't even be possible to call them.
 
 it's **strongly recommended** to give your components names in PascalCase, or at least ones that start with an uppercase letter. this is not a luxscript convention; it's a JSX convention. JSX treats names starting with a lowercase letter as HTML tags (and transpiles them to plain strings), but names starting with an uppercase letter as custom components. you can ignore this convention only if you're [not using JSX in your own project](./12-using-luxscript-without-jsx.md) and your project isn't a library you expect others to use.
 

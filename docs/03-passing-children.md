@@ -56,45 +56,7 @@ the first relevant type here is `Lux.NodeType`, which is the type of an *awaited
 
 another important type is `Lux.Renderable`, the internal supertype of possible children for a JSX node. it includes primitives (where the string-likes are converted to strings and the others are ignored), `Lux.NodeType`, and functions. any other type will make luxscript error.
 
-functions are a bit weird here. they can't be children of HTML elements (luxscript will error if you do it – what is it supposed to do with them?), but they're allowed so they can be passed as children to *custom* components, following the [render pattern](https://www.patterns.dev/react/render-props-pattern/#the-children-as-a-function-variant). such functions will probably return `Lux.ComponentOut`, which is the return type of `Lux.Component`.
-
-```tsx
-// tsc/components/suspend.tsx
-
-import Lux from "luxscript";
-
-const Suspend: Lux.Component<{}, () => Lux.ComponentOut> = (_, lux) => {
-	return (
-		<>
-			{lux.children.map(template => template())}
-		</>
-	);
-};
-
-export const Example: Lux.Component = () => {
-	let i = 0;
-	return (
-		<ul>
-			<li>One is {++i}</li>
-			<Suspend>
-				{() => <li>Three is {++i}</li>}
-			</Suspend>
-			<li>Two is {++i}</li>
-		</ul>
-	);
-};
-
-export default Suspend;
-```
-```html
-<!-- generated/suspend.html -->
-
-<ul>
-	<li>One is 1</li>
-	<li>Three is 3</li>
-	<li>Two is 2</li>
-</ul>
-```
+functions are a bit weird here. they can't be children of HTML elements (luxscript will error if you do it – what is it supposed to do with them?), but they're allowed so they can be passed as children to *custom* components, following the [render pattern](#the-render-pattern).
 
 the type of *things that can actually be passed as children* to a JSX expression is slightly wider still, as you maybe caught from the above example if you're keen-eyed: you can pass bare `Lux.Renderable`s, but also *arrays* of them, or promises that resolve to them, or an array of such promises, or a promise of an array, or an array of arrays, etc., etc. and they will be automatically recursively flattened and resolved. (in fact, this is why it works to just pass down `lux.children` – it's an array, and those get automatically flattened.)
 
@@ -134,9 +96,56 @@ I will be included
 ```
 
 
+## the render pattern
+
+as mentioned, functions are allowed in JSX trees so they can be passed to custom components as children. this is known as the [render pattern](https://www.patterns.dev/react/render-props-pattern/#the-children-as-a-function-variant). such functions will probably return `Lux.ComponentOut`, which is the return type of `Lux.Component`.
+
+here's an example of a simple `<Suspend/>` component that uses luxscript's lazy evaluation of components to delay evaluating a node:
+
+```tsx
+// tsc/components/suspend.tsx
+
+import Lux from "luxscript";
+
+const Suspend: Lux.Component<{}, () => Lux.ComponentOut> = (_, lux) => {
+	return (
+		<>
+			{lux.children.map(template => template())}
+		</>
+	);
+};
+
+export const Example: Lux.Component = () => {
+	let i = 0;
+	return (
+		<ul>
+			<li>One is {++i}</li>
+			<Suspend>
+				{() => <li>Three is {++i}</li>}
+			</Suspend>
+			<li>Two is {++i}</li>
+		</ul>
+	);
+};
+
+export default Suspend;
+```
+```html
+<!-- generated/suspend.html -->
+
+<ul>
+	<li>One is 1</li>
+	<li>Three is 3</li>
+	<li>Two is 2</li>
+</ul>
+```
+
+(the reason this works is that function components are only called when they need to be rendered. when `<Example/>` renders, its subtree is transformed into `<ul><li>...</li><Suspend>...</Suspend><li>...</li></ul>`, with the contents of the two `<li>`s evaluated to completion. the function which is the child of `<Suspend/>` is defined, but not yet run. *only then* does the renderer ‘expand’ `<Suspend/>`, and so it is transformed into its children called with no arguments.)
+
+
 ## the cursed way: do not do this
 
-an alternative way, provided for compatibility with TypeScript's assumptions about JSX frameworks, but **disrecommended** (for reasons given below) if you want to do anything with it other than pass it down, is to read the special `$$` prop from the React-style first argument. this is the equivalent of React's [`children` prop](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children). (the reason this extra prop is called `$$` rather than something like `children` is to avoid reserving normal-looking prop names for special luxscript things – and the reason for `$$` in particular is because in [JSX-less mode](./12-using-luxscript-without-jsx.md), the element factory is usually called `$`, so `$$` means something like “the inner `$`s go here”.)
+an alternative way to access children, provided for compatibility with TypeScript's assumptions about JSX frameworks, but **disrecommended** (for reasons given below) if you want to do anything with it other than pass it down, is to read the special `$$` prop from the React-style first argument. this is the equivalent of React's [`children` prop](https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children). (the reason this extra prop is called `$$` rather than something like `children` is to avoid reserving normal-looking prop names for special luxscript things – and the reason for `$$` in particular is because in [JSX-less mode](./12-using-luxscript-without-jsx.md), the element factory is usually called `$`, so `$$` means something like “the inner `$`s go here”.)
 
 this extra prop is “injected” into the React-style props object by luxscript itself, and doesn't correspond to any prop actually passed by you to your component. (to help you with building components that mostly just pass down their props and children, luxscript will silently refuse to render an attribute called `$$` on a bare HTML element.)
 

@@ -173,11 +173,39 @@ $ forces a newline after an element:
 </p>
 ```
 
-(the `<` and `>` sigils are a neater way to deal with JSX's rules for whitespace collapse – JSX entirely removes whitespace at the beginning and end of a node, and between two nodes or between a node and text if the whitespace contains a newline(?); other cases of whitespace are collapsed to a single space character. the established practice in React when a space is wanted but JSX removes it is [to include an additional text node via `{" "}`](https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx), but this can be ugly. you can instead add a `<` sigil to a node to emit an additional space before it, or `>` to emit one after it, or both.)
+the `<` and `>` sigils are a neater way to deal with JSX's rules for whitespace collapse – JSX entirely removes whitespace at the beginning and end of a node, and between two nodes or between a node and text if the whitespace contains a newline(?); other cases of whitespace are collapsed to a single space character. the established practice in React when a space is wanted but JSX removes it is [to include an additional text node via `{" "}`](https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx), but this can be ugly. you can instead add a `<` sigil to a node to emit an additional space before it, or `>` to emit one after it, or both.
 
-if a single `_` directive combines multiple mutually contradictory sigils in one string, such as `_="|~"`, the result is unreliable (it could change unexpectedly between versions of luxscript). don't do it if you want consistent output. on the other hand, *multiple* `_` directives (e.g. as the output of `Directives.withAnnotationPlus`) with contradictory sigils very much do have well-defined behavior: they favor the last one, which in the case of `withAnnotationPlus` is the annotation supplied in the second argument.
+the `$` sigil is mostly useful to add line breaks in HTML source code after a `<br/>` element. there's also a neat trick to add manual line breaks to your HTML, namely by rendering an empty fragment with a `$` sigil:
 
-you might notice that if you pass a string containing literal newlines, **they will be output as-is**. this is for performance reasons – strings are HTML escaped, nothing more – and also because a lot of the time it's an indication of poor component design. if you want to output several lines with the correct indentation, *pass several strings as child nodes*. set the layout to “block mode” with the `|` sigil if necessary.
+```tsx
+// tsc/components/dollar-fragment.tsx
+
+import Lux, { _ } from "luxscript";
+
+const DollarFragment: Lux.Component = () => {
+	return (
+		<p _="=">
+			here's a manual line break<_ _="$" />
+			in my lovely paragraph
+		</p>
+	);
+};
+
+export default DollarFragment;
+export { DollarFragment as Example };
+```
+```html
+<!-- generated/dollar-fragment.html -->
+
+<p>
+	here's a manual line break
+	in my lovely paragraph
+</p>
+```
+
+note that if a single `_` directive combines multiple mutually contradictory sigils in one string, such as `_="|~"`, the result is unreliable (it could change unexpectedly between versions of luxscript). don't do it if you want consistent output. on the other hand, *multiple* `_` directives (e.g. as the output of `Directives.withAnnotationPlus`) with contradictory sigils very much do have well-defined behavior: they favor the last one, which in the case of `withAnnotationPlus` is the annotation supplied in the second argument.
+
+also note that if you pass a string containing literal newlines, **they will be output as-is**. this is for performance reasons – strings are HTML escaped, nothing more – and also because a lot of the time it's an indication of poor component design. if you want to output several lines with the correct indentation, *pass several strings as child nodes*. set the layout to “block mode” with the `|` sigil if necessary.
 
 ```tsx
 // tsc/components/multiline.tsx
@@ -226,6 +254,8 @@ export { Multiline as Example };
 
 the meaning of the placeholders for assigning IDs and classes (`&`, `*`, `&+`, `*+`, etc.) is to be replaced with the tag name of either the current element (if no pluses are given) or one of its ancestors (walking “up” the node tree as many times as there are pluses). the difference between `&` and `*` is that `&` ignores native HTML elements when going up the tree, while `*` does not. in either case, the name found is converted to kebab case. this is useful for methodologies such as [BEM](https://getbem.com/introduction/), especially when combined with the shorthand of using an empty segment (just `#` or `.` with no name after it) to mean `&`, or even setting the whole `_` directive as a boolean attribute to mean `.&`.
 
+the tag names of HTML elements are their literal tag names. the tag name of a custom component is the `name` property of their corresponding function, which is assigned either from a named function expression or declaration (`export default function Text(...) ...`) or by assigning a function expression to a variable (`const Text = () => ...`). any other kind of JSX node, including ones made from anonymous functions, have an empty string as their tag name, and such nodes will be skipped in the parent chain.
+
 ```tsx
 // tsc/components/placeholder-demo.tsx
 
@@ -246,7 +276,11 @@ const PlaceholderDemo: Lux.Component = () => {
 			<Text _>this is the same, since the element's name is Text</Text>
 			<Text _="*">this, however, isn't, because we're not skipping p</Text>
 			<Box>this is a Box</Box>
-			<Text _="&+__&">ancestors allow for BEM-style combinators</Text>
+			<Text _="|&+__&">
+				ancestors allow for BEM-style combinators.
+				note that the fragment node is skipped here since it has no name.
+				also note the layout sigil
+			</Text>
 			<Text _="#..classy">empty segments are also &amp;!</Text>
 		</>
 	);
@@ -262,7 +296,9 @@ export { PlaceholderDemo as Example };
 <p class="text">this is the same, since the element's name is Text</p>
 <p class="p">this, however, isn't, because we're not skipping p</p>
 <div class="box">this is a Box</div>
-<p class="placeholder-demo__text">ancestors allow for BEM-style combinators</p>
+<p class="placeholder-demo__text">
+	ancestors allow for BEM-style combinators. note that the fragment node is skipped here since it has no name. also note the layout sigil
+</p>
 <p id="text" class="classy text">empty segments are also &amp;!</p>
 ```
 

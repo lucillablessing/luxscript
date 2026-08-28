@@ -9,7 +9,24 @@
 
 it doesn't parse Markdown or any templating language, doesn't walk your site directory with a glob, doesn't optimize your images, and doesn't add predefined bloat to your HTML. it simply defines components, layouts, and pages as plain JavaScript functions, and seamlessly integrates with [JSX](https://jasonformat.com/wtf-is-jsx/), [TypeScript](https://www.typescriptlang.org/), and [even both at once](https://www.typescriptlang.org/docs/handbook/jsx.html).
 
-input (all examples are runnable, in the `examples` subdirectory in this repository):
+
+## quick start
+
+below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be using JSX and TypeScript, and additionally assumes you have [npm](https://www.npmjs.com/) and [Node.js](https://nodejs.org/) installed.
+
+to start, add luxscript as a dev dependency: `npm install --save-dev luxscript`. then, set up TypeScript with a `tsconfig.json` that includes at least the following:
+
+```json5
+{
+	"compilerOptions": {
+		"jsx": "react",
+		"jsxFactory": "Lux.createElement",
+		"jsxFragmentFactory": "Lux.Fragment"
+	}
+}
+```
+
+then, you can start writing luxscript components! here's an example:
 
 ```tsx
 // tsc/components/hello.tsx
@@ -23,6 +40,9 @@ const Hello: Lux.Component = () => {
 export default Hello;
 export { Hello as Example };
 ```
+
+to run luxscript in your project, add a build script like the below:
+
 ```ts
 // tsc/build/my-build-script.ts
 
@@ -43,7 +63,7 @@ await Renderer.runSite({
 });
 ```
 
-output:
+compile it with `tsc` and run the script with `node path/to/your/script.js`. it should output the following:
 
 ```html
 <!-- generated/hello-my-dear.html -->
@@ -51,7 +71,9 @@ output:
 <samp>Hello World!</samp>
 ```
 
-for more details (e.g. the necessary tsconfig.json `compilerOptions` to do the above), see the [recipes](./docs/18-recipes.md) section.
+if this worked for you, yay! you have working luxscript!
+
+for more details and other possible setups, see the [recipes](./docs/18-recipes.md) section.
 
 
 ## contents

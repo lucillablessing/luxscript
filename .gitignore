@@ -1,7 +1,10 @@
 .vscode
 node_modules
 .DS_Store
-examples/**/*.js
 
-# for now
-tests
+*.js
+*.d.ts
+!/lux/**/*.js
+!/lux/**/*.d.ts
+!/index.js
+!/index.d.ts
