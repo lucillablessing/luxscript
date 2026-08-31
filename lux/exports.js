@@ -1,29 +1,40 @@
 import * as Lux from "./lux.js";
+import * as LuxTypes from "./helpers/types.js";
+export { LuxTypes as Types, };
 export const { $: $, $fragment: $fragment, $comment: $comment, $context: $context, $doctype: $doctype, LuxTraverser: Traverser, anonymous: anonymous, createContext: createContext, createElement: createElement, forward: forward, unsafe: unsafe, } = Lux;
-export var Children;
-(function (Children) {
-    Children.isEmpty = Lux.childIsEmpty, Children.isDempty = Lux.childIsDempty, Children.isPrimitive = Lux.childIsPrimitive, Children.isNotPrimitive = Lux.childIsNotPrimitive, Children.toArray = Lux.childrenToArray, Children.demptyToArray = Lux.demptyChildrenToArray, Children.toAwaitedArray = Lux.childrenToAwaitedArray, Children.demptyToAwaitedArray = Lux.demptyChildrenToAwaitedArray;
-})(Children || (Children = {}));
-export var Directives;
-(function (Directives) {
-    Directives.withAnnotation = Lux.withAnnotation, Directives.withAnnotationPlus = Lux.withAnnotationPlus, Directives.withClasses = Lux.withClasses, Directives.withClassesPlus = Lux.withClassesPlus, Directives.withStyles = Lux.withStyles, Directives.withStylesPlus = Lux.withStylesPlus;
-})(Directives || (Directives = {}));
-export var Node;
-(function (Node) {
-    Node.tag = Lux.getTag, Node.props = Lux.getProps, Node.directives = Lux.getDirectives, Node.children = Lux.getChildren;
-})(Node || (Node = {}));
-export var Picoparser;
-(function (Picoparser) {
-    Picoparser.from = Lux.picoparserFrom;
-})(Picoparser || (Picoparser = {}));
-export var Renderer;
-(function (Renderer) {
-    Renderer.render = Lux.render, Renderer.renderSite = Lux.renderSite, Renderer.runSite = Lux.runSite;
-})(Renderer || (Renderer = {}));
-export var Types;
-(function (Types) {
-})(Types || (Types = {}));
-var $key = Lux.$key;
+export const Children = {
+    isEmpty: Lux.childIsEmpty,
+    isDempty: Lux.childIsDempty,
+    isPrimitive: Lux.childIsPrimitive,
+    isNotPrimitive: Lux.childIsNotPrimitive,
+    toArray: Lux.childrenToArray,
+    demptyToArray: Lux.demptyChildrenToArray,
+    toAwaitedArray: Lux.childrenToAwaitedArray,
+    demptyToAwaitedArray: Lux.demptyChildrenToAwaitedArray,
+};
+export const Directives = {
+    withAnnotation: Lux.withAnnotation,
+    withAnnotationPlus: Lux.withAnnotationPlus,
+    withClasses: Lux.withClasses,
+    withClassesPlus: Lux.withClassesPlus,
+    withStyles: Lux.withStyles,
+    withStylesPlus: Lux.withStylesPlus,
+};
+export const Node = {
+    tag: Lux.getTag,
+    props: Lux.getProps,
+    directives: Lux.getDirectives,
+    children: Lux.getChildren,
+};
+export const Picoparser = {
+    from: Lux.picoparserFrom,
+};
+export const Renderer = {
+    render: Lux.render,
+    renderSite: Lux.renderSite,
+    runSite: Lux.runSite,
+};
+const $key = Lux.$key;
 void $key;
-var $with = Lux.$with;
+const $with = Lux.$with;
 void $with;

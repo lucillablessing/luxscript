@@ -240,50 +240,6 @@ export namespace JSX {
 
 /*╶──────────────────────────────────────────────────────────────────────╴*\
 │                                                                          │
-│       %%%%%    %%%%%%    %%%%%   %%%%%%    %%%%%   %%%%%%    %%%%%       │
-│       %%  %%   %%       %%         %%     %%       %%       %%           │
-│       %%%%%    %%%%%    %% %%%     %%     %%       %%%%%     %%%%        │
-│       %%  %%   %%       %%  %%     %%     %%       %%           %%       │
-│       %%  %%   %%%%%%    %%%%    %%%%%%    %%%%%   %%%%%%   %%%%%        │
-│                                                                          │
-\*╶──────────────────────────────────────────────────────────────────────╴*/
-
-
-
-function luxRegex(
-	flags:   string,
-	pattern: string,
-): (moreFlags?: string) => RegExp {
-	const regex = new RegExp(pattern, flags);
-	return function(moreFlags = "") {
-		return new RegExp(regex, flags + moreFlags);
-	};
-}
-
-
-namespace LuxRegex {
-	export const annotationSegmentBorder = luxRegex("",
-		"(?<!"        /* preceded by not:                                 */ +
-			"^"       /*     beginning of text (so that `split()` doesn't
-			.                capture an empty string right at the start)  */ +
-		")"           /* end,                                             */ +
-		"(?="         /* followed by:                                     */ +
-			"[#.]"    /*     literal `#` (ID segment)
-			.                or literal `.` (class segment)               */ +
-		")"           /* end. (the actual capture is an empty string)     */ ,
-	);
-
-	export const directivesSlot = luxRegex("",
-		"[&*]"    /* literal `&` (parent from the virtual ones only),
-		.            or literal `*` (atomic or virtual parent),           */ +
-		"\\+*"    /* then literal `+`, any number of times.               */ ,
-	);
-}
-
-
-
-/*╶──────────────────────────────────────────────────────────────────────╴*\
-│                                                                          │
 │       %%%%%%    %%%%     %%%%%   %%%%%%    %%%%    %%%%%    %%  %%       │
 │       %%       %%  %%   %%         %%     %%  %%   %%  %%    %%%%        │
 │       %%%%%    %%%%%%   %%         %%     %%  %%   %%%%%      %%         │
@@ -730,10 +686,9 @@ const SigilMeanings: Record<string, Partial<LuxNodeMetadata>> = {
 	"<": { "left": true },
 	">": { "right": true },
 	"$": { "newline": true },
-} satisfies AllKeysFrom<
-	LuxAnnotationSigils,
-	Partial<LuxNodeMetadata>
->;
+} satisfies AllKeysFrom<LuxAnnotationSigils, Partial<LuxNodeMetadata>>;
+
+const AnnotationSegmentBorderRegex = /(?<!^)(?=[#.])/;
 
 
 function annotationFrom(
@@ -783,7 +738,7 @@ function parseAnnotationSegments(
 		return Ok({ "classes": [] });
 	} else {
 		return Iterable.promiseReduce<string, LuxAnnotationNames>(
-			annotation.split(LuxRegex.annotationSegmentBorder("g")),
+			annotation.split(new RegExp(AnnotationSegmentBorderRegex, "g")),
 			(state, segment) => {
 				const { id, classes } = state;
 				return (
@@ -917,6 +872,8 @@ type LuxNullishDirectivesAnd<
 type LuxDirectivesRemovedFrom<
 	P extends Props = Props,
 > = Omit<P, LuxDirectivesKeys>;
+
+const DirectivesSlotRegex = /[&*]\+*/;
 
 
 export function withAnnotation(
@@ -1194,7 +1151,9 @@ async function resolveName({
 }): Promise<string> {
 	const replacementsList = (
 		await Iterable.promiseReduce<string, List.List<[string, string]>>(
-			name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]),
+			name.matchAll(
+				new RegExp(DirectivesSlotRegex, "g"),
+			).map(([match, ]) => match),
 			(state, match) => {
 				const index           = match.length - 1;
 				const isStarMatch     = match[0] === "*";
@@ -1222,7 +1181,7 @@ async function resolveName({
 	);
 	const replacements = new Map(List.toArray(replacementsList));
 	const resolvedName = name.replaceAll(
-		LuxRegex.directivesSlot("g"),
+		new RegExp(DirectivesSlotRegex, "g"),
 		match => (
 			replacements.get(match) ??
 			panic(LuxParadox.impossibleResolvandName())
@@ -1333,11 +1292,11 @@ const $children = "$$";
 
 type LuxChildrenKey = typeof $children;
 
-type LuxChildrenOfShape<
+export type LuxChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
-> = undefined | C | Array<LuxChildrenOfShape<C>>
+> = undefined | C | Array<LuxChildrenOfShape<C>>;
 
-type LuxAsyncChildrenOfShape<
+export type LuxAsyncChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
 > = (
 	| undefined
@@ -1348,7 +1307,7 @@ type LuxAsyncChildrenOfShape<
 	| Promise<Array<LuxAsyncChildrenOfShape<C>>>
 );
 
-type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
+export type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
 
 type LuxChildrenPropOfShape<
 	C extends LuxRenderable = LuxRenderable,
@@ -1448,7 +1407,7 @@ export async function demptyChildrenToAwaitedArray<C extends LuxRenderable>(
 
 
 
-type LuxComponentKernelInterface<
+export type LuxComponentKernelInterface<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
 > = {
@@ -2151,11 +2110,9 @@ class LuxSettings implements LuxSettingsInterface {
 		this.trailingSlash         = that.trailingSlash;
 		this.xmlEmptyElementsVoid  = that.xmlEmptyElementsVoid;
 	}
-}
 
 
-namespace LuxSettings {
-	export const schema: Schema.Validator = (
+	static schema: Schema.Validator = (
 		Schema.shape({
 			allCapsDoctype:        Schema.boolean,
 			documentType:          Schema.oneOf(DocumentTypes),
@@ -2178,7 +2135,7 @@ namespace LuxSettings {
 	);
 
 
-	export function init(
+	static init(
 		settings: Partial<LuxSettingsInterface> | undefined,
 	): LuxSettingsInterface {
 		return (
@@ -2189,7 +2146,7 @@ namespace LuxSettings {
 	}
 
 
-	export function validateThem(
+	static validate(
 		settings: LuxSettingsInterface,
 	): Promise<void> {
 		const maybeWrongSetting = Schema.validate(
@@ -2925,7 +2882,7 @@ class LuxRenderer extends LuxTraverser<string> {
 
 	async #asyncDoAtStart(): Promise<void> {
 		if (!this.#settingsWereEmpty) {
-			await LuxSettings.validateThem(this.#settings);
+			await LuxSettings.validate(this.#settings);
 		}
 	}
 
@@ -3172,12 +3129,8 @@ class LuxErrorOrParadox extends Error {
 }
 
 
-class LuxError   extends LuxErrorOrParadox {}
-class LuxParadox extends LuxErrorOrParadox {}
-
-
-namespace LuxError {
-	export const childrenInVoid: LuxErrorOf<{
+class LuxError extends LuxErrorOrParadox {
+	static childrenInVoid: LuxErrorOf<{
 		"length":          number;
 		"shallowChildren": string;
 		"tag":             string;
@@ -3193,7 +3146,7 @@ namespace LuxError {
 	);
 
 
-	export const classListWrongType: LuxErrorOf<{
+	static classListWrongType: LuxErrorOf<{
 		"tag":   string;
 		"type":  string;
 		"value": unknown;
@@ -3205,7 +3158,7 @@ namespace LuxError {
 	);
 
 
-	export const commentPassedNonStringChildren: LuxErrorOf<{
+	static commentPassedNonStringChildren: LuxErrorOf<{
 		"shallowChildren": string;
 	}> = luxErrorOf(
 		"a non-empty, non-string element was found among the children " +
@@ -3218,7 +3171,7 @@ namespace LuxError {
 	);
 
 
-	export const componentReturnedUndefined: LuxErrorOf<{
+	static componentReturnedUndefined: LuxErrorOf<{
 		"tag": string;
 		"lux": LuxComponentKernelInterface;
 		"fn":  Function;
@@ -3235,7 +3188,7 @@ namespace LuxError {
 	);
 
 
-	export const contextNotProvided: LuxErrorOf<{
+	static contextNotProvided: LuxErrorOf<{
 		"contextName": string;
 	}> = luxErrorOf(
 		"context {{contextName|d}} was accessed in a component that " +
@@ -3243,7 +3196,7 @@ namespace LuxError {
 	);
 
 
-	export const createElementWrongTypes: LuxErrorOf<{
+	static createElementWrongTypes: LuxErrorOf<{
 		"tag":       unknown;
 		"props":     unknown;
 		"tagType":   string;
@@ -3264,7 +3217,7 @@ namespace LuxError {
 	);
 
 
-	export const functionOutsideVirtualChildren: LuxErrorOf<{
+	static functionOutsideVirtualChildren: LuxErrorOf<{
 		"fn": Function;
 	}> = luxErrorOf(
 		"{{fn|d}} (a function) was found on the surface level of the " +
@@ -3278,7 +3231,7 @@ namespace LuxError {
 	);
 
 
-	export const invalidComment: LuxErrorOf<{
+	static invalidComment: LuxErrorOf<{
 		"contents": string;
 	}> = luxErrorOf(
 		"found invalid comment contents, containing forbidden substrings " +
@@ -3289,7 +3242,7 @@ namespace LuxError {
 	);
 
 
-	export const invalidDoctype: LuxErrorOf<{
+	static invalidDoctype: LuxErrorOf<{
 		"doctype": string;
 	}> = luxErrorOf(
 		"found invalid doctype declaration, either not a case variant of " +
@@ -3304,7 +3257,7 @@ namespace LuxError {
 	);
 
 
-	export const invalidResolvedName: LuxErrorOf<{
+	static invalidResolvedName: LuxErrorOf<{
 		"name":         string;
 		"parentNames":  string[];
 		"replacements": Map<string, string>;
@@ -3319,7 +3272,7 @@ namespace LuxError {
 	);
 
 
-	export const invalidTagName: LuxErrorOf<{
+	static invalidTagName: LuxErrorOf<{
 		"tag": string;
 	}> = luxErrorOf(
 		"an element with an invalid tag name {{tag|d}} was found. " +
@@ -3328,7 +3281,7 @@ namespace LuxError {
 	);
 
 
-	export const malformedPropName: LuxErrorOf<{
+	static malformedPropName: LuxErrorOf<{
 		"name": string;
 		"tag":  string;
 	}> = luxErrorOf(
@@ -3338,7 +3291,7 @@ namespace LuxError {
 	);
 
 
-	export const multipleIds: LuxErrorOf<{
+	static multipleIds: LuxErrorOf<{
 		"annotation": LuxAnnotationLike;
 	}> = luxErrorOf(
 		"an annotation may only have at most 1 ID, but " +
@@ -3347,7 +3300,7 @@ namespace LuxError {
 	);
 
 
-	export const notEnoughParents: LuxErrorOf<{
+	static notEnoughParents: LuxErrorOf<{
 		"length":         number;
 		"name":           string;
 		"parentNames":    string[];
@@ -3362,7 +3315,7 @@ namespace LuxError {
 	);
 
 
-	export const picoparserDidntFindTag: LuxErrorOf<{
+	static picoparserDidntFindTag: LuxErrorOf<{
 		"componentSet": Set<string>;
 		"tag":          string;
 	}> = luxErrorOf(
@@ -3372,7 +3325,7 @@ namespace LuxError {
 	);
 
 
-	export const picoparserEncounteredWrongNode: LuxErrorOf<{
+	static picoparserEncounteredWrongNode: LuxErrorOf<{
 		"nodeType": string;
 		"snippet":  string;
 	}> = luxErrorOf(
@@ -3386,7 +3339,7 @@ namespace LuxError {
 	);
 
 
-	export const primitivePropWrongType: LuxErrorOf<{
+	static primitivePropWrongType: LuxErrorOf<{
 		"name":  string;
 		"tag":   string;
 		"type":  string;
@@ -3400,7 +3353,7 @@ namespace LuxError {
 	);
 
 
-	export const renderGotFunction: LuxErrorOf<{
+	static renderGotFunction: LuxErrorOf<{
 		"fn":   Function;
 		"name": string;
 	}> = luxErrorOf(
@@ -3419,7 +3372,7 @@ namespace LuxError {
 	);
 
 
-	export const settingsWrongType: LuxErrorOf<{
+	static settingsWrongType: LuxErrorOf<{
 		"expectedType": string;
 		"path":         string;
 		"settings":     LuxSettingsInterface;
@@ -3433,7 +3386,7 @@ namespace LuxError {
 	);
 
 
-	export const styleSetHasNonPrimitive: LuxErrorOf<{
+	static styleSetHasNonPrimitive: LuxErrorOf<{
 		"key":   string;
 		"tag":   string;
 		"type":  string;
@@ -3447,7 +3400,7 @@ namespace LuxError {
 	);
 
 
-	export const styleSetWrongType: LuxErrorOf<{
+	static styleSetWrongType: LuxErrorOf<{
 		"tag":   string;
 		"type":  string;
 		"value": unknown;
@@ -3459,7 +3412,7 @@ namespace LuxError {
 	);
 
 
-	export const traversedChildWrongType: LuxErrorOf<{
+	static traversedChildWrongType: LuxErrorOf<{
 		"child": unknown;
 		"type":  string;
 	}> = luxErrorOf(
@@ -3475,33 +3428,33 @@ namespace LuxError {
 }
 
 
-namespace LuxParadox {
-	export const asymmetricContexts: LuxParadoxOf<void> = luxParadoxOf(
+class LuxParadox extends LuxErrorOrParadox {
+	static asymmetricContexts: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with contexts internally! " +
 		"a context was popped more often than it was pushed.",
 	);
 
 
-	export const asymmetricIndentation: LuxParadoxOf<void> = luxParadoxOf(
+	static asymmetricIndentation: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with the Renderer class internally! " +
 		"the indentation level went down more often than it went up.",
 	);
 
 
-	export const asymmetricParentChain: LuxParadoxOf<void> = luxParadoxOf(
+	static asymmetricParentChain: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with the Traverser class internally! " +
 		"a parent chain was popped more often than it was pushed.",
 	);
 
 
-	export const createElementNullProps: LuxParadoxOf<void> = luxParadoxOf(
+	static createElementNullProps: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with the element factory internally! " +
 		"one of two equal copies of the second argument is apparently " +
 		"nullish, while the other isn't.",
 	);
 
 
-	export const impossibleResolvandName: LuxParadoxOf<void> = luxParadoxOf(
+	static impossibleResolvandName: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with directives name resolution internally! " +
 		"a placeholder slot was found in the second traversal through a " +
 		"resolvand name, but not in the first traversal.",

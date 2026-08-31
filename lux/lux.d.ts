@@ -195,9 +195,9 @@ export declare function withStyles(directives: LuxDirectivesLike, newStyleSet: L
 export declare function withStylesPlus(directives: LuxDirectivesLike, newStyleSet: LuxStyleSetLike): LuxDirectives;
 declare const $children = "$$";
 type LuxChildrenKey = typeof $children;
-type LuxChildrenOfShape<C extends LuxRenderable = LuxRenderable> = undefined | C | Array<LuxChildrenOfShape<C>>;
-type LuxAsyncChildrenOfShape<C extends LuxRenderable = LuxRenderable> = (undefined | Promise<undefined> | C | Promise<C> | Array<LuxAsyncChildrenOfShape<C>> | Promise<Array<LuxAsyncChildrenOfShape<C>>>);
-type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
+export type LuxChildrenOfShape<C extends LuxRenderable = LuxRenderable> = undefined | C | Array<LuxChildrenOfShape<C>>;
+export type LuxAsyncChildrenOfShape<C extends LuxRenderable = LuxRenderable> = (undefined | Promise<undefined> | C | Promise<C> | Array<LuxAsyncChildrenOfShape<C>> | Promise<Array<LuxAsyncChildrenOfShape<C>>>);
+export type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
 type LuxChildrenPropOfShape<C extends LuxRenderable = LuxRenderable> = {
     [$children]: LuxAsyncChildrenOfShape<C>;
 };
@@ -213,7 +213,7 @@ export declare function childrenToArray<C extends LuxRenderable>(children: LuxCh
 export declare function demptyChildrenToArray<C extends LuxRenderable>(children: LuxChildrenOfShape<C>): C[];
 export declare function childrenToAwaitedArray<C extends LuxRenderable>(children: LuxAsyncChildrenOfShape<C>): Promise<C[]>;
 export declare function demptyChildrenToAwaitedArray<C extends LuxRenderable>(children: LuxAsyncChildrenOfShape<C>): Promise<C[]>;
-type LuxComponentKernelInterface<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = {
+export type LuxComponentKernelInterface<P extends Props = Props, C extends LuxRenderable = LuxRenderable> = {
     __id: symbol;
     name: string;
     props: LuxPureProps<P>;

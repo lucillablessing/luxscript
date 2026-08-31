@@ -9,26 +9,6 @@ import * as List from "./helpers/list.js";
 import * as Record from "./helpers/record.js";
 import * as Schema from "./helpers/schema.js";
 import * as Text from "./helpers/text.js";
-function luxRegex(flags, pattern) {
-    const regex = new RegExp(pattern, flags);
-    return function (moreFlags = "") {
-        return new RegExp(regex, flags + moreFlags);
-    };
-}
-var LuxRegex;
-(function (LuxRegex) {
-    LuxRegex.annotationSegmentBorder = luxRegex("", "(?<!" +
-        "^"
-        +
-            ")" +
-        "(?=" +
-        "[#.]"
-        +
-            ")");
-    LuxRegex.directivesSlot = luxRegex("", "[&*]"
-        +
-            "\\+*");
-})(LuxRegex || (LuxRegex = {}));
 export const $commentKey = Symbol("$comment");
 export const $fragmentKey = Symbol("$fragment");
 export const $doctypeKey = Symbol("$doctype");
@@ -240,6 +220,7 @@ const SigilMeanings = {
     ">": { "right": true },
     "$": { "newline": true },
 };
+const AnnotationSegmentBorderRegex = /(?<!^)(?=[#.])/;
 function annotationFrom(source) {
     return (source == null ? [] :
         source === false ? [] :
@@ -273,7 +254,7 @@ function parseAnnotationSegments(annotation) {
         return Ok({ "classes": [] });
     }
     else {
-        return Iterable.promiseReduce(annotation.split(LuxRegex.annotationSegmentBorder("g")), (state, segment) => {
+        return Iterable.promiseReduce(annotation.split(new RegExp(AnnotationSegmentBorderRegex, "g")), (state, segment) => {
             const { id, classes } = state;
             return (segment.startsWith("#") ? (id != null ? Fail(LuxError.multipleIds({
                 "annotation": annotation,
@@ -313,6 +294,7 @@ function parseAnnotation(source) {
 const $annotation = "_";
 const $classList = "class:list";
 const $styleSet = "style:set";
+const DirectivesSlotRegex = /[&*]\+*/;
 export function withAnnotation(directives, newAnnotation) {
     return { ...directives, [$annotation]: newAnnotation };
 }
@@ -460,7 +442,7 @@ async function unpackDirectives({ directives, tag, }) {
     };
 }
 async function resolveName({ name, parentChain, tag, }) {
-    const replacementsList = (await Iterable.promiseReduce(name.matchAll(LuxRegex.directivesSlot("g")).map(it => it[0]), (state, match) => {
+    const replacementsList = (await Iterable.promiseReduce(name.matchAll(new RegExp(DirectivesSlotRegex, "g")).map(([match,]) => match), (state, match) => {
         const index = match.length - 1;
         const isStarMatch = match[0] === "*";
         const usedParentChain = (isStarMatch ?
@@ -476,7 +458,7 @@ async function resolveName({ name, parentChain, tag, }) {
         })) : Ok(List.cons([match, Text.kebabCase(getTag(parentNode))], state)));
     }, Ok(List.empty())));
     const replacements = new Map(List.toArray(replacementsList));
-    const resolvedName = name.replaceAll(LuxRegex.directivesSlot("g"), match => (replacements.get(match) ??
+    const resolvedName = name.replaceAll(new RegExp(DirectivesSlotRegex, "g"), match => (replacements.get(match) ??
         panic(LuxParadox.impossibleResolvandName())));
     return (AnnotationBannedCharacters.some(sigil => (resolvedName.includes(sigil))) ?
         Fail(LuxError.invalidResolvedName({
@@ -964,9 +946,7 @@ class LuxSettings {
         this.trailingSlash = that.trailingSlash;
         this.xmlEmptyElementsVoid = that.xmlEmptyElementsVoid;
     }
-}
-(function (LuxSettings) {
-    LuxSettings.schema = (Schema.shape({
+    static schema = (Schema.shape({
         allCapsDoctype: Schema.boolean,
         documentType: Schema.oneOf(DocumentTypes),
         finalNewline: Schema.boolean,
@@ -978,13 +958,12 @@ class LuxSettings {
         xmlEmptyElementsVoid: Schema.boolean,
         additionalEscapes: (Schema.objectOfPairs(Schema.custom("<correct [character, escape] pair>", validateCharacterReference))),
     }));
-    function init(settings) {
+    static init(settings) {
         return (settings == null ?
             DefaultSettings :
             Record.deepMerge(settings, DefaultSettings));
     }
-    LuxSettings.init = init;
-    function validateThem(settings) {
+    static validate(settings) {
         const maybeWrongSetting = Schema.validate(LuxSettings.schema, settings);
         if (maybeWrongSetting == null) {
             return Ok(undefined);
@@ -1000,8 +979,7 @@ class LuxSettings {
             }));
         }
     }
-    LuxSettings.validateThem = validateThem;
-})(LuxSettings || (LuxSettings = {}));
+}
 const WhenToIndentChildren = {
     "block": true,
     "inline": false,
@@ -1393,7 +1371,7 @@ class LuxRenderer extends LuxTraverser {
     }
     async #asyncDoAtStart() {
         if (!this.#settingsWereEmpty) {
-            await LuxSettings.validateThem(this.#settings);
+            await LuxSettings.validate(this.#settings);
         }
     }
     #doAtEnd() {
@@ -1592,29 +1570,25 @@ class LuxErrorOrParadox extends Error {
     }
 }
 class LuxError extends LuxErrorOrParadox {
-}
-class LuxParadox extends LuxErrorOrParadox {
-}
-(function (LuxError) {
-    LuxError.childrenInVoid = luxErrorOf("children of length {{length}} were found in the void element " +
+    static childrenInVoid = luxErrorOf("children of length {{length}} were found in the void element " +
         "<{{tag}}/>, but it is an HTML void element " +
         "(known HTML void elements: {{voidElements|d}})\n" +
         "the following children would have been rendered:\n" +
         "<>\n" +
         "{{shallowChildren|S}}\n" +
         "</>");
-    LuxError.classListWrongType = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
+    static classListWrongType = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
         "something other than undefined, null, a boolean, a string, " +
         "a plain JavaScript object, or an iterable of the above; " +
         "found type: {{type|d}}. the exact value was: {{value|d}}");
-    LuxError.commentPassedNonStringChildren = luxErrorOf("a non-empty, non-string element was found among the children " +
+    static commentPassedNonStringChildren = luxErrorOf("a non-empty, non-string element was found among the children " +
         "of a comment node. comment nodes may only contain strings or " +
         "empty children (undefined, null, booleans) as children.\n" +
         "the following children would have been rendered:\n" +
         "<>\n" +
         "{{shallowChildren|S}}\n" +
         "</>");
-    LuxError.componentReturnedUndefined = luxErrorOf("the custom component <{{tag}}/> returned `undefined`, " +
+    static componentReturnedUndefined = luxErrorOf("the custom component <{{tag}}/> returned `undefined`, " +
         "which is disallowed by luxscript in order to prevent the common " +
         "mistake of returning nothing from a curly-brace arrow function. " +
         "if you really intend to render nothing, return `null` instead.\n" +
@@ -1623,9 +1597,9 @@ class LuxParadox extends LuxErrorOrParadox {
         "```\n" +
         "{{fn|S}}\n" +
         "```");
-    LuxError.contextNotProvided = luxErrorOf("context {{contextName|d}} was accessed in a component that " +
+    static contextNotProvided = luxErrorOf("context {{contextName|d}} was accessed in a component that " +
         "wasn't located inside a provider for the context");
-    LuxError.createElementWrongTypes = luxErrorOf("element factory was passed arguments of wrong types " +
+    static createElementWrongTypes = luxErrorOf("element factory was passed arguments of wrong types " +
         "(or unrecognized symbols); expected string, function, or " +
         "one of the recognized symbols as the first argument " +
         "and plain object, null, or undefined as the second argument. " +
@@ -1637,7 +1611,7 @@ class LuxParadox extends LuxErrorOrParadox {
         "a JSX fragment ('<>...</>') and your JSX transpiler is " +
         "configured wrong. make sure your `jsxFragmentFactory` or similar " +
         "is defined correctly.");
-    LuxError.functionOutsideVirtualChildren = luxErrorOf("{{fn|d}} (a function) was found on the surface level of the " +
+    static functionOutsideVirtualChildren = luxErrorOf("{{fn|d}} (a function) was found on the surface level of the " +
         "node tree. functions are only allowed as children of " +
         "custom components that consume them, and may not leak " +
         "to the top level.\n" +
@@ -1645,12 +1619,12 @@ class LuxParadox extends LuxErrorOrParadox {
         "```\n" +
         "{{fn|S}}\n" +
         "```");
-    LuxError.invalidComment = luxErrorOf("found invalid comment contents, containing forbidden substrings " +
+    static invalidComment = luxErrorOf("found invalid comment contents, containing forbidden substrings " +
         "that look like comment node delimiters: \n" +
         "```\n" +
         "{{contents|S}}\n" +
         "```");
-    LuxError.invalidDoctype = luxErrorOf("found invalid doctype declaration, either not a case variant of " +
+    static invalidDoctype = luxErrorOf("found invalid doctype declaration, either not a case variant of " +
         "'html' or containing a `>` character: \n" +
         "```\n" +
         "{{doctype|S}}\n" +
@@ -1659,41 +1633,41 @@ class LuxParadox extends LuxErrorOrParadox {
         "variant of 'html') and it does not contain a `>` character, set " +
         "'allowNonHtmlDoctype' to 'true' in your renderer settings to make " +
         "luxscript allow it.");
-    LuxError.invalidResolvedName = luxErrorOf("invalid ID or class name {{resolvedName|d}} was found " +
+    static invalidResolvedName = luxErrorOf("invalid ID or class name {{resolvedName|d}} was found " +
         "on element <{{tag}}/> after resolving placeholders " +
         "(original string with placeholders was {{name|d}}; " +
         "list of replacements detected was {{replacements|d}}; " +
         "the parent chain was {{parentNames|d}})");
-    LuxError.invalidTagName = luxErrorOf("an element with an invalid tag name {{tag|d}} was found. " +
+    static invalidTagName = luxErrorOf("an element with an invalid tag name {{tag|d}} was found. " +
         "tag names must be non-empty and may not contain certain " +
         "characters such as `/` or `>`");
-    LuxError.malformedPropName = luxErrorOf("a malformed attribute name {{name|d}} was found on " +
+    static malformedPropName = luxErrorOf("a malformed attribute name {{name|d}} was found on " +
         "element <{{tag}}/>. attribute names must be non-empty and " +
         "may not contain certain characters such as `/`, `=`, or `>`");
-    LuxError.multipleIds = luxErrorOf("an annotation may only have at most 1 ID, but " +
+    static multipleIds = luxErrorOf("an annotation may only have at most 1 ID, but " +
         "multiple IDs were found inside of " +
         "annotation {{annotation|d}}");
-    LuxError.notEnoughParents = luxErrorOf("parent chain too short in the element " +
+    static notEnoughParents = luxErrorOf("parent chain too short in the element " +
         "<{{tag}}/> when resolving name {{name|d}}; " +
         "required parent chain length {{requiredLength}}; " +
         "found actual parent chain length {{length}}).\n" +
         "the parent chain was {{parentNames|d}}");
-    LuxError.picoparserDidntFindTag = luxErrorOf("Picoparser encountered a tag named {{tag|d}} " +
+    static picoparserDidntFindTag = luxErrorOf("Picoparser encountered a tag named {{tag|d}} " +
         "that was not found in the component record.\n" +
         "the set of components was {{componentSet|d}}");
-    LuxError.picoparserEncounteredWrongNode = luxErrorOf("Picoparser encountered an invalid type of XML node " +
+    static picoparserEncounteredWrongNode = luxErrorOf("Picoparser encountered an invalid type of XML node " +
         "({{nodeType|d}}). Picoparser snippets only support " +
         "XML elements (like `<div>...</div>`) and plain text.\n" +
         "the following snippet was passed:\n" +
         "```\n" +
         "{{snippet|S}}\n" +
         "```");
-    LuxError.primitivePropWrongType = luxErrorOf("attempt to print a primitive attribute of type {{type|d}} " +
+    static primitivePropWrongType = luxErrorOf("attempt to print a primitive attribute of type {{type|d}} " +
         "when rendering element <{{tag}}/> " +
         "(prop name was {{name|d}}, value was {{value|d}}). " +
         "primitive attributes may only be undefined, null, " +
         "booleans, strings, numbers, or bigints");
-    LuxError.renderGotFunction = luxErrorOf("attempt to pass a function called '{{name}}' " +
+    static renderGotFunction = luxErrorOf("attempt to pass a function called '{{name}}' " +
         "to Renderer.render(), when it only accepts JSX trees. " +
         "this would fail to render, since functions are only permitted " +
         "in JSX trees as the children of custom components " +
@@ -1705,20 +1679,20 @@ class LuxParadox extends LuxErrorOrParadox {
         "```\n" +
         "{{fn|S}}\n" +
         "```");
-    LuxError.settingsWrongType = luxErrorOf("the setting '{{path}}' was found to have the wrong type " +
+    static settingsWrongType = luxErrorOf("the setting '{{path}}' was found to have the wrong type " +
         "(expected type: {{expectedType|d}}; actual value: {{value|d}}; " +
         "actual type: {{type|d}}). " +
         "the full settings object was {{settings|d}}");
-    LuxError.styleSetHasNonPrimitive = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to an " +
+    static styleSetHasNonPrimitive = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to an " +
         "object with a key {{key|d}} mapped to a non-primitive value; " +
         "found type {{type|d}}. properties in a 'style:set' object " +
         "may only be undefined, null, booleans, strings, numbers, " +
         "or bigints. the exact value found was: {{value|d}}");
-    LuxError.styleSetWrongType = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
+    static styleSetWrongType = luxErrorOf("a 'style:set' directive on element <{{tag}}/> was set to " +
         "something other than undefined, null, a boolean, a string, " +
         "or a plain JavaScript object; found type: {{type|d}}. " +
         "the exact value was: {{value|d}}");
-    LuxError.traversedChildWrongType = luxErrorOf("while traversing nodes of a node tree, a child with a wrong type " +
+    static traversedChildWrongType = luxErrorOf("while traversing nodes of a node tree, a child with a wrong type " +
         "was found; expected primitive (undefined, null, boolean, string, " +
         "number, bigint), or another node; found type {{type|d}}. the " +
         "exact value found was {{child|d}}.\n" +
@@ -1726,18 +1700,18 @@ class LuxParadox extends LuxErrorOrParadox {
         "accept single-depth arrays among its children, but not higher.\n" +
         "hint: if this was a Promise, await it; you can always make the " +
         "containing component async.");
-})(LuxError || (LuxError = {}));
-(function (LuxParadox) {
-    LuxParadox.asymmetricContexts = luxParadoxOf("something is wrong with contexts internally! " +
+}
+class LuxParadox extends LuxErrorOrParadox {
+    static asymmetricContexts = luxParadoxOf("something is wrong with contexts internally! " +
         "a context was popped more often than it was pushed.");
-    LuxParadox.asymmetricIndentation = luxParadoxOf("something is wrong with the Renderer class internally! " +
+    static asymmetricIndentation = luxParadoxOf("something is wrong with the Renderer class internally! " +
         "the indentation level went down more often than it went up.");
-    LuxParadox.asymmetricParentChain = luxParadoxOf("something is wrong with the Traverser class internally! " +
+    static asymmetricParentChain = luxParadoxOf("something is wrong with the Traverser class internally! " +
         "a parent chain was popped more often than it was pushed.");
-    LuxParadox.createElementNullProps = luxParadoxOf("something is wrong with the element factory internally! " +
+    static createElementNullProps = luxParadoxOf("something is wrong with the element factory internally! " +
         "one of two equal copies of the second argument is apparently " +
         "nullish, while the other isn't.");
-    LuxParadox.impossibleResolvandName = luxParadoxOf("something is wrong with directives name resolution internally! " +
+    static impossibleResolvandName = luxParadoxOf("something is wrong with directives name resolution internally! " +
         "a placeholder slot was found in the second traversal through a " +
         "resolvand name, but not in the first traversal.");
-})(LuxParadox || (LuxParadox = {}));
+}
