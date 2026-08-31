@@ -4,7 +4,3 @@ node_modules
 
 *.js
 *.d.ts
-!/lux/**/*.js
-!/lux/**/*.d.ts
-!/index.js
-!/index.d.ts

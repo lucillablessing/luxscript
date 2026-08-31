@@ -3,6 +3,7 @@ import { type XmlDocument,
          parseXml,
          XmlElement,
          XmlText }               from "@rgrove/parse-xml";
+import { voidElements }          from "./generated/exports.js";
 import { Fail,
          Ok,
          cached,
@@ -2757,7 +2758,7 @@ function resolveNode({
 	);
 	const defaultIsVoid = (
 		documentType === "html" ?
-		tag in Html.voidElements :
+		tag in voidElements :
 		(
 			settings.xmlEmptyElementsVoid &&
 			(children?.every(childIsEmpty) ?? true)
@@ -2959,7 +2960,7 @@ class LuxRenderer extends LuxTraverser<string> {
 		);
 		const isHtmlVoidButHasChildren = (
 			this.#documentType === "html" &&
-			tag in Html.voidElements &&
+			tag in voidElements &&
 			childrenExist
 		);
 		if (isHtmlVoidButHasChildren) {
@@ -2967,7 +2968,7 @@ class LuxRenderer extends LuxTraverser<string> {
 				"length":          children.length ?? 0,
 				"shallowChildren": drawChildrenShallowly(children),
 				"tag":             tag,
-				"voidElements":    Object.keys(Html.voidElements).toSorted(),
+				"voidElements":    Object.keys(voidElements).toSorted(),
 			}));
 		} else {
 			const resolvedNode = await this.#resolve(it);

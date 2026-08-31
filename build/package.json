@@ -1,8 +1,0 @@
-{
-	"type": "module",
-	"private": true,
-	"devDependencies": {
-		"@types/node": "^26",
-		"ts-blank-space": "^0.9"
-	}
-}

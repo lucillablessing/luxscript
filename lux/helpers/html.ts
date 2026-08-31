@@ -1,12 +1,3 @@
-export { default as voidElements }
-from "../../whatwg/generated/void.json"               with { "type": "json" };
-export { default as rawTextElements }
-from "../../whatwg/generated/raw-text.json"           with { "type": "json" };
-export { default as escapableRawTextElements }
-from "../../whatwg/generated/escapable-raw-text.json" with { "type": "json" };
-
-
-
 const AttributeNameRegex = (
 	// https://html.spec.whatwg.org/#attributes-2
 	/^[^\x00-\x1f\x7f-\x9f\x20"'>/=\p{Noncharacter_Code_Point}]+$/u

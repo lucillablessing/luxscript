@@ -4,10 +4,14 @@ import path   from "node:path";
 
 
 
+const DIRNAME   = import.meta.dirname;
+const ROOT      = path.join(DIRNAME, "..");
+const GENERATED = path.join(ROOT, "lux", "generated");
+
 const HtmlListsToUpdate = {
-	"Void elements":               "./generated/void.json",
-	"Raw text elements":           "./generated/raw-text.json",
-	"Escapable raw text elements": "./generated/escapable-raw-text.json",
+	"Void elements":               "void.json",
+	"Raw text elements":           "raw-text.json",
+	"Escapable raw text elements": "escapable-raw-text.json",
 } as const;
 
 
@@ -81,7 +85,7 @@ function writeUpdatedElementsList(
 		console.log(`Nothing to update for ${filePath}`);
 	} catch {
 		files.writeFileSync(
-			path.join(import.meta.dirname, filePath),
+			path.join(GENERATED, filePath),
 			JSON.stringify(fetched, undefined, "\t") + "\n",
 		);
 		console.info(`Updated ${filePath}`);
@@ -95,7 +99,7 @@ function updateGeneratedJsons(
 ): void {
 	for (const [header, filePath] of Object.entries(HtmlListsToUpdate)) {
 		const current: unknown = JSON.parse(files.readFileSync(
-			path.join(import.meta.dirname, filePath),
+			path.join(GENERATED, filePath),
 			"utf-8",
 		));
 		assert(

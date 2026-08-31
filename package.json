@@ -26,7 +26,7 @@
 	"main": "index.js",
 	"repository": "github:lucillablessing/luxscript",
 	"scripts": {
-		"build": "task build",
+		"build": "tsc",
 		"examples": "task examples",
 		"test": "task test",
 		"whatwg": "task whatwg",

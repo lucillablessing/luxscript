@@ -6,8 +6,6 @@ tasks:
     label:    "Compiling luxscript..."
     cmds:
     - "tsc"
-    - "tsc --project build"
-    - "node build/main.js"
 
   "examples":
     deps:
