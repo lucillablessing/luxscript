@@ -2422,6 +2422,8 @@ function sortProps(props: Props): [string, unknown][] {
 				Compare.putFirst("class"),
 				Compare.putFirst("name"),
 				Compare.putFirst("content"),
+				Compare.putFirst("width"),
+				Compare.putFirst("height"),
 				Compare.putLastIf(it => it.startsWith("data-")),
 				Compare.putLastIf(it => it.startsWith("aria-")),
 				Compare.compare,

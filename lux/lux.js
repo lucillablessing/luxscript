@@ -1095,7 +1095,7 @@ async function drawProp({ escapes, name, tag, value, }) {
 }
 function sortProps(props) {
     const propsList = Object.entries(props);
-    return propsList.toSorted(Compare.by(([key,]) => key, Compare.using(Compare.putFirst("id"), Compare.putFirst("class"), Compare.putFirst("name"), Compare.putFirst("content"), Compare.putLastIf(it => it.startsWith("data-")), Compare.putLastIf(it => it.startsWith("aria-")), Compare.compare)));
+    return propsList.toSorted(Compare.by(([key,]) => key, Compare.using(Compare.putFirst("id"), Compare.putFirst("class"), Compare.putFirst("name"), Compare.putFirst("content"), Compare.putFirst("width"), Compare.putFirst("height"), Compare.putLastIf(it => it.startsWith("data-")), Compare.putLastIf(it => it.startsWith("aria-")), Compare.compare)));
 }
 async function drawProps({ tag, props, escapes, }) {
     if (props == null) {
