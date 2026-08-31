@@ -2797,9 +2797,17 @@ export async function render(
 	children:  LuxChildren | Promise<LuxChildren>,
 	settings?: Partial<LuxSettingsInterface>,
 ): Promise<string> {
-	const renderer = new LuxRenderer(settings);
-	await renderer.traverse(await children);
-	return renderer.state;
+	const awaitedChildren = await children;
+	if (typeof awaitedChildren === "function") {
+		return Fail(LuxError.renderGotFunction({
+			"fn":   awaitedChildren,
+			"name": awaitedChildren.name,
+		}));
+	} else {
+		const renderer = new LuxRenderer(settings);
+		await renderer.traverse(awaitedChildren);
+		return renderer.state;
+	}
 }
 
 
@@ -3385,6 +3393,25 @@ namespace LuxError {
 		"(prop name was {{name|d}}, value was {{value|d}}). " +
 		"primitive attributes may only be undefined, null, " +
 		"booleans, strings, numbers, or bigints",
+	);
+
+
+	export const renderGotFunction: LuxErrorOf<{
+		"fn":   Function;
+		"name": string;
+	}> = luxErrorOf(
+		"attempt to pass a function called '{{name}}' " +
+		"to Renderer.render(), when it only accepts JSX trees. " +
+		"this would fail to render, since functions are only permitted " +
+		"in JSX trees as the children of custom components " +
+		"that consume them.\n" +
+		"hint: is this a nullary component? if so, pass it as a JSX node: " +
+		"`Renderer.render(<Component/>)`, " +
+		"not `Renderer.render(Component)`.\n" +
+		"source code of the function:\n" +
+		"```\n" +
+		"{{fn|S}}\n" +
+		"```",
 	);
 
 
