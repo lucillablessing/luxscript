@@ -1276,7 +1276,7 @@ async function resolveDirectives({
 			"name":        directivesId,
 			"parentChain": parentChain,
 			"tag":         tag,
-		})
+		}) || undefined
 	);
 	const resolvedClasses = (
 		propsClass != null ? propsClass :
@@ -1286,7 +1286,7 @@ async function resolveDirectives({
 				"parentChain": parentChain,
 				"tag":         tag,
 			}))
-		))
+		)) || undefined
 	);
 	const resolvedStyles = (
 		propsStyle       != null ? propsStyle :
@@ -1294,7 +1294,7 @@ async function resolveDirectives({
 		await stylesToString({
 			"styles": directivesStyles,
 			"tag":    tag,
-		})
+		}) || undefined
 	);
 	return {
 		"metadata": {
@@ -2396,19 +2396,6 @@ async function drawProp({
 			"value": value,
 		});
 		return (
-			name === "id"    ||
-			name === "class" ||
-			name === "style"  ? (
-				prop["type"]  !== "string" ||
-				prop["value"] === ""        ?
-				undefined :
-				drawFullProp({
-					"escapes": escapes,
-					"name":    name,
-					"tag":     tag,
-					"value":   prop["value"],
-				})
-			) :
 			prop["type"] === "omit"    ? undefined :
 			prop["type"] === "boolean" ? checkPropName({
 				"name": name,

@@ -503,19 +503,19 @@ async function resolveDirectives({ props, metadata, directives, parentChain, tag
                 "name": directivesId,
                 "parentChain": parentChain,
                 "tag": tag,
-            }));
+            }) || undefined);
     const resolvedClasses = (propsClass != null ? propsClass :
         classesToString(await Promise.all(directivesClasses.map(it => resolveName({
             "name": it,
             "parentChain": parentChain,
             "tag": tag,
-        })))));
+        })))) || undefined);
     const resolvedStyles = (propsStyle != null ? propsStyle :
         directivesStyles == null ? undefined :
             await stylesToString({
                 "styles": directivesStyles,
                 "tag": tag,
-            }));
+            }) || undefined);
     return {
         "metadata": {
             ...metadata,
@@ -1080,28 +1080,17 @@ async function drawProp({ escapes, name, tag, value, }) {
             "tag": tag,
             "value": value,
         });
-        return (name === "id" ||
-            name === "class" ||
-            name === "style" ? (prop["type"] !== "string" ||
-            prop["value"] === "" ?
-            undefined :
-            drawFullProp({
-                "escapes": escapes,
+        return (prop["type"] === "omit" ? undefined :
+            prop["type"] === "boolean" ? checkPropName({
                 "name": name,
                 "tag": tag,
-                "value": prop["value"],
-            })) :
-            prop["type"] === "omit" ? undefined :
-                prop["type"] === "boolean" ? checkPropName({
+            }) :
+                drawFullProp({
+                    "escapes": escapes,
                     "name": name,
                     "tag": tag,
-                }) :
-                    drawFullProp({
-                        "escapes": escapes,
-                        "name": name,
-                        "tag": tag,
-                        "value": prop["value"],
-                    }));
+                    "value": prop["value"],
+                }));
     }
 }
 function sortProps(props) {
