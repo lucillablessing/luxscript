@@ -1,4 +1,4 @@
-import { AllKeysFrom, AnyObject, AssertExtends, FunctionOf, Ignore, Nullish, ReplaceParameter, Spread, Tail, Undepartial } from "./helpers/types.ts";
+import { type AllKeysFrom, type AnyObject, type AssertExtends, type FunctionOf, type Ignore, type Nullish, type ReplaceParameter, type Spread, type Tail, type Undepartial } from "./helpers/types.js";
 export interface LuxIntrinsicElements {
 }
 type LuxIntrinsicElementsDefault = Record<string, AnyObject>;
@@ -135,34 +135,34 @@ export declare function anonymous<F extends Function>(fn: F): F;
 declare function rawHtml(string: string): LuxRawHtmlNode;
 export declare function unsafe<T>(block: (html: typeof rawHtml) => T): T;
 export declare class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
-    readonly inner: LuxRawHtmlNodeInnerInterface;
     readonly type = "html";
-    constructor(inner: LuxRawHtmlNodeInnerInterface);
+    readonly inner: LuxRawHtmlNodeInnerInterface;
+    constructor(inner: LuxRawHtmlNode["inner"]);
 }
 export declare class LuxDoctypeNode implements LuxNodeInterface<"doctype"> {
-    readonly inner: LuxDoctypeNodeInnerInterface;
     readonly type = "doctype";
-    constructor(inner: LuxDoctypeNodeInnerInterface);
+    readonly inner: LuxDoctypeNodeInnerInterface;
+    constructor(inner: LuxDoctypeNode["inner"]);
 }
 export declare class LuxCommentNode implements LuxNodeInterface<"comment"> {
-    readonly inner: LuxCommentNodeInnerInterface;
     readonly type = "comment";
-    constructor(inner: LuxCommentNodeInnerInterface);
+    readonly inner: LuxCommentNodeInnerInterface;
+    constructor(inner: LuxCommentNode["inner"]);
 }
 export declare class LuxFragmentNode implements LuxNodeInterface<"fragment"> {
-    readonly inner: LuxFragmentNodeInnerInterface;
     readonly type = "fragment";
-    constructor(inner: LuxFragmentNodeInnerInterface);
+    readonly inner: LuxFragmentNodeInnerInterface;
+    constructor(inner: LuxFragmentNode["inner"]);
 }
 export declare class LuxContextNode implements LuxNodeInterface<"context"> {
-    readonly inner: LuxContextNodeInnerInterface;
     readonly type = "context";
-    constructor(inner: LuxContextNodeInnerInterface);
+    readonly inner: LuxContextNodeInnerInterface;
+    constructor(inner: LuxContextNode["inner"]);
 }
 export declare class LuxAtomicNode implements LuxNodeInterface<"atomic"> {
-    readonly inner: LuxAtomicNodeInnerInterface;
     readonly type = "atomic";
-    constructor(inner: LuxAtomicNodeInnerInterface);
+    readonly inner: LuxAtomicNodeInnerInterface;
+    constructor(inner: LuxAtomicNode["inner"]);
 }
 export declare class LuxVirtualNode<P extends Props, C extends LuxRenderable> implements LuxNodeInterface<"virtual"> {
     readonly type = "virtual";

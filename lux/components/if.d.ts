@@ -1,4 +1,4 @@
-import * as Lux from "../exports.ts";
+import Lux from "../exports.js";
 declare namespace If {
     type Props = {
         "true"?: unknown;

@@ -1,34 +1,34 @@
-import { parseXml,
-         XmlDocument,
+import { type XmlDocument,
+         type XmlNode,
+         parseXml,
          XmlElement,
-         XmlNode,
-         XmlText }          from "@rgrove/parse-xml";
+         XmlText }               from "@rgrove/parse-xml";
 import { Fail,
          Ok,
          cached,
          panic,
-         typeOf }           from "./helpers/misc.ts";
-import { AllKeysFrom,
-         AllKeysOf,
-         AnyObject,
-         AssertExtends,
-         ExtractWhereKeyIs,
-         FunctionOf,
-         Ignore,
-         Nullish,
-         ReplaceParameter,
-         Spread,
-         Tail,
-         Undepartial,
-         unreachable }      from "./helpers/types.ts";
-import * as Compare         from "./helpers/compare.ts";
-import * as Display         from "./helpers/display.ts";
-import * as Html            from "./helpers/html.ts";
-import * as Iterable        from "./helpers/iterable.ts";
-import * as List            from "./helpers/list.ts";
-import * as Record          from "./helpers/record.ts";
-import * as Schema          from "./helpers/schema.ts";
-import * as Text            from "./helpers/text.ts";
+         typeOf }                from "./helpers/misc.js";
+import { type AllKeysFrom,
+         type AllKeysOf,
+         type AnyObject,
+         type AssertExtends,
+         type ExtractWhereKeyIs,
+         type FunctionOf,
+         type Ignore,
+         type Nullish,
+         type ReplaceParameter,
+         type Spread,
+         type Tail,
+         type Undepartial,
+         unreachable }           from "./helpers/types.js";
+import * as Compare              from "./helpers/compare.js";
+import * as Display              from "./helpers/display.js";
+import * as Html                 from "./helpers/html.js";
+import * as Iterable             from "./helpers/iterable.js";
+import * as List                 from "./helpers/list.js";
+import * as Record               from "./helpers/record.js";
+import * as Schema               from "./helpers/schema.js";
+import * as Text                 from "./helpers/text.js";
 
 
 
@@ -583,37 +583,61 @@ function run(
 
 export class LuxRawHtmlNode implements LuxNodeInterface<"html"> {
 	readonly type = "html";
-	constructor(readonly inner: LuxRawHtmlNodeInnerInterface) {}
+	readonly inner: LuxRawHtmlNodeInnerInterface;
+
+	constructor(inner: LuxRawHtmlNode["inner"]) {
+		this.inner = inner;
+	}
 }
 
 
 export class LuxDoctypeNode implements LuxNodeInterface<"doctype"> {
 	readonly type = "doctype";
-	constructor(readonly inner: LuxDoctypeNodeInnerInterface) {}
+	readonly inner: LuxDoctypeNodeInnerInterface;
+
+	constructor(inner: LuxDoctypeNode["inner"]) {
+		this.inner = inner;
+	}
 }
 
 
 export class LuxCommentNode implements LuxNodeInterface<"comment"> {
 	readonly type = "comment";
-	constructor(readonly inner: LuxCommentNodeInnerInterface) {}
+	readonly inner: LuxCommentNodeInnerInterface;
+
+	constructor(inner: LuxCommentNode["inner"]) {
+		this.inner = inner;
+	}
 }
 
 
 export class LuxFragmentNode implements LuxNodeInterface<"fragment"> {
 	readonly type = "fragment";
-	constructor(readonly inner: LuxFragmentNodeInnerInterface) {}
+	readonly inner: LuxFragmentNodeInnerInterface;
+
+	constructor(inner: LuxFragmentNode["inner"]) {
+		this.inner = inner;
+	}
 }
 
 
 export class LuxContextNode implements LuxNodeInterface<"context"> {
 	readonly type = "context";
-	constructor(readonly inner: LuxContextNodeInnerInterface) {}
+	readonly inner: LuxContextNodeInnerInterface;
+
+	constructor(inner: LuxContextNode["inner"]) {
+		this.inner = inner;
+	}
 }
 
 
 export class LuxAtomicNode implements LuxNodeInterface<"atomic"> {
 	readonly type = "atomic";
-	constructor(readonly inner: LuxAtomicNodeInnerInterface) {}
+	readonly inner: LuxAtomicNodeInnerInterface;
+
+	constructor(inner: LuxAtomicNode["inner"]) {
+		this.inner = inner;
+	}
 }
 
 
@@ -3120,7 +3144,7 @@ class LuxErrorOrParadox extends Error {
 		super(formattedMessage);
 		const me = this.constructor;
 		const entries: [string, unknown][] = Object.entries(me);
-		const code = entries.find(([, value]) => value === fn)?.[0];
+		const code   = entries.find(([, value]) => value === fn)?.[0];
 		this.code    = code;
 		this.details = details;
 		this.message = formattedMessage;

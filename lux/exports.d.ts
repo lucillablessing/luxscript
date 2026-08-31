@@ -1,7 +1,8 @@
-import { JSX, AnyProps, LuxAnnotationLike, LuxAsyncChildrenOfShape, LuxChildren, LuxChildrenOfShape, LuxComponent, LuxComponentIn, LuxComponentKernelInterface, LuxComponentOf, LuxComponentOut, LuxDeclareIntrinsicElements, LuxDirectivesLike, LuxForwardPipe, LuxForwardPipeIn, LuxForwardPipeOut, LuxIntrinsicElements, LuxNodeInterface, LuxPureProps, LuxRenderable, LuxSettingsInterface, LuxTraverserCallback, LuxTraverserCallbackFrame, Prop, Props, PropsOf, TagName } from "./lux.ts";
-import * as Lux from "./lux.ts";
-import * as LuxTypes from "./helpers/types.ts";
-export { JSX as JSX, LuxAnnotationLike as AnnotationType, AnyProps as AnyProps, LuxAsyncChildrenOfShape as AsyncChildrenOfShape, LuxChildren as ChildrenType, LuxChildrenOfShape as ChildrenOfShape, LuxComponent as Component, LuxComponentIn as ComponentIn, LuxComponentOf as ComponentOf, LuxComponentOut as ComponentOut, LuxDeclareIntrinsicElements as DeclareIntrinsicElements, LuxDirectivesLike as DirectivesType, LuxForwardPipe as ForwardPipe, LuxForwardPipeIn as ForwardPipeIn, LuxForwardPipeOut as ForwardPipeOut, LuxIntrinsicElements as IntrinsicElements, LuxComponentKernelInterface as Kernel, LuxComponent as Layout, LuxNodeInterface as NodeType, LuxComponent as Page, Prop as Prop, Props as Props, PropsOf as PropsOf, LuxPureProps as Pure, LuxRenderable as Renderable, LuxSettingsInterface as Settings, TagName as TagName, LuxTraverserCallback as TraverserCallback, LuxTraverserCallbackFrame as TraverserCallbackFrame, LuxTypes as Types, };
+import type { JSX, AnyProps, LuxAnnotationLike, LuxAsyncChildrenOfShape, LuxChildren, LuxChildrenOfShape, LuxComponent, LuxComponentIn, LuxComponentKernelInterface, LuxComponentOf, LuxComponentOut, LuxDeclareIntrinsicElements, LuxDirectivesLike, LuxForwardPipe, LuxForwardPipeIn, LuxForwardPipeOut, LuxIntrinsicElements, LuxNodeInterface, LuxPureProps, LuxRenderable, LuxSettingsInterface, LuxTraverserCallback, LuxTraverserCallbackFrame, Prop, Props, PropsOf, TagName } from "./lux.js";
+import * as Lux from "./lux.js";
+import type * as LuxTypes from "./helpers/types.js";
+declare const $key: symbol;
+export type { JSX as JSX, LuxAnnotationLike as AnnotationType, AnyProps as AnyProps, LuxAsyncChildrenOfShape as AsyncChildrenOfShape, LuxChildren as ChildrenType, LuxChildrenOfShape as ChildrenOfShape, LuxComponent as Component, LuxComponentIn as ComponentIn, LuxComponentOf as ComponentOf, LuxComponentOut as ComponentOut, LuxDeclareIntrinsicElements as DeclareIntrinsicElements, LuxDirectivesLike as DirectivesType, LuxForwardPipe as ForwardPipe, LuxForwardPipeIn as ForwardPipeIn, LuxForwardPipeOut as ForwardPipeOut, LuxIntrinsicElements as IntrinsicElements, LuxComponentKernelInterface as Kernel, LuxComponent as Layout, LuxNodeInterface as NodeType, LuxComponent as Page, Prop as Prop, Props as Props, PropsOf as PropsOf, LuxPureProps as Pure, LuxRenderable as Renderable, LuxSettingsInterface as Settings, TagName as TagName, LuxTraverserCallback as TraverserCallback, LuxTraverserCallbackFrame as TraverserCallbackFrame, LuxTypes as Types, };
 export declare const $: typeof Lux.createElement, $fragment: {
     readonly [$key]: typeof Lux.$fragmentKey;
 }, $comment: {
@@ -39,4 +40,4 @@ export declare const Renderer: {
     readonly renderSite: typeof Lux.renderSite;
     readonly runSite: typeof Lux.runSite;
 };
-declare const $key: symbol;
+export * as default from "./exports.js";

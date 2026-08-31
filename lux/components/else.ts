@@ -1,5 +1,4 @@
-import * as Lux from "../exports.ts";
-import { $ }    from "../exports.ts";
+import Lux, { $ }    from "../exports.js";
 
 
 

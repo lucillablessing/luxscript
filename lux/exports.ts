@@ -1,36 +1,39 @@
-import { JSX,
-         AnyProps,
-         LuxAnnotationLike,
-         LuxAsyncChildrenOfShape,
-         LuxChildren,
-         LuxChildrenOfShape,
-         LuxComponent,
-         LuxComponentIn,
-         LuxComponentKernelInterface,
-         LuxComponentOf,
-         LuxComponentOut,
-         LuxDeclareIntrinsicElements,
-         LuxDirectivesLike,
-         LuxForwardPipe,
-         LuxForwardPipeIn,
-         LuxForwardPipeOut,
-         LuxIntrinsicElements,
-         LuxNodeInterface,
-         LuxPureProps,
-         LuxRenderable,
-         LuxSettingsInterface,
-         LuxTraverserCallback,
-         LuxTraverserCallbackFrame,
-         Prop,
-         Props,
-         PropsOf,
-         TagName }                    from "./lux.ts";
-import * as Lux                       from "./lux.ts";
-import * as LuxTypes                  from "./helpers/types.ts";
+import type { JSX,
+              AnyProps,
+              LuxAnnotationLike,
+              LuxAsyncChildrenOfShape,
+              LuxChildren,
+              LuxChildrenOfShape,
+              LuxComponent,
+              LuxComponentIn,
+              LuxComponentKernelInterface,
+              LuxComponentOf,
+              LuxComponentOut,
+              LuxDeclareIntrinsicElements,
+              LuxDirectivesLike,
+              LuxForwardPipe,
+              LuxForwardPipeIn,
+              LuxForwardPipeOut,
+              LuxIntrinsicElements,
+              LuxNodeInterface,
+              LuxPureProps,
+              LuxRenderable,
+              LuxSettingsInterface,
+              LuxTraverserCallback,
+              LuxTraverserCallbackFrame,
+              Prop,
+              Props,
+              PropsOf,
+              TagName }                    from "./lux.js";
+import      * as Lux                       from "./lux.js";
+import type * as LuxTypes                  from "./helpers/types.js";
 
 
 
-export {
+const $key  = Lux.$key;  void $key;
+const $with = Lux.$with; void $with;
+
+export type {
 	JSX                         as JSX,
 	LuxAnnotationLike           as AnnotationType,
 	AnyProps                    as AnyProps,
@@ -121,5 +124,4 @@ export const Renderer = {
 } as const;
 
 
-const $key  = Lux.$key;  void $key;
-const $with = Lux.$with; void $with;
+export * as default from "./exports.js";

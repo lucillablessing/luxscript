@@ -2,8 +2,12 @@ version: "3"
 
 tasks:
   "build":
-    label: "Compiling luxscript..."
-    cmd:   "tsc"
+    failfast: true
+    label:    "Compiling luxscript..."
+    cmds:
+    - "tsc"
+    - "tsc --project build"
+    - "node build/main.js"
 
   "examples":
     deps:

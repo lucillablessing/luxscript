@@ -1,5 +1,4 @@
-import * as Lux                   from "../exports.ts";
-import { $, $doctype, anonymous } from "../exports.ts";
+import Lux, { $, $doctype, anonymous } from "../exports.js";
 
 
 
