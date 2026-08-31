@@ -1,4 +1,4 @@
-import { AllKeysFrom, AnyObject, AssertExtends, FunctionOf, Nullish, ReplaceParameter, Spread, Tail, Undepartial } from "./helpers/types.ts";
+import { AllKeysFrom, AnyObject, AssertExtends, FunctionOf, Ignore, Nullish, ReplaceParameter, Spread, Tail, Undepartial } from "./helpers/types.ts";
 export interface LuxIntrinsicElements {
 }
 type LuxIntrinsicElementsDefault = Record<string, AnyObject>;
@@ -74,11 +74,14 @@ export type LuxNodeInterface<K extends LuxNodeKind = LuxNodeKind> = {
 export type LuxRenderable = (undefined | null | boolean | string | number | bigint | Function | LuxNodeInterface);
 export declare namespace JSX {
     type Element = LuxComponentOut;
+    type ElementAttributesProperty = {};
     type ElementChildrenAttribute = LuxChildrenProp;
     type ElementClass = never;
     type ElementType = LuxElementType;
     type IntrinsicAttributes = LuxDirectivesLike;
+    type IntrinsicClassAttributes<T> = Ignore<T, never>;
     type IntrinsicElements = LuxIntrinsicElementsInternal;
+    type LibraryManagedAttributes<C, P> = Ignore<C, P>;
 }
 export declare const $commentKey: unique symbol;
 export declare const $fragmentKey: unique symbol;

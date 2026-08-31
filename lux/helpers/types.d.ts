@@ -52,6 +52,7 @@ export type ReplaceParameter<N, T, F extends FunctionOf<never[], unknown>> = Fun
 export type Id<T> = {} & {
     [K in keyof T]: T[K];
 };
+export type Ignore<T, U> = (T & U) | U;
 export type AssertExtends<T, U extends T> = U;
 export declare function assertExtends<T, U extends T>(): T | U | unknown;
 export declare function unreachable<T extends never>(it: T): T;

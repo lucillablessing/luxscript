@@ -14,6 +14,7 @@ import { AllKeysFrom,
          AssertExtends,
          ExtractWhereKeyIs,
          FunctionOf,
+         Ignore,
          Nullish,
          ReplaceParameter,
          Spread,
@@ -224,12 +225,15 @@ export type LuxRenderable = (
 );
 
 export namespace JSX {
-	export type Element                  = LuxComponentOut;
-	export type ElementChildrenAttribute = LuxChildrenProp;
-	export type ElementClass             = never;
-	export type ElementType              = LuxElementType;
-	export type IntrinsicAttributes      = LuxDirectivesLike;
-	export type IntrinsicElements        = LuxIntrinsicElementsInternal;
+	export type Element                        = LuxComponentOut;
+	export type ElementAttributesProperty      = {};
+	export type ElementChildrenAttribute       = LuxChildrenProp;
+	export type ElementClass                   = never;
+	export type ElementType                    = LuxElementType;
+	export type IntrinsicAttributes            = LuxDirectivesLike;
+	export type IntrinsicClassAttributes<T>    = Ignore<T, never>;
+	export type IntrinsicElements              = LuxIntrinsicElementsInternal;
+	export type LibraryManagedAttributes<C, P> = Ignore<C, P>;
 }
 
 

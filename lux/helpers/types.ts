@@ -164,6 +164,8 @@ export type Id<T> = {} & {
 	[K in keyof T]: T[K];
 };
 
+export type Ignore<T, U> = (T & U) | U;
+
 export type AssertExtends<T, U extends T> = U;
 
 
