@@ -69,6 +69,42 @@ the processing of `_` is done in three steps:
 
 note also that **the `_` directive only adds IDs and classes if there is no `id` or `class` attribute already specified**. bare `id` and `class` attributes take precedence. (yes, you can write `class` as an attribute! it used to [not be possible in older versions of JSX](https://stackoverflow.com/questions/46989454/class-vs-classname-in-react-16), but nowadays it works just fine. `class` can also be an object key in plain JavaScript!)
 
+by the way, if you want to attach the `_` directive to a *fragment* (a `<>`…`</>` thingy), you can do so by explicitly rendering the `Fragment` component, which is what `<>`…`</>` does under the hood. it's also known as `_`, to be a bit less intrusive.
+
+```tsx
+// tsc/components/underscore-fragment.tsx
+
+import Lux, { _ } from "luxscript";
+
+const UnderscoreFragment: Lux.Component = () => {
+	return (
+		<>
+			<>
+				<span>my children are</span>
+				<span>spread</span>
+				<span>across lines!</span>
+			</>
+			<_ _="~">
+				<span>my children are</span>
+				<span>not</span>
+				<span>spread across lines!</span>
+			</_>
+		</>
+	);
+};
+
+export default UnderscoreFragment;
+export { UnderscoreFragment as Example };
+```
+```html
+<!-- generated/underscore-fragment.html -->
+
+<span>my children are</span>
+<span>spread</span>
+<span>across lines!</span>
+<span>my children are</span><span>not</span><span>spread across lines!</span>
+```
+
 
 ## layout sigils
 
@@ -300,40 +336,4 @@ export { PlaceholderDemo as Example };
 	ancestors allow for BEM-style combinators. note that the fragment node is skipped here since it has no name. also note the layout sigil
 </p>
 <p id="text" class="classy text">empty segments are also &amp;!</p>
-```
-
-by the way, if you want to attach the `_` directive to a *fragment* (a `<>`…`</>` thingy), you can do so by explicitly rendering the `Fragment` component, which is what `<>`…`</>` does under the hood. it's also known as `_`, to be a bit less intrusive.
-
-```tsx
-// tsc/components/underscore-fragment.tsx
-
-import Lux, { _ } from "luxscript";
-
-const UnderscoreFragment: Lux.Component = () => {
-	return (
-		<>
-			<>
-				my children are
-				<b>spread</b>
-				across lines!
-			</>
-			<_ _="~">
-				my children are
-				<b _="<>">not</b>
-				spread across lines!
-			</_>
-		</>
-	);
-};
-
-export default UnderscoreFragment;
-export { UnderscoreFragment as Example };
-```
-```html
-<!-- generated/underscore-fragment.html -->
-
-my children are
-<b>spread</b>
-across lines!
-my children are <b>not</b> spread across lines!
 ```

@@ -4,14 +4,14 @@ const UnderscoreFragment: Lux.Component = () => {
 	return (
 		<>
 			<>
-				my children are
-				<b>spread</b>
-				across lines!
+				<span>my children are</span>
+				<span>spread</span>
+				<span>across lines!</span>
 			</>
 			<_ _="~">
-				my children are
-				<b _="<>">not</b>
-				spread across lines!
+				<span>my children are</span>
+				<span>not</span>
+				<span>spread across lines!</span>
 			</_>
 		</>
 	);
