@@ -24,9 +24,9 @@ import type { JSX,
               Prop,
               Props,
               PropsOf,
-              TagName }                    from "./lux.js";
-import      * as Lux                       from "./lux.js";
-import type * as LuxTypes                  from "./helpers/types.js";
+              TagName }                    from "./lux.ts";
+import      * as Lux                       from "./lux.ts";
+import type * as LuxTypes                  from "./helpers/types.ts";
 
 
 
@@ -124,4 +124,4 @@ export const Renderer = {
 } as const;
 
 
-export * as default from "./exports.js";
+export * as default from "./exports.ts";

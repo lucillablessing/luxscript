@@ -1,4 +1,4 @@
-import Lux, { $, Node } from "../exports.js";
+import Lux, { $, Node } from "../exports.ts";
 
 
 

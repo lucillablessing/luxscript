@@ -3,12 +3,12 @@ import { type XmlDocument,
          parseXml,
          XmlElement,
          XmlText }               from "@rgrove/parse-xml";
-import { voidElements }          from "./generated/exports.js";
+import { voidElements }          from "./generated/exports.ts";
 import { Fail,
          Ok,
          cached,
          panic,
-         typeOf }                from "./helpers/misc.js";
+         typeOf }                from "./helpers/misc.ts";
 import { type AllKeysFrom,
          type AllKeysOf,
          type AnyObject,
@@ -21,15 +21,15 @@ import { type AllKeysFrom,
          type Spread,
          type Tail,
          type Undepartial,
-         unreachable }           from "./helpers/types.js";
-import * as Compare              from "./helpers/compare.js";
-import * as Display              from "./helpers/display.js";
-import * as Html                 from "./helpers/html.js";
-import * as Iterable             from "./helpers/iterable.js";
-import * as List                 from "./helpers/list.js";
-import * as Record               from "./helpers/record.js";
-import * as Schema               from "./helpers/schema.js";
-import * as Text                 from "./helpers/text.js";
+         unreachable }           from "./helpers/types.ts";
+import * as Compare              from "./helpers/compare.ts";
+import * as Display              from "./helpers/display.ts";
+import * as Html                 from "./helpers/html.ts";
+import * as Iterable             from "./helpers/iterable.ts";
+import * as List                 from "./helpers/list.ts";
+import * as Record               from "./helpers/record.ts";
+import * as Schema               from "./helpers/schema.ts";
+import * as Text                 from "./helpers/text.ts";
 
 
 
