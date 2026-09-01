@@ -273,12 +273,7 @@ export { Multiline as Example };
 ```html
 <!-- generated/multiline.html -->
 
-<p>
-		strings like this one
-		will inherently render badly.
-		do not do this.
-		(even the ending tag got screwed)
-	</p>
+<p>		strings like this one		will inherently render badly.		do not do this.		(even the ending tag got screwed)	</p>
 <p>
 	do this instead
 	(or just write inline JSX if you can)

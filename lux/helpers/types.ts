@@ -121,6 +121,13 @@ export type ExcludeWhereKeyIs<
 	T extends object,
 > = Exclude<T, Record<K, V>>;
 
+export type UnionDiscriminatedBy<
+	K extends PropertyKey,
+	R extends Record<string, object>,
+> = {
+	[L in keyof R]: Spread<Record<K, L>, R[L]>;
+};
+
 export type FunctionOf<T extends unknown[], U> = (...inputs: T) => U;
 
 export type Head<T extends unknown[]> = (

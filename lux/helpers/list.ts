@@ -11,6 +11,16 @@ export function empty(): List<never> {
 }
 
 
+export function from<T>(them: T[]): List<T> {
+	if (!(0 in them)) {
+		return empty();
+	} else {
+		const [head, ...rest] = them;
+		return cons(head, from(rest));
+	}
+}
+
+
 export function* iterate<T>(list: List<T>): Generator<T> {
 	if (list.length !== 0) {
 		const [head, tail] = list;
@@ -20,18 +30,11 @@ export function* iterate<T>(list: List<T>): Generator<T> {
 }
 
 
-export function toArray<T>(list: List<T>): T[] {
-	return [...iterate(list)];
+export function of<T>(...them: T[]): List<T> {
+	return from(them);
 }
 
 
-export function uncons<T>(list: List<T>): (
-	| [undefined, undefined]
-	| [T, List<T>]
-) {
-	if (list.length === 0) {
-		return [undefined, undefined];
-	} else {
-		return [list[0], list[1]];
-	}
+export function toArray<T>(list: List<T>): T[] {
+	return [...iterate(list)];
 }

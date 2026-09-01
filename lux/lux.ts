@@ -2,13 +2,7 @@ import { type XmlDocument,
          type XmlNode,
          parseXml,
          XmlElement,
-         XmlText }               from "@rgrove/parse-xml";
-import { voidElements }          from "./generated/exports.ts";
-import { Fail,
-         Ok,
-         cached,
-         panic,
-         typeOf }                from "./helpers/misc.ts";
+         XmlText }                         from "@rgrove/parse-xml";
 import { type AllKeysFrom,
          type AllKeysOf,
          type AnyObject,
@@ -21,15 +15,17 @@ import { type AllKeysFrom,
          type Spread,
          type Tail,
          type Undepartial,
-         unreachable }           from "./helpers/types.ts";
-import * as Compare              from "./helpers/compare.ts";
-import * as Display              from "./helpers/display.ts";
-import * as Html                 from "./helpers/html.ts";
-import * as Iterable             from "./helpers/iterable.ts";
-import * as List                 from "./helpers/list.ts";
-import * as Record               from "./helpers/record.ts";
-import * as Schema               from "./helpers/schema.ts";
-import * as Text                 from "./helpers/text.ts";
+         type UnionDiscriminatedBy,
+         unreachable }                     from "./helpers/types.ts";
+import { Fail, Ok, cached, panic, typeOf } from "./helpers/misc.ts";
+import * as Compare                        from "./helpers/compare.ts";
+import * as Display                        from "./helpers/display.ts";
+import * as Html                           from "./helpers/html.ts";
+import * as Iterable                       from "./helpers/iterable.ts";
+import * as List                           from "./helpers/list.ts";
+import * as Record                         from "./helpers/record.ts";
+import * as Schema                         from "./helpers/schema.ts";
+import * as Text                           from "./helpers/text.ts";
 
 
 
@@ -729,13 +725,13 @@ function annotationFrom(
 }
 
 
-function desigilAnnotation(state: {
+function desigilAnnotation(parameters: {
 	"annotation": string;
 	"metadata"?:  Partial<LuxNodeMetadata>;
 }): LuxDesigiledAnnotation {
-	const { annotation, metadata } = state;
+	const { annotation, metadata } = parameters;
 	if (annotation === "") {
-		return state;
+		return parameters;
 	} else {
 		const maybeMeaningOfFirst = SigilMeanings[annotation.at(0)  ?? ""];
 		const maybeMeaningOfLast  = SigilMeanings[annotation.at(-1) ?? ""];
@@ -750,7 +746,7 @@ function desigilAnnotation(state: {
 				"annotation": annotation.slice(0, -1),
 				"metadata":   { ...metadata, ...maybeMeaningOfLast }
 			}) :
-			state
+			parameters
 		);
 	}
 }
@@ -899,6 +895,11 @@ type LuxDirectivesRemovedFrom<
 > = Omit<P, LuxDirectivesKeys>;
 
 const DirectivesSlotRegex = /[&*]\+*/;
+
+
+function isDirectiveKeyShaped(key: string): boolean {
+	return key === "_" || key.includes(":");
+}
 
 
 export function withAnnotation(
@@ -1723,6 +1724,15 @@ export function picoparserFrom(
 
 type Action<T> = FunctionOf<[T], void | Promise<void>>;
 
+export type LuxHtmlMode = (
+	| "normal"
+	| "void"
+	| "rawText"
+	| "escapableRawText"
+	| "comment"
+	| "foreign"
+);
+
 type LuxParentList  = List.List<LuxNodeInterface>;
 type LuxParentChain = LuxNodeInterface[];
 
@@ -1744,7 +1754,7 @@ export type LuxTraverserCallbackFrame = (
 	}
 	| {
 		"at":    "comment";
-		"when"?: never;
+		"when":  "before" | "amidst" | "after";
 		"it":    LuxNodeInterface<"comment">;
 	}
 	| {
@@ -1776,14 +1786,32 @@ export type LuxTraverserCallbackFrame = (
 
 export type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
-type It = Omit<LuxTraverserCallbackFrame, "it">;
+type OmitIt<
+	T extends LuxTraverserCallbackFrame,
+> = T extends T ? Omit<T, "it"> : never;
+
+type It = OmitIt<LuxTraverserCallbackFrame>;
 
 const AtText    = { "at": "text" }    as const satisfies It;
 const AtStart   = { "at": "start" }   as const satisfies It;
 const AtEnd     = { "at": "end" }     as const satisfies It;
 const AtRawHtml = { "at": "html" }    as const satisfies It;
 const AtDoctype = { "at": "doctype" } as const satisfies It;
-const AtComment = { "at": "comment" } as const satisfies It;
+
+const BeforeComment = {
+	"at":   "comment",
+	"when": "before",
+} as const satisfies It;
+
+const AmidstComment = {
+	"at":   "comment",
+	"when": "amidst",
+} as const satisfies It;
+
+const AfterComment = {
+	"at":   "comment",
+	"when": "after",
+} as const satisfies It;
 
 const BeforeFragment = {
 	"at":   "fragment",
@@ -1842,9 +1870,10 @@ const AfterVirtual = {
 
 
 export abstract class LuxTraverser<T> {
-	readonly #id: symbol        = Symbol();
-	#parentList:  LuxParentList = List.empty();
-	state:        T;
+	readonly #id:  symbol                 = Symbol();
+	#htmlModeList: List.List<LuxHtmlMode> = List.of("normal");
+	#parentList:   LuxParentList          = List.empty();
+	state:         T;
 
 	constructor(initialState: T) {
 		this.state = initialState;
@@ -1856,19 +1885,45 @@ export abstract class LuxTraverser<T> {
 	}
 
 
+	protected get htmlMode(): LuxHtmlMode {
+		return this.#htmlModeList[0] ?? "normal";
+	}
+
+
 	protected get parentChain(): LuxParentChain {
 		return LuxTraverser.#cachedFlatten(this.#parentList);
 	}
 
 
-	#setParentChainToPush(node: LuxNodeInterface): void {
+	#setHtmlModeListToPush(node: LuxNodeInterface): void {
+		const modeToPush = LuxTraverser.#getHtmlMode(node);
+		if (modeToPush != null) {
+			this.#htmlModeList = List.cons(modeToPush, this.#htmlModeList);
+		}
+	}
+
+
+	#setHtmlModeListToPop(node: LuxNodeInterface): void {
+		const modeToPop = LuxTraverser.#getHtmlMode(node);
+		if (modeToPop != null) {
+			const [modeListHead, modeListTail] = this.#htmlModeList;
+			if (modeListHead !== modeToPop || modeListTail == null) {
+				panic(LuxParadox.asymmetricHtmlModeList());
+			} else {
+				this.#htmlModeList = modeListTail;
+			}
+		}
+	}
+
+
+	#setParentListToPush(node: LuxNodeInterface): void {
 		if (getTag(node) !== "") {
 			this.#parentList = List.cons(node, this.#parentList);
 		}
 	}
 
 
-	#setParentChainToPop(node: LuxNodeInterface): void {
+	#setParentListToPop(node: LuxNodeInterface): void {
 		if (getTag(node) !== "") {
 			const [parentListHead, parentListTail] = this.#parentList;
 			if (parentListHead !== node || parentListTail == null) {
@@ -1900,14 +1955,56 @@ export abstract class LuxTraverser<T> {
 	}
 
 
+	#asyncDoCheckChildValidity({
+		child,
+		parent,
+	}: {
+		"child":  LuxRenderable,
+		"parent": LuxNodeInterface,
+	}): Promise<void> {
+		if (this.htmlMode === "void") {
+			return Fail(LuxError.childrenInVoid({
+				"tag":          getTag(parent),
+				"shallowChild": drawChildrenShallowly(child),
+			}));
+		} else {
+			const isNotPrimitive = childIsNotPrimitive(child);
+			if (
+				isNotPrimitive && (
+					this.htmlMode === "rawText" ||
+					this.htmlMode === "escapableRawText"
+				)
+			) {
+				return Fail(LuxError.nonPrimitiveChildrenInRawText({
+					"tag":          getTag(parent),
+					"shallowChild": drawChildrenShallowly(child),
+				}));
+			} else if (
+				isNotPrimitive && this.htmlMode === "comment"
+			) {
+				return Fail(LuxError.nonPrimitiveChildrenInComment({
+					"shallowChild": drawChildrenShallowly(child),
+				}));
+			} else {
+				return Ok(undefined);
+			}
+		}
+	}
+
+
 	async #asyncDoRunCallbackOnChildren(frame: Extract<
 		LuxTraverserCallbackFrame,
-		{ "at": "fragment" | "context" | "atomic" }
+		{ "at": "comment" | "fragment" | "context" | "atomic" }
 	>): Promise<void> {
-		const children = getChildren(frame.it);
+		const { it }   = frame;
+		const children = getChildren(it);
 		if (children != null) {
 			const demptyChildren = children.filter(childIsDempty);
 			for (const [index, entry] of demptyChildren.entries()) {
+				await this.#asyncDoCheckChildValidity({
+					"child":  entry,
+					"parent": it,
+				});
 				if (index > 0) {
 					await this.#asyncDoRunCallback(frame);
 				}
@@ -1933,7 +2030,11 @@ export abstract class LuxTraverser<T> {
 
 
 	async #asyncDoComment(it: LuxNodeInterface<"comment">): Promise<void> {
-		await this.#asyncDoRunCallback({ ...AtComment, it });
+		this.#setHtmlModeListToPush(it);
+		await this.#asyncDoRunCallback({ ...BeforeComment, it });
+		await this.#asyncDoRunCallbackOnChildren({ ...AmidstComment, it });
+		await this.#asyncDoRunCallback({ ...AfterComment, it });
+		this.#setHtmlModeListToPop(it);
 	}
 
 
@@ -1954,20 +2055,22 @@ export abstract class LuxTraverser<T> {
 
 
 	async #asyncDoAtomic(it: LuxNodeInterface<"atomic">): Promise<void> {
-		this.#setParentChainToPush(it);
+		this.#setParentListToPush(it);
+		this.#setHtmlModeListToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeAtomic, it });
 		await this.#asyncDoRunCallbackOnChildren({ ...AmidstAtomic, it });
 		await this.#asyncDoRunCallback({ ...AfterAtomic, it });
-		this.#setParentChainToPop(it);
+		this.#setHtmlModeListToPop(it);
+		this.#setParentListToPop(it);
 	}
 
 
 	async #asyncDoVirtual(it: LuxNodeInterface<"virtual">): Promise<void> {
-		this.#setParentChainToPush(it);
+		this.#setParentListToPush(it);
 		await this.#asyncDoRunCallback({ ...BeforeVirtual, it });
 		await this.#asyncDoNode(await run(this.#id, it));
 		await this.#asyncDoRunCallback({ ...AfterVirtual, it });
-		this.#setParentChainToPop(it);
+		this.#setParentListToPop(it);
 	}
 
 
@@ -2030,6 +2133,24 @@ export abstract class LuxTraverser<T> {
 	static readonly #cachedFlatten: (
 		parentList: LuxParentList,
 	) => LuxParentChain = cached(List.toArray);
+
+
+	static #getHtmlMode(
+		node: LuxNodeInterface,
+	): LuxHtmlMode | undefined {
+		const tag = getTag(node);
+		return (
+			node.type === "comment" ? "comment" :
+			node.type === "atomic"  ? (
+				Html.isVoidElement(tag)             ? "void" :
+				Html.isRawTextElement(tag)          ? "rawText" :
+				Html.isEscapableRawTextElement(tag) ? "escapableRawText" :
+				Html.isForeignElementBoundary(tag)  ? "foreign" :
+				undefined
+			) :
+			undefined
+		);
+	}
 }
 
 
@@ -2046,18 +2167,12 @@ export abstract class LuxTraverser<T> {
 
 
 
-const DocumentTypes = [
-	"html",
-	"xml",
-] as const;
-
 const TrailingSlashModes = [
 	"compact",
 	"comfortable",
 	"spacious",
 ] as const;
 
-type LuxDocumentType      = (typeof DocumentTypes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxHtmlEscapes = Record<string, string>;
@@ -2065,7 +2180,6 @@ type LuxHtmlEscapes = Record<string, string>;
 export type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
-	documentType:          LuxDocumentType;
 	finalNewline:          boolean;
 	htmlVoidTrailingSlash: boolean;
 	indentationString:     string;
@@ -2078,7 +2192,6 @@ export type LuxSettingsInterface = {
 const DefaultSettings: LuxSettingsInterface = {
 	additionalEscapes:     {},
 	allCapsDoctype:        true,
-	documentType:          "html",
 	finalNewline:          true,
 	htmlVoidTrailingSlash: true,
 	indentationString:     "\t",
@@ -2113,7 +2226,6 @@ function validateCharacterReference(pair: unknown): boolean {
 class LuxSettings implements LuxSettingsInterface {
 	readonly additionalEscapes:     LuxHtmlEscapes;
 	readonly allCapsDoctype:        boolean;
-	readonly documentType:          LuxDocumentType;
 	readonly finalNewline:          boolean;
 	readonly htmlVoidTrailingSlash: boolean;
 	readonly indentationString:     string;
@@ -2126,7 +2238,6 @@ class LuxSettings implements LuxSettingsInterface {
 		const that = LuxSettings.init(settings);
 		this.additionalEscapes     = that.additionalEscapes;
 		this.allCapsDoctype        = that.allCapsDoctype;
-		this.documentType          = that.documentType;
 		this.finalNewline          = that.finalNewline;
 		this.htmlVoidTrailingSlash = that.htmlVoidTrailingSlash;
 		this.indentationString     = that.indentationString;
@@ -2140,7 +2251,6 @@ class LuxSettings implements LuxSettingsInterface {
 	static schema: Schema.Validator = (
 		Schema.shape({
 			allCapsDoctype:        Schema.boolean,
-			documentType:          Schema.oneOf(DocumentTypes),
 			finalNewline:          Schema.boolean,
 			htmlVoidTrailingSlash: Schema.boolean,
 			indentationString:     Schema.match(/^[ \t]*$/),
@@ -2195,15 +2305,15 @@ class LuxSettings implements LuxSettingsInterface {
 
 
 
-/*╶───────────────────────────────────────────────────────────────────────────────╴*\
-│                                                                                   │
-│       %%%%%    %%%%%%   %%  %%   %%%%%    %%%%%%   %%%%%    %%%%%%   %%%%%        │
-│       %%  %%   %%       %%% %%   %%  %%   %%       %%  %%   %%       %%  %%       │
-│       %%%%%    %%%%%    %%%%%%   %%  %%   %%%%%    %%%%%    %%%%%    %%%%%        │
-│       %%  %%   %%       %% %%%   %%  %%   %%       %%  %%   %%       %%  %%       │
-│       %%  %%   %%%%%%   %%  %%   %%%%%    %%%%%%   %%  %%   %%%%%%   %%  %%       │
-│                                                                                   │
-\*╶───────────────────────────────────────────────────────────────────────────────╴*/
+/*╶─────────────────────────────────────────────────────────────────────────────────────────────────╴*\
+│                                                                                                     │
+│       %%%%%%   %%%%%    %%%%%%   %%%%%%   %%  %%   %%  %%    %%%%%    %%%%%   %%%%%%   %%%%%        │
+│         %%     %%  %%   %%       %%       %%  %%   %%  %%   %%       %%       %%       %%  %%       │
+│         %%     %%%%%    %%%%%    %%%%%    %%%%%%   %%  %%   %% %%%   %% %%%   %%%%%    %%%%%        │
+│         %%     %%  %%   %%       %%       %%  %%   %%  %%   %%  %%   %%  %%   %%       %%  %%       │
+│         %%     %%  %%   %%%%%%   %%%%%%   %%  %%    %%%%     %%%%%    %%%%%   %%%%%%   %%  %%       │
+│                                                                                                     │
+\*╶─────────────────────────────────────────────────────────────────────────────────────────────────╴*/
 
 
 
@@ -2215,10 +2325,10 @@ type LuxNodeLayout = (
 	| "stacked"
 );
 
-type LuxPrimitiveProp = (
-	| { "type": "omit" }
-	| { "type": "boolean" }
-	| { "type": "string", "value": string }
+type LuxAttribute = (
+	| { "type": "omit",    "value"?: never }
+	| { "type": "boolean", "value"?: never }
+	| { "type": "string",  "value":  string }
 );
 
 type LuxNodeMetadata = {
@@ -2227,7 +2337,6 @@ type LuxNodeMetadata = {
 	"left":       boolean;
 	"right":      boolean;
 	"newline":    boolean;
-	"void":       boolean;
 };
 
 type LuxResolvedNodeData = {
@@ -2235,8 +2344,41 @@ type LuxResolvedNodeData = {
 	"metadata": LuxNodeMetadata;
 };
 
-type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
-type LuxRendererCookedPageRecord = Record<string, string>;
+type LuxChunkKind = (
+	| "empty"
+	| "space"
+	| "indentation"
+	| "text"
+	| "rawText"
+	| "doctype"
+	| "commentStart"
+	| "commentEnd"
+	| "openingTagStart"
+	| "closingTagStart"
+	| "nonVoidTagEnd"
+	| "voidTagEnd"
+	| "booleanProp"
+	| "fullProp"
+);
+
+type LuxChunkInterface<
+	K extends LuxChunkKind = LuxChunkKind,
+> = UnionDiscriminatedBy<"type", {
+	"empty":           {};
+	"space":           {};
+	"commentStart":    {};
+	"commentEnd":      {};
+	"nonVoidTagEnd":   {};
+	"voidTagEnd":      {};
+	"indentation":     { level: number };
+	"text":            { text: string };
+	"rawText":         { text: string };
+	"doctype":         { doctype: string };
+	"openingTagStart": { tag: string };
+	"closingTagStart": { tag: string };
+	"booleanProp":     { propName: string };
+	"fullProp":        { propName: string, propValue: string };
+}>[K];
 
 const WhenToIndentChildren = {
 	"block":       true,
@@ -2267,16 +2409,7 @@ const DefaultMetadata = {
 	"left":       false,
 	"right":      false,
 	"newline":    false,
-	"void":       false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
-
-const AlwaysEscapeInProps = {
-	'"': "&quot;",
-} as const satisfies LuxHtmlEscapes;
-
-const AlwaysEscapeInText = {
-	"<": "&lt;",
-} as const satisfies LuxHtmlEscapes;
 
 
 function checkPropName({
@@ -2302,7 +2435,7 @@ function getPropType({
 	"name":  string;
 	"tag":   string;
 	"value": unknown;
-}): Promise<LuxPrimitiveProp> {
+}): Promise<LuxAttribute> {
 	return (
 		value == null             ||
 		value === false            ? Ok({ "type": "omit" }) :
@@ -2320,81 +2453,6 @@ function getPropType({
 			"value": value,
 		}))
 	);
-}
-
-
-function escapeHtml(
-	string:       string,
-	replacements: Record<string, string>,
-): string {
-	return Text.replaceBy(Html.escapeLooseAmpersands(string), replacements);
-}
-
-
-function indentationStringAtDepth({
-	indentation,
-	settings,
-}: {
-	"indentation": number;
-	"settings":    LuxSettingsInterface;
-}): string {
-	return (
-		settings.newlineString +
-		settings.indentationString.repeat(indentation)
-	);
-}
-
-
-async function drawFullProp({
-	escapes,
-	name,
-	tag,
-	value,
-}: {
-	"escapes"?: Nullish<LuxHtmlEscapes>;
-	"name":     string;
-	"tag":      string;
-	"value":    string;
-}): Promise<string> {
-	const left = await checkPropName({ "name": name, "tag": tag });
-	const right = escapeHtml(value, escapes ?? AlwaysEscapeInProps);
-	return `${left}="${right}"`;
-}
-
-
-async function drawProp({
-	escapes,
-	name,
-	tag,
-	value,
-}: {
-	"escapes"?: Nullish<LuxHtmlEscapes>;
-	"name":     string;
-	"tag":      string;
-	"value":    unknown;
-}): Promise<Nullish<string>> {
-	if (name === $children) {
-		return undefined;
-	} else {
-		const prop = await getPropType({
-			"name":  name,
-			"tag":   tag,
-			"value": value,
-		});
-		return (
-			prop["type"] === "omit"    ? undefined :
-			prop["type"] === "boolean" ? checkPropName({
-				"name": name,
-				"tag":  tag,
-			}) :
-			drawFullProp({
-				"escapes": escapes,
-				"name":    name,
-				"tag":     tag,
-				"value":   prop["value"],
-			})
-		);
-	}
 }
 
 
@@ -2419,269 +2477,662 @@ function sortProps(props: Props): [string, unknown][] {
 }
 
 
-async function drawProps({
+async function booleanPropChunk(parameters: {
+	"name": string;
+	"tag":  string;
+}): Promise<LuxChunkInterface> {
+	return new LuxBooleanPropChunk(await checkPropName(parameters));
+}
+
+
+async function fullPropChunk({
+	name,
 	tag,
-	props,
-	escapes,
+	value,
 }: {
-	"tag":      string;
-	"props"?:   Nullish<Props>;
-	"escapes"?: Nullish<LuxHtmlEscapes>;
-}): Promise<Nullish<string[]>> {
-	if (props == null) {
-		return undefined;
+	"name":  string;
+	"tag":   string;
+	"value": string;
+}): Promise<LuxChunkInterface> {
+	return new LuxFullPropChunk(
+		await checkPropName({ "name": name, "tag": tag }),
+		value,
+	);
+}
+
+
+async function propChunk({
+	name,
+	tag,
+	value,
+}: {
+	"name":  string;
+	"tag":   string;
+	"value": unknown;
+}): Promise<LuxChunkInterface> {
+	if (name === $children) {
+		return new LuxEmptyChunk();
 	} else {
-		const drawnProps = await Promise.all(
-			sortProps(props)
-			.map<[string, unknown]>(([key, value]) => (
-				[Text.deprefix("_", key), value]
-			))
-			.map(([key, value]) => drawProp({
-				"escapes": escapes,
-				"name":    key,
-				"tag":     tag,
-				"value":   value,
-			}))
-		);
+		const {
+			"type":  propType,
+			"value": propValue,
+		} = await getPropType({
+			"name":  name,
+			"tag":   tag,
+			"value": value,
+		});
 		return (
-			// this needs to be two separate .filter() calls
-			// for typescript to comprehend
-			// po the first filters out nonstrings
-			drawnProps
-			.filter(it => it != null)
-			.filter(it => it !== "")
+			propType === "omit" ?
+			new LuxEmptyChunk() :
+			propType === "boolean" ?
+			booleanPropChunk({ "name": name, "tag": tag }) :
+			fullPropChunk({ "name": name, "tag": tag, "value": propValue })
 		);
 	}
 }
 
 
-function drawDoctypeTag({
-	doctype,
-	settings,
+async function propChunks({
+	tag,
+	props,
 }: {
-	"doctype":  Nullish<string>;
-	"settings": LuxSettingsInterface;
-}): Promise<string> {
-	const zoDoctype = (
-		settings.allCapsDoctype ?
-		"DOCTYPE" :
-		"doctype"
-	);
-	const theDoctype = (doctype ?? "html").trim();
-	const doctypeIsBad = theDoctype.toLowerCase() !== "html";
+	"tag":    string;
+	"props"?: Nullish<Props>;
+}): Promise<LuxChunkInterface[]> {
+	if (props == null || Record.isEmpty(props)) {
+		return [];
+	} else {
+		const drawnProps = await Promise.all(
+			sortProps(props)
+			.map<[string, unknown]>(([key, value]) => {
+				const keyMinusUnderscore = Text.deprefix("_", key);
+				return (
+					isDirectiveKeyShaped(keyMinusUnderscore) ?
+					[keyMinusUnderscore, value] :
+					[key, value]
+				);
+			})
+			.map(([key, value]) => propChunk({
+				"name":  key,
+				"tag":   tag,
+				"value": value,
+			}))
+		);
+		return drawnProps.filter(it => it.type !== "empty");
+	}
+}
+
+
+function doctypeChunk(doctype: Nullish<string>): Promise<LuxChunkInterface> {
+	const theDoctype   = doctype?.trim() ?? "html";
+	const doctypeIsBad = !/^html$/i.test(theDoctype);
 	return (
 		doctypeIsBad ?
 		Fail(LuxError.invalidDoctype({
 			"doctype": theDoctype,
 		})) :
-		Ok(`<!${zoDoctype} ${theDoctype}>`)
+		Ok(new LuxDoctypeChunk(theDoctype))
 	);
 }
 
 
-function drawCommentStart(): string {
-	return "<!--";
-}
-
-
-function drawCommentEnd(): string {
-	return "-->";
-}
-
-
-function isInvalidComment(content: string): boolean {
-	// https://html.spec.whatwg.org/multipage/syntax.html#comments
+function tagEndChunk(tag: string): LuxChunkInterface {
 	return (
-		content.startsWith(">")  ||
-		content.startsWith("->") ||
-		content.endsWith("<!-")  ||
-		content.includes("<!--") ||
-		content.includes("-->")  ||
-		content.includes("--!>")
+		Html.isVoidElement(tag) ?
+		new LuxVoidTagEndChunk() :
+		new LuxNonVoidTagEndChunk()
 	);
 }
 
 
-function drawComment({
-	children,
-	indentation,
-	metadata,
-	settings,
-}: {
-	"children":    LuxRenderable[] | undefined;
-	"indentation": number;
-	"metadata":    LuxNodeMetadata;
-	"settings":    LuxSettingsInterface;
-}): Promise<string> {
-	const indentationString = (
-		WhenToNewlineBetweenChildren[metadata["layout"]] ?
-		indentationStringAtDepth({
-			"indentation": indentation,
-			"settings":    settings,
-		}) :
-		""
-	);
-	const demptyChildren = children?.filter(childIsDempty);
-	const stringChildren = demptyChildren?.filter(it => (
-		typeof it === "string"
-	));
-	if (
-		demptyChildren != null &&
-		stringChildren != null &&
-		demptyChildren.length !== stringChildren.length
-	) {
-		return Fail(LuxError.commentPassedNonStringChildren({
-			"shallowChildren": drawChildrenShallowly(demptyChildren),
-		}));
-	} else {
-		const contents = (
-			stringChildren
-			?.map(it => it.trimEnd())
-			?.join(indentationString)
-		) ?? "";
-		const commentStart = drawCommentStart();
-		const commentEnd   = drawCommentEnd();
-		const trimmedContents = (
-			Text.deprefix(commentStart, Text.desuffix(commentEnd, contents))
-		);
-		return (
-			isInvalidComment(trimmedContents) ?
-			Fail(LuxError.invalidComment({ "contents": contents })) :
-			Ok(trimmedContents)
-		);
-	}
-}
-
-
-function drawStartingTagWithoutProps({
-	tag,
-	isVoid,
-	trailingSlash,
-}: {
-	"tag":           string;
-	"isVoid":        boolean;
-	"trailingSlash": LuxTrailingSlashMode;
-}): string {
-	return (
-		!isVoid                          ? `<${tag}>` :
-		trailingSlash === "compact"     ||
-		trailingSlash === "comfortable"  ? `<${tag}/>` :
-		trailingSlash === "spacious"     ? `<${tag} />` :
-		unreachable(trailingSlash)
-	);
-}
-
-
-function drawStartingTagWithProps({
-	tag,
-	drawnProps,
-	startSpace,
-	middleSpace,
-	endSpace,
-	isVoid,
-}: {
-	"tag":         string;
-	"drawnProps":  string[];
-	"startSpace":  string;
-	"middleSpace": string;
-	"endSpace":    string;
-	"isVoid":      boolean;
-}): string {
-	const joinedProps = drawnProps.join(middleSpace);
-	return (
-		!isVoid ?
-		`<${tag}${startSpace}${joinedProps}${endSpace}>` :
-		`<${tag}${startSpace}${joinedProps}${endSpace}/>`
-	);
-}
-
-
-async function drawStartingTag({
+async function openingTagChunks({
 	tag,
 	props,
 	metadata,
 	settings,
-	escapes,
 	indentation,
 }: {
 	"tag":         string;
 	"props"?:      Nullish<Props>;
 	"metadata":    LuxNodeMetadata;
 	"settings":    LuxSettingsInterface;
-	"escapes"?:    Nullish<LuxHtmlEscapes>;
 	"indentation": number;
-}): Promise<string> {
+}): Promise<LuxChunkInterface[]> {
 	if (!Html.isValidTagName(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	} else {
-		const drawnProps = await drawProps({
-			"tag":     tag,
-			"props":   props,
-			"escapes": escapes,
+		const drawnProps = await propChunks({
+			"tag":   tag,
+			"props": props,
 		});
-		const isVoid        = metadata["void"];
-		const trailingSlash = settings.trailingSlash;
-		if (drawnProps == null || drawnProps.length === 0) {
-			return drawStartingTagWithoutProps({
-				"tag":           tag,
-				"isVoid":        isVoid,
-				"trailingSlash": trailingSlash,
-			});
-		} else {
-			const startSpace = (
-				metadata["attributes"] === "spacious" ?
-				indentationStringAtDepth({
-					"indentation": indentation + 1,
-					"settings":    settings,
-				}) :
-				" "
-			) || " ";
-			const endSpace = (
-				metadata["attributes"] === "spacious" ?
-				indentationStringAtDepth({
-					"indentation": indentation,
-					"settings":    settings,
-				}) :
-				isVoid && (
-					trailingSlash === "comfortable" ||
-					trailingSlash === "spacious"
+		const propsExist         = drawnProps?.length !== 0;
+		const spaciousAttributes = metadata["attributes"] === "spacious";
+		const drawTrailingSlash  = settings.htmlVoidTrailingSlash;
+		const trailingSlashMode  = settings.trailingSlash;
+		const isVoid             = Html.isVoidElement(tag);
+		return [
+			new LuxOpeningTagStartChunk(tag),
+			...(
+				!propsExist ?
+				[] :
+				drawnProps.flatMap(chunk => [
+					(
+						spaciousAttributes ?
+						new LuxIndentationChunk(indentation + 1) :
+						new LuxSpaceChunk()
+					),
+					chunk,
+				])
+			),
+			(
+				propsExist && spaciousAttributes ?
+				new LuxIndentationChunk(indentation) :
+				isVoid && drawTrailingSlash && (
+					trailingSlashMode === "spacious" ||
+					(trailingSlashMode === "comfortable" && propsExist)
 				) ?
-				" " :
-				""
-			);
-			return drawStartingTagWithProps({
+				new LuxSpaceChunk() :
+				new LuxEmptyChunk()
+			),
+			tagEndChunk(tag),
+		];
+	}
+}
+
+
+function closingTagChunks(tag: string): Promise<LuxChunkInterface[]> {
+	if (!Html.isValidTagName(tag)) {
+		return Fail(LuxError.invalidTagName({ "tag": tag }));
+	} else if (Html.isVoidElement(tag)) {
+		panic(LuxParadox.closingTagForVoidElement());
+	} else {
+		return Ok([
+			new LuxClosingTagStartChunk(tag),
+			tagEndChunk(tag),
+		]);
+	}
+}
+
+
+function resolveNode({
+	node,
+	parentChain,
+	settings,
+}: {
+	"node":         LuxNodeInterface;
+	"parentChain":  LuxParentChain;
+	"settings":     LuxSettingsInterface;
+}): Promise<LuxResolvedNodeData> {
+	const type          = node.type;
+	const tag           = getTag(node);
+	const props         = getProps(node);
+	const directives    = getDirectives(node);
+	const children      = getChildren(node);
+	const hasOnlyText   = children?.every(childIsPrimitive) ?? true;
+	const flatHtmlTag   = tag === "html" && !settings.indentHtmlTag;
+	const defaultLayout = (
+		type === "comment" ? "fragment" :
+		tag === ""         ? "fragment" :
+		hasOnlyText        ? "inline" :
+		flatHtmlTag        ? "stacked" :
+		"block"
+	);
+	const defaultMetadata: LuxNodeMetadata = {
+		...DefaultMetadata,
+		"layout": defaultLayout,
+	} as const;
+	return resolveDirectives({
+		"directives":  directives,
+		"props":       props,
+		"metadata":    defaultMetadata,
+		"parentChain": parentChain,
+		"tag":         tag,
+	});
+}
+
+
+class LuxEmptyChunk implements LuxChunkInterface<"empty"> {
+	readonly type = "empty";
+}
+
+
+class LuxSpaceChunk implements LuxChunkInterface<"space"> {
+	readonly type = "space";
+}
+
+
+class LuxCommentStartChunk implements LuxChunkInterface<"commentStart"> {
+	readonly type = "commentStart";
+}
+
+
+class LuxCommentEndChunk implements LuxChunkInterface<"commentEnd"> {
+	readonly type = "commentEnd";
+}
+
+
+class LuxNonVoidTagEndChunk implements LuxChunkInterface<"nonVoidTagEnd"> {
+	readonly type = "nonVoidTagEnd";
+}
+
+
+class LuxVoidTagEndChunk implements LuxChunkInterface<"voidTagEnd"> {
+	readonly type = "voidTagEnd";
+}
+
+
+class LuxIndentationChunk implements LuxChunkInterface<"indentation"> {
+	readonly type = "indentation";
+	readonly level: number;
+
+	constructor(level: number) {
+		this.level = level;
+	}
+}
+
+
+class LuxTextChunk implements LuxChunkInterface<"text"> {
+	readonly type = "text";
+	readonly text:  string;
+
+	constructor(text: string) {
+		this.text = text;
+	}
+}
+
+
+class LuxRawTextChunk implements LuxChunkInterface<"rawText"> {
+	readonly type = "rawText";
+	readonly text:  string;
+
+	constructor(text: string) {
+		this.text = text;
+	}
+}
+
+
+class LuxDoctypeChunk implements LuxChunkInterface<"doctype"> {
+	readonly type   = "doctype";
+	readonly doctype: string;
+
+	constructor(doctype: string) {
+		this.doctype = doctype;
+	}
+}
+
+
+class LuxOpeningTagStartChunk implements LuxChunkInterface<"openingTagStart"> {
+	readonly type = "openingTagStart";
+	readonly tag:   string;
+
+	constructor(tag: string) {
+		this.tag = tag;
+	}
+}
+
+
+class LuxClosingTagStartChunk implements LuxChunkInterface<"closingTagStart"> {
+	readonly type = "closingTagStart";
+	readonly tag:   string;
+
+	constructor(tag: string) {
+		this.tag = tag;
+	}
+}
+
+
+class LuxBooleanPropChunk implements LuxChunkInterface<"booleanProp"> {
+	readonly type    = "booleanProp";
+	readonly propName: string;
+
+	constructor(propName: string) {
+		this.propName = propName;
+	}
+}
+
+
+class LuxFullPropChunk implements LuxChunkInterface<"fullProp"> {
+	readonly type     = "fullProp";
+	readonly propName:  string;
+	readonly propValue: string;
+
+	constructor(propName: string, propValue: string) {
+		this.propName  = propName;
+		this.propValue = propValue;
+	}
+}
+
+
+class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
+	readonly #settings:          LuxSettings;
+	readonly #settingsWereEmpty: boolean;
+	#indentation:                number = 0;
+
+	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
+		super([]);
+		this.#settings          = new LuxSettings(settings);
+		this.#settingsWereEmpty = settings == null || Record.isEmpty(settings);
+	}
+
+
+	readonly #resolve: (
+		node: LuxNodeInterface,
+	) => Promise<LuxResolvedNodeData> = cached(node => {
+		return resolveNode({
+			"node":         node,
+			"parentChain":  this.parentChain,
+			"settings":     this.#settings,
+		});
+	});
+
+
+	#setIndentationToHigher(): void {
+		this.#indentation++;
+	}
+
+
+	#setIndentationToLower(): void {
+		if (this.#indentation <= 0) {
+			panic(LuxParadox.asymmetricIndentation());
+		} else {
+			this.#indentation--;
+		}
+	}
+
+
+	#setStateToPushChunk(newChunk: LuxChunkInterface): void {
+		if (newChunk.type !== "empty") {
+			this.state = [...this.state, newChunk];
+		}
+	}
+
+
+	#setStateToPushChunks(newChunks: LuxChunkInterface[]): void {
+		if (
+			newChunks.length > 0 &&
+			newChunks.some(it => it.type !== "empty")
+		) {
+			this.state = [...this.state, ...newChunks];
+		}
+	}
+
+
+	#setStateToPushNewline(): void {
+		this.#setStateToPushChunk(new LuxIndentationChunk(this.#indentation));
+	}
+
+
+	async #checkCommentContents(): Promise<void> {
+		const chunks = this.state;
+		const chunksToCheck = chunks.slice(
+			chunks.findLastIndex(it => it.type === "commentStart") + 1,
+		);
+		const contents = renderChunks(chunksToCheck, this.#settings);
+		return (
+			!Html.isValidCommentContents(contents) ?
+			Fail(LuxError.invalidComment({ "contents": contents })) :
+			Ok(undefined)
+		);
+	}
+
+
+	async #checkRawTextElementContents(tag: string): Promise<void> {
+		const chunks = this.state;
+		const openingTagStartIndex = chunks.findLastIndex(it => (
+			it.type === "openingTagStart" && it.tag === tag
+		));
+		const chunksToCheck = chunks.slice(
+			chunks.findIndex((it, index) => (
+				index > openingTagStartIndex &&
+				it.type === "nonVoidTagEnd"
+			)) + 1,
+		);
+		const contents = renderChunks(chunksToCheck, this.#settings);
+		return (
+			!Html.isValidRawTextElementContents(contents, tag) ?
+			Fail(LuxError.invalidRawText({
+				"contents": contents,
+				"tag":      tag,
+			})) :
+			Ok(undefined)
+		);
+	}
+
+
+	async #asyncDoAtStart(): Promise<void> {
+		if (!this.#settingsWereEmpty) {
+			await LuxSettings.validate(this.#settings);
+		}
+	}
+
+
+	#doAtEnd(): void {
+		if (this.#settings.finalNewline) {
+			this.#setStateToPushNewline();
+		}
+	}
+
+
+	#doAtText(text: string | number | bigint): void {
+		const stringText = String(text);
+		const willEscape = (
+			this.htmlMode !== "rawText" &&
+			this.htmlMode !== "comment"
+		);
+		this.#setStateToPushChunks(
+			stringText
+			.split(/\n|\r|\r\n/)
+			.map(it => (
+				willEscape ?
+				new LuxTextChunk(it) :
+				new LuxRawTextChunk(it)
+			))
+		);
+	}
+
+
+	#doAtRawHtml(it: LuxNodeInterface<"html">): void {
+		this.#setStateToPushChunk(
+			it.inner.content == null ?
+			new LuxEmptyChunk() :
+			new LuxRawTextChunk(it.inner.content)
+		);
+	}
+
+
+	async #asyncDoAtDoctype(it: LuxNodeInterface<"doctype">): Promise<void> {
+		this.#setStateToPushChunk(await doctypeChunk(it.inner.doctype));
+	}
+
+
+	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
+		const type          = it.type;
+		const tag           = getTag(it);
+		const children      = getChildren(it);
+		const childrenExist = (
+			children != null &&
+			!children.every(childIsEmpty)
+		);
+		const resolvedNode = await this.#resolve(it);
+		const {
+			"metadata": {
+				"layout": layout,
+				"left":   left,
+			},
+		} = resolvedNode;
+		if (left) {
+			this.#setStateToPushChunk(new LuxSpaceChunk());
+		}
+		if (type === "comment") {
+			this.#setStateToPushChunk(new LuxCommentStartChunk());
+		} else if (tag !== "") {
+			this.#setStateToPushChunks(await openingTagChunks({
+				...resolvedNode,
 				"tag":         tag,
-				"drawnProps":  drawnProps,
-				"startSpace":  startSpace,
-				"middleSpace": startSpace,
-				"endSpace":    endSpace,
-				"isVoid":      isVoid,
-			});
+				"settings":    this.#settings,
+				"indentation": this.#indentation,
+			}));
+		}
+		if (childrenExist) {
+			const indentChildren        = WhenToIndentChildren[layout];
+			const newlineAroundChildren = WhenToNewlineAroundChildren[layout];
+			if (indentChildren) {
+				this.#setIndentationToHigher();
+			}
+			if (newlineAroundChildren) {
+				this.#setStateToPushNewline();
+			}
+			if (!indentChildren && !newlineAroundChildren) {
+				// todo { and } logic here
+			}
+		}
+	}
+
+
+	async #asyncDoAmidstLeaf(it: LuxNodeInterface): Promise<void> {
+		const { "metadata": { layout } } = await this.#resolve(it);
+		if (WhenToNewlineBetweenChildren[layout]) {
+			this.#setStateToPushNewline();
+		}
+	}
+
+
+	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
+		const type          = it.type;
+		const tag           = getTag(it);
+		const children      = getChildren(it);
+		const childrenExist = children != null && children.length > 0;
+		const {
+			"metadata": {
+				"layout":  layout,
+				"newline": newline,
+				"right":   right,
+			},
+		} = await this.#resolve(it);
+		if (childrenExist) {
+			const indentChildren        = WhenToIndentChildren[layout];
+			const newlineAroundChildren = WhenToNewlineAroundChildren[layout];
+			if (indentChildren) {
+				this.#setIndentationToLower();
+			}
+			if (newlineAroundChildren) {
+				this.#setStateToPushNewline();
+			}
+			if (!indentChildren && !newlineAroundChildren) {
+				// todo { and } logic here
+			}
+		}
+		if (type === "comment") {
+			await this.#checkCommentContents();
+			this.#setStateToPushChunk(new LuxCommentEndChunk());
+		} else if (tag !== "" && !Html.isVoidElement(tag)) {
+			if (
+				Html.isRawTextElement(tag) ||
+				Html.isEscapableRawTextElement(tag)
+			) {
+				await this.#checkRawTextElementContents(tag);
+			}
+			this.#setStateToPushChunks(await closingTagChunks(tag));
+		}
+		if (newline) {
+			this.#setStateToPushNewline();
+		}
+		if (right && !newline) {
+			this.#setStateToPushChunk(new LuxSpaceChunk());
+		}
+	}
+
+
+	render(): string {
+		return renderChunks(this.state, this.#settings);
+	}
+
+
+	override run: LuxTraverserCallback = async ({ at, when, it }) => {
+		switch (at) {
+			case "virtual": break;
+			case "atomic": {
+				switch (when) {
+					case "before": await this.#asyncDoBeforeLeaf(it); break;
+					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
+					case "after":  await this.#asyncDoAfterLeaf(it);  break;
+					default:       unreachable(when);
+				} break;
+			}
+			case "fragment": {
+				switch (when) {
+					case "before": await this.#asyncDoBeforeLeaf(it); break;
+					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
+					case "after":  await this.#asyncDoAfterLeaf(it);  break;
+					default:       unreachable(when);
+				} break;
+			}
+			case "context": {
+				switch (when) {
+					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
+					default:                                          break;
+				} break;
+			}
+			case "comment": {
+				switch (when) {
+					case "before": await this.#asyncDoBeforeLeaf(it); break;
+					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
+					case "after":  await this.#asyncDoAfterLeaf(it);  break;
+				} break;
+			}
+			case "text":    this.#doAtText(it);               break;
+			case "html":    this.#doAtRawHtml(it);            break;
+			case "doctype": await this.#asyncDoAtDoctype(it); break;
+			case "start":   await this.#asyncDoAtStart();     break;
+			case "end":     this.#doAtEnd();                  break;
+			default:        unreachable(at);
 		}
 	}
 }
 
 
-function drawStartingTagSafe({ tag }: { "tag": string }): string {
-	return drawStartingTagWithoutProps({
-		"tag":           tag,
-		"isVoid":        false,
-		"trailingSlash": "comfortable",
-	});
+
+/*╶───────────────────────────────────────────────────────────────────────────────╴*\
+│                                                                                   │
+│       %%%%%    %%%%%%   %%  %%   %%%%%    %%%%%%   %%%%%    %%%%%%   %%%%%        │
+│       %%  %%   %%       %%% %%   %%  %%   %%       %%  %%   %%       %%  %%       │
+│       %%%%%    %%%%%    %%%%%%   %%  %%   %%%%%    %%%%%    %%%%%    %%%%%        │
+│       %%  %%   %%       %% %%%   %%  %%   %%       %%  %%   %%       %%  %%       │
+│       %%  %%   %%%%%%   %%  %%   %%%%%    %%%%%%   %%  %%   %%%%%%   %%  %%       │
+│                                                                                   │
+\*╶───────────────────────────────────────────────────────────────────────────────╴*/
+
+
+
+type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
+type LuxRendererCookedPageRecord = Record<string, string>;
+
+const AlwaysEscapeInProps = {
+	'"': "&quot;",
+} as const satisfies LuxHtmlEscapes;
+
+const AlwaysEscapeInText = {
+	"<": "&lt;",
+} as const satisfies LuxHtmlEscapes;
+
+
+function escapeHtml(
+	string:       string,
+	replacements: Record<string, string>,
+): string {
+	return Text.replaceBy(Html.escapeLooseAmpersands(string), replacements);
 }
 
 
-function drawEndingTag({ tag }: { "tag": string }): Promise<string> {
-	return (
-		!Html.isValidTagName(tag) ?
-		Fail(LuxError.invalidTagName({ "tag": tag })) :
-		Ok(drawEndingTagSafe({ tag }))
-	);
-}
-
-
-function drawEndingTagSafe({ tag }: { "tag": string }): string {
-	return `</${tag}>`;
+function indentationStringAtDepth({
+	indentation,
+	settings,
+}: {
+	"indentation": number;
+	"settings":    LuxSettingsInterface;
+}): string {
+	const { indentationString, newlineString } = settings;
+	return newlineString + indentationString.repeat(indentation);
 }
 
 
@@ -2697,10 +3148,8 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 		case "fragment":
 		case "atomic":
 		case "virtual": {
-			const tag   = getTag(node);
-			const start = drawStartingTagSafe({ "tag": tag });
-			const end   = drawEndingTagSafe({ "tag": tag });
-			return `${start}...${end}`;
+			const tag = getTag(node);
+			return `<${tag}>...</${tag}>`;
 		}
 		default: {
 			return unreachable(node);
@@ -2722,7 +3171,7 @@ function drawChildShallowly(child: LuxRenderable): string {
 }
 
 
-function drawChildrenShallowly(children: LuxRenderable[]): string {
+function drawChildrenShallowly(...children: LuxRenderable[]): string {
 	return (
 		children
 		.map(drawChildShallowly)
@@ -2733,49 +3182,158 @@ function drawChildrenShallowly(children: LuxRenderable[]): string {
 }
 
 
-function resolveNode({
-	node,
-	documentType,
-	parentChain,
-	settings,
-}: {
-	"node":         LuxNodeInterface;
-	"documentType": LuxDocumentType;
-	"parentChain":  LuxParentChain;
-	"settings":     LuxSettingsInterface;
-}): Promise<LuxResolvedNodeData> {
-	const tag           = getTag(node);
-	const props         = getProps(node);
-	const directives    = getDirectives(node);
-	const children      = getChildren(node);
-	const hasOnlyText   = children?.every(childIsPrimitive) ?? true;
-	const flatHtmlTag   = tag === "html" && !settings.indentHtmlTag;
-	const defaultLayout = (
-		tag === ""  ? "fragment" :
-		hasOnlyText ? "inline" :
-		flatHtmlTag ? "stacked" :
-		"block"
+function isWhitespaceChunk(chunk: LuxChunkInterface | undefined): boolean {
+	const type = chunk?.type;
+	return type === "space" || type === "indentation";
+}
+
+
+function normalizeChunks(chunks: LuxChunkInterface[]): LuxChunkInterface[] {
+	return (
+		chunks
+		.filter(chunk => chunk.type !== "empty")
+		.filter((chunk, index, currentChunks) => !(
+			chunk.type === "space" &&
+			isWhitespaceChunk(currentChunks[index - 1])
+		))
+		.filter((chunk, index, currentChunks) => !(
+			chunk.type === "space" &&
+			isWhitespaceChunk(currentChunks[index + 1])
+		))
+		.filter((chunk, index, currentChunks) => !(
+			chunk.type === "indentation" &&
+			currentChunks[index + 1]?.type === "indentation"
+		))
 	);
-	const defaultIsVoid = (
-		documentType === "html" ?
-		tag in voidElements :
-		(
-			settings.xmlEmptyElementsVoid &&
-			(children?.every(childIsEmpty) ?? true)
-		)
-	);
-	const defaultMetadata = {
-		...DefaultMetadata,
-		"layout": defaultLayout,
-		"void":   defaultIsVoid,
-	} as const;
-	return resolveDirectives({
-		"directives":  directives,
-		"props":       props,
-		"metadata":    defaultMetadata,
-		"parentChain": parentChain,
-		"tag":         tag,
-	});
+}
+
+
+class LuxRenderer {
+	readonly #settings:      LuxSettings;
+	readonly #escapeInText:  LuxHtmlEscapes;
+	readonly #escapeInProps: LuxHtmlEscapes;
+
+	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
+		this.#settings = new LuxSettings(settings);
+		this.#escapeInText = {
+			...this.#settings.additionalEscapes,
+			...AlwaysEscapeInText,
+		};
+		this.#escapeInProps = {
+			...this.#settings.additionalEscapes,
+			...AlwaysEscapeInProps,
+		};
+	}
+
+
+	drawIndentation(chunk: LuxChunkInterface<"indentation">): string {
+		return indentationStringAtDepth({
+			"indentation": chunk.level,
+			"settings":    this.#settings,
+		});
+	}
+
+
+	drawText(chunk: LuxChunkInterface<"text">): string {
+		return escapeHtml(chunk.text, this.#escapeInText);
+	}
+
+
+	drawRawText(chunk: LuxChunkInterface<"rawText">): string {
+		return chunk.text;
+	}
+
+
+	drawDoctype(chunk: LuxChunkInterface<"doctype">): string {
+		const zoDoctype = (
+			this.#settings.allCapsDoctype ?
+			"DOCTYPE" :
+			"doctype"
+		);
+		return `<!${zoDoctype} ${chunk.doctype}>`;
+	}
+
+
+	drawCommentStart(): string {
+		return "<!--";
+	}
+
+
+	drawCommentEnd(): string {
+		return "-->";
+	}
+
+
+	drawOpeningTagStart(
+		chunk: LuxChunkInterface<"openingTagStart">,
+	): string {
+		return `<${chunk.tag}`;
+	}
+
+
+	drawClosingTagStart(
+		chunk: LuxChunkInterface<"closingTagStart">,
+	): string {
+		return `</${chunk.tag}`;
+	}
+
+
+	drawNonVoidTagEnd(): string {
+		return ">";
+	}
+
+
+	drawVoidTagEnd(): string {
+		return this.#settings.htmlVoidTrailingSlash ? "/>" : ">";
+	}
+
+
+	drawBooleanProp(chunk: LuxChunkInterface<"booleanProp">): string {
+		return chunk.propName;
+	}
+
+
+	drawFullProp(chunk: LuxChunkInterface<"fullProp">): string {
+		const name  = chunk.propName;
+		const value = escapeHtml(chunk.propValue, this.#escapeInProps);
+		return `${name}="${value}"`;
+	}
+
+
+	renderChunk(chunk: LuxChunkInterface): string {
+		switch (chunk.type) {
+			case "text":            return this.drawText(chunk);
+			case "indentation":     return this.drawIndentation(chunk);
+			case "space":           return " ";
+			case "openingTagStart": return this.drawOpeningTagStart(chunk);
+			case "closingTagStart": return this.drawClosingTagStart(chunk);
+			case "nonVoidTagEnd":   return this.drawNonVoidTagEnd();
+			case "voidTagEnd":      return this.drawVoidTagEnd();
+			case "fullProp":        return this.drawFullProp(chunk);
+			case "booleanProp":     return this.drawBooleanProp(chunk);
+			case "commentStart":    return this.drawCommentStart();
+			case "commentEnd":      return this.drawCommentEnd();
+			case "doctype":         return this.drawDoctype(chunk);
+			case "rawText":         return this.drawRawText(chunk);
+			case "empty":           return "";
+			default:                return unreachable(chunk);
+		}
+	}
+
+
+	renderChunks(chunks: LuxChunkInterface[]): string {
+		return normalizeChunks(chunks).reduce<string>((state, chunk) => (
+			state + this.renderChunk(chunk)
+		), "");
+	}
+}
+
+
+function renderChunks(
+	chunks:   LuxChunkInterface[],
+	settings: LuxSettingsInterface,
+): string {
+	return new LuxRenderer(settings).renderChunks(chunks);
 }
 
 
@@ -2790,9 +3348,9 @@ export async function render(
 			"name": awaitedChildren.name,
 		}));
 	} else {
-		const renderer = new LuxRenderer(settings);
-		await renderer.traverse(awaitedChildren);
-		return renderer.state;
+		const treehugger = new LuxTreehugger(settings);
+		await treehugger.traverse(awaitedChildren);
+		return treehugger.render();
 	}
 }
 
@@ -2826,263 +3384,6 @@ export async function runSite(
 		Object.entries<string>(cookedSite)
 		.map(([name, contents]) => callback(name, contents)),
 	);
-}
-
-
-class LuxRenderer extends LuxTraverser<string> {
-	readonly #escapeInProps:     LuxHtmlEscapes;
-	readonly #escapeInText:      LuxHtmlEscapes;
-	readonly #settings:          LuxSettings;
-	readonly #settingsWereEmpty: boolean;
-	#documentType:               LuxDocumentType;
-	#indentation:                number = 0;
-
-	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
-		super("");
-		this.#settings          = new LuxSettings(settings);
-		this.#settingsWereEmpty = settings == null || Record.isEmpty(settings);
-		this.#documentType      = this.#settings.documentType;
-		this.#escapeInProps     = {
-			...this.#settings.additionalEscapes,
-			...AlwaysEscapeInProps,
-		};
-		this.#escapeInText = {
-			...this.#settings.additionalEscapes,
-			...AlwaysEscapeInText,
-		};
-	}
-
-
-	readonly #resolve: (
-		node: LuxNodeInterface,
-	) => Promise<LuxResolvedNodeData> = cached(node => {
-		return resolveNode({
-			"node":         node,
-			"documentType": this.#documentType,
-			"parentChain":  this.parentChain,
-			"settings":     this.#settings,
-		});
-	});
-
-
-	#setIndentationToHigher(): void {
-		this.#indentation++;
-	}
-
-
-	#setIndentationToLower(): void {
-		if (this.#indentation <= 0) {
-			panic(LuxParadox.asymmetricIndentation());
-		} else {
-			this.#indentation--;
-		}
-	}
-
-
-	#setStateToWriteNewline(): void {
-		this.state = this.state.trimEnd() + indentationStringAtDepth({
-			"indentation": this.#indentation,
-			"settings":    this.#settings,
-		});
-	}
-
-
-	#setStateToWriteSpace(): void {
-		this.state += " ";
-	}
-
-
-	#setStateToWriteRawText(text: string | number | bigint): void {
-		this.state += String(text);
-	}
-
-
-	#setStateToWriteText(text: string | number | bigint): void {
-		this.state += escapeHtml(
-			String(text),
-			this.#escapeInText,
-		);
-	}
-
-
-	async #asyncDoAtStart(): Promise<void> {
-		if (!this.#settingsWereEmpty) {
-			await LuxSettings.validate(this.#settings);
-		}
-	}
-
-
-	#doAtEnd(): void {
-		if (this.#settings.finalNewline) {
-			this.#setStateToWriteNewline();
-		}
-	}
-
-
-	#doAtText(text: string | number | bigint): void {
-		this.#setStateToWriteText(text);
-	}
-
-
-	#doAtRawHtml(it: LuxNodeInterface<"html">): void {
-		this.#setStateToWriteRawText(it.inner.content ?? "");
-	}
-
-
-	async #asyncDoAtDoctype(it: LuxNodeInterface<"doctype">): Promise<void> {
-		this.#setStateToWriteRawText(await drawDoctypeTag({
-			"doctype":  it.inner.doctype,
-			"settings": this.#settings,
-		}));
-	}
-
-
-	async #asyncDoAtComment(it: LuxNodeInterface<"comment">): Promise<void> {
-		const resolvedNode = await this.#resolve(it);
-		await this.#asyncDoBeforeLeaf(it);
-		this.#setStateToWriteRawText(await drawComment({
-			"children":    it.inner.children,
-			"indentation": this.#indentation,
-			"metadata":    resolvedNode["metadata"],
-			"settings":    this.#settings,
-		}));
-		await this.#asyncDoAfterLeaf(it);
-	}
-
-
-	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
-		const type          = it.type;
-		const tag           = getTag(it);
-		const children      = getChildren(it);
-		const childrenExist = (
-			children != null &&
-			!children.every(childIsEmpty)
-		);
-		const isHtmlVoidButHasChildren = (
-			this.#documentType === "html" &&
-			tag in voidElements &&
-			childrenExist
-		);
-		if (isHtmlVoidButHasChildren) {
-			return Fail(LuxError.childrenInVoid({
-				"length":          children.length ?? 0,
-				"shallowChildren": drawChildrenShallowly(children),
-				"tag":             tag,
-				"voidElements":    Object.keys(voidElements).toSorted(),
-			}));
-		} else {
-			const resolvedNode = await this.#resolve(it);
-			const {
-				"metadata": {
-					"layout": layout,
-					"left":   left,
-				},
-			} = resolvedNode;
-			if (left) {
-				this.#setStateToWriteSpace();
-			}
-			if (tag !== "") {
-				this.#setStateToWriteRawText(await drawStartingTag({
-					...resolvedNode,
-					"tag":         tag,
-					"escapes":     this.#escapeInProps,
-					"settings":    this.#settings,
-					"indentation": this.#indentation,
-				}));
-			}
-			if (type === "comment") {
-				this.#setStateToWriteRawText(drawCommentStart());
-			}
-			if (childrenExist || type === "comment") {
-				if (WhenToIndentChildren[layout]) {
-					this.#setIndentationToHigher();
-				}
-				if (WhenToNewlineAroundChildren[layout]) {
-					this.#setStateToWriteNewline();
-				}
-			}
-		}
-	}
-
-
-	async #asyncDoAmidstLeaf(it: LuxNodeInterface): Promise<void> {
-		const { "metadata": { layout } } = await this.#resolve(it);
-		if (WhenToNewlineBetweenChildren[layout]) {
-			this.#setStateToWriteNewline();
-		}
-	}
-
-
-	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
-		const type          = it.type;
-		const tag           = getTag(it);
-		const children      = getChildren(it);
-		const childrenExist = children != null && children.length > 0;
-		const {
-			"metadata": {
-				"layout":  layout,
-				"newline": newline,
-				"right":   right,
-				"void":    isVoid,
-			},
-		} = await this.#resolve(it);
-		if (childrenExist || type === "comment") {
-			if (WhenToIndentChildren[layout]) {
-				this.#setIndentationToLower();
-			}
-			if (WhenToNewlineAroundChildren[layout]) {
-				this.#setStateToWriteNewline();
-			}
-		}
-		if (tag !== "" && !isVoid) {
-			this.#setStateToWriteRawText(await drawEndingTag({ "tag": tag }));
-		}
-		if (type === "comment") {
-			this.#setStateToWriteRawText(drawCommentEnd());
-		}
-		if (newline) {
-			this.#setStateToWriteNewline();
-		}
-		if (right && !newline) {
-			this.#setStateToWriteSpace();
-		}
-	}
-
-
-	override run: LuxTraverserCallback = async ({ at, when, it }) => {
-		switch (at) {
-			case "virtual": break;
-			case "atomic": {
-				switch (when) {
-					case "before": await this.#asyncDoBeforeLeaf(it); break;
-					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
-					case "after":  await this.#asyncDoAfterLeaf(it);  break;
-					default:       unreachable(when);
-				} break;
-			}
-			case "fragment": {
-				switch (when) {
-					case "before": await this.#asyncDoBeforeLeaf(it); break;
-					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
-					case "after":  await this.#asyncDoAfterLeaf(it);  break;
-					default:       unreachable(when);
-				} break;
-			}
-			case "context": {
-				switch (when) {
-					case "amidst": await this.#asyncDoAmidstLeaf(it); break;
-					default:                                          break;
-				} break;
-			}
-			case "text":    this.#doAtText(it);               break;
-			case "html":    this.#doAtRawHtml(it);            break;
-			case "comment": await this.#asyncDoAtComment(it); break;
-			case "doctype": await this.#asyncDoAtDoctype(it); break;
-			case "start":   await this.#asyncDoAtStart();     break;
-			case "end":     this.#doAtEnd();                  break;
-			default:        unreachable(at);
-		}
-	}
 }
 
 
@@ -3156,18 +3457,16 @@ class LuxErrorOrParadox extends Error {
 
 class LuxError extends LuxErrorOrParadox {
 	static childrenInVoid: LuxErrorOf<{
-		"length":          number;
-		"shallowChildren": string;
-		"tag":             string;
-		"voidElements":    string[];
+		"shallowChild": string;
+		"tag":          string;
 	}> = luxErrorOf(
-		"children of length {{length}} were found in the void element " +
-		"<{{tag}}/>, but it is an HTML void element " +
-		"(known HTML void elements: {{voidElements|d}})\n" +
-		"the following children would have been rendered:\n" +
-		"<>\n" +
-		"{{shallowChildren|S}}\n" +
-		"</>",
+		"children were found in the element <{{tag}}/>, " +
+		"but it is an HTML void element.\n" +
+		"the following child (and possibly others) " +
+		"would have been rendered:\n" +
+		"<{{tag}}>\n" +
+		"{{shallowChild|S}}\n" +
+		"</{{tag}}>",
 	);
 
 
@@ -3180,19 +3479,6 @@ class LuxError extends LuxErrorOrParadox {
 		"something other than undefined, null, a boolean, a string, " +
 		"a plain JavaScript object, or an iterable of the above; " +
 		"found type: {{type|d}}. the exact value was: {{value|d}}",
-	);
-
-
-	static commentPassedNonStringChildren: LuxErrorOf<{
-		"shallowChildren": string;
-	}> = luxErrorOf(
-		"a non-empty, non-string element was found among the children " +
-		"of a comment node. comment nodes may only contain strings or " +
-		"empty children (undefined, null, booleans) as children.\n" +
-		"the following children would have been rendered:\n" +
-		"<>\n" +
-		"{{shallowChildren|S}}\n" +
-		"</>",
 	);
 
 
@@ -3282,6 +3568,19 @@ class LuxError extends LuxErrorOrParadox {
 	);
 
 
+	static invalidRawText: LuxErrorOf<{
+		"contents": string;
+		"tag":      string;
+	}> = luxErrorOf(
+		"found invalid contents of an HTML raw text or escapable raw text " +
+		"element <{{tag}}>, containing a forbidden substring " +
+		"that look like an end tag for the element: \n" +
+		"```\n" +
+		"{{contents|S}}\n" +
+		"```",
+	);
+
+
 	static invalidResolvedName: LuxErrorOf<{
 		"name":         string;
 		"parentNames":  string[];
@@ -3322,6 +3621,37 @@ class LuxError extends LuxErrorOrParadox {
 		"an annotation may only have at most 1 ID, but " +
 		"multiple IDs were found inside of " +
 		"annotation {{annotation|d}}",
+	);
+
+
+	static nonPrimitiveChildrenInComment: LuxErrorOf<{
+		"shallowChild": string;
+	}> = luxErrorOf(
+		"a non-empty, non-primitive element was found among the children " +
+		"of a comment node. comment nodes may only contain primitives or " +
+		"empty children (undefined, null, booleans) as children.\n" +
+		"the following child (and possibly others) " +
+		"would have been rendered:\n" +
+		"<>\n" +
+		"{{shallowChild|S}}\n" +
+		"</>",
+	);
+
+
+	static nonPrimitiveChildrenInRawText: LuxErrorOf<{
+		"shallowChild": string;
+		"tag":          string;
+	}> = luxErrorOf(
+		"a non-empty, non-primitive element was found among the children " +
+		"of the element <{{tag}}>, but it is a raw text or " +
+		"escapable raw text element. currently, such elements may only " +
+		"contain primitives or empty children (undefined, null, booleans) " +
+		"as children.\n" +
+		"the following child (and possibly others) " +
+		"would have been rendered:\n" +
+		"<>\n" +
+		"{{shallowChild|S}}\n" +
+		"</>",
 	);
 
 
@@ -3460,6 +3790,12 @@ class LuxParadox extends LuxErrorOrParadox {
 	);
 
 
+	static asymmetricHtmlModeList: LuxParadoxOf<void> = luxParadoxOf(
+		"something is wrong with the Traverser class internally! " +
+		"an HTML mode list was popped more often than it was pushed.",
+	);
+
+
 	static asymmetricIndentation: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with the Renderer class internally! " +
 		"the indentation level went down more often than it went up.",
@@ -3469,6 +3805,12 @@ class LuxParadox extends LuxErrorOrParadox {
 	static asymmetricParentChain: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with the Traverser class internally! " +
 		"a parent chain was popped more often than it was pushed.",
+	);
+
+
+	static closingTagForVoidElement: LuxParadoxOf<void> = luxParadoxOf(
+		"something is wrong with the Renderer class internally! " +
+		"it tried to render a closing tag for a void element.",
 	);
 
 
