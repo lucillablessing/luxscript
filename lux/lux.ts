@@ -222,15 +222,14 @@ export type LuxRenderable = (
 );
 
 export namespace JSX {
-	export type Element                        = LuxComponentOut;
-	export type ElementAttributesProperty      = {};
-	export type ElementChildrenAttribute       = LuxChildrenProp;
-	export type ElementClass                   = never;
-	export type ElementType                    = LuxElementType;
-	export type IntrinsicAttributes            = LuxDirectivesLike;
-	export type IntrinsicClassAttributes<T>    = Ignore<T, never>;
-	export type IntrinsicElements              = LuxIntrinsicElementsInternal;
-	export type LibraryManagedAttributes<C, P> = Ignore<C, P>;
+	export type Element                     = LuxComponentOut;
+	export type ElementAttributesProperty   = {};
+	export type ElementChildrenAttribute    = LuxChildrenProp;
+	export type ElementClass                = never;
+	export type ElementType                 = LuxElementType;
+	export type IntrinsicAttributes         = LuxDirectivesLike;
+	export type IntrinsicClassAttributes<T> = Ignore<T, never>;
+	export type IntrinsicElements           = LuxIntrinsicElementsInternal;
 }
 
 
@@ -376,15 +375,21 @@ async function createPrimitiveElement<
 				directives: directives,
 				children:   children,
 			})
-		) : tag[$key] === $doctypeKey ? (
-			new LuxDoctypeNode({
-				doctype: tag[$with],
-			})
 		) : tag[$key] === $fragmentKey ? (
 			new LuxFragmentNode({
 				directives: directives,
 				children:   children,
 			})
+		) : tag[$key] === $doctypeKey ? (
+			children.length === 0 ? (
+				new LuxDoctypeNode({
+					doctype: tag[$with],
+				})
+			) : (
+				Fail(LuxError.childrenInDoctype({
+					"shallowChildren": drawChildrenShallowly(...children),
+				}))
+			)
 		) : Fail(LuxError.createElementWrongTypes({
 			"tag":       unreachable(tag),
 			"props":     props,
@@ -1333,7 +1338,8 @@ export type LuxAsyncChildrenOfShape<
 	| Promise<Array<LuxAsyncChildrenOfShape<C>>>
 );
 
-export type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
+type LuxChildren             = LuxChildrenOfShape<LuxRenderable>;
+export type LuxAsyncChildren = LuxAsyncChildrenOfShape<LuxRenderable>;
 
 type LuxChildrenPropOfShape<
 	C extends LuxRenderable = LuxRenderable,
@@ -2948,6 +2954,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
 		const type          = it.type;
 		const tag           = getTag(it);
+		const tagExists     = tag !== "";
 		const children      = getChildren(it);
 		const childrenExist = (
 			children != null &&
@@ -2965,7 +2972,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		}
 		if (type === "comment") {
 			this.#setStateToPushChunk(new LuxCommentStartChunk());
-		} else if (tag !== "") {
+		} else if (tagExists) {
 			this.#setStateToPushChunks(await openingTagChunks({
 				...resolvedNode,
 				"tag":         tag,
@@ -2974,8 +2981,14 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			}));
 		}
 		if (childrenExist) {
-			const indentChildren        = WhenToIndentChildren[layout];
-			const newlineAroundChildren = WhenToNewlineAroundChildren[layout];
+			const indentChildren = (
+				tagExists &&
+				WhenToIndentChildren[layout]
+			);
+			const newlineAroundChildren = (
+				tagExists &&
+				WhenToNewlineAroundChildren[layout]
+			);
 			if (indentChildren) {
 				this.#setIndentationToHigher();
 			}
@@ -3000,6 +3013,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
 		const type          = it.type;
 		const tag           = getTag(it);
+		const tagExists     = tag !== "";
 		const children      = getChildren(it);
 		const childrenExist = children != null && children.length > 0;
 		const {
@@ -3010,8 +3024,14 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			},
 		} = await this.#resolve(it);
 		if (childrenExist) {
-			const indentChildren        = WhenToIndentChildren[layout];
-			const newlineAroundChildren = WhenToNewlineAroundChildren[layout];
+			const indentChildren = (
+				tagExists &&
+				WhenToIndentChildren[layout]
+			);
+			const newlineAroundChildren = (
+				tagExists &&
+				WhenToNewlineAroundChildren[layout]
+			);
 			if (indentChildren) {
 				this.#setIndentationToLower();
 			}
@@ -3456,6 +3476,18 @@ class LuxErrorOrParadox extends Error {
 
 
 class LuxError extends LuxErrorOrParadox {
+	static childrenInDoctype: LuxErrorOf<{
+		"shallowChildren": string;
+	}> = luxErrorOf(
+		"children were found in a doctype node, " +
+		"which may not contain children.\n" +
+		"the following children would have been rendered:\n" +
+		"<>\n" +
+		"{{shallowChild|S}}\n" +
+		"</>"
+	);
+
+
 	static childrenInVoid: LuxErrorOf<{
 		"shallowChild": string;
 		"tag":          string;

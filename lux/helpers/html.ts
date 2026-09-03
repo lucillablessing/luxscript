@@ -116,7 +116,7 @@ export function resolveCharacterReference(
 	| { "result": "named",   "to"?: never }
 	| { "result": "invalid", "to"?: never }
 ) {
-	const match = CharacterReferenceRegex.exec(characterReference);
+	const match   = CharacterReferenceRegex.exec(characterReference);
 	const decimal = match?.groups?.["decimal"];
 	const hex     = match?.groups?.["hex"];
 	const named   = match?.groups?.["named"];

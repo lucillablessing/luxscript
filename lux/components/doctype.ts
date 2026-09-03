@@ -7,7 +7,7 @@ namespace Doctype {
 		"is"?: string;
 	};
 
-	export type Children = string;
+	export type Children = undefined;
 }
 
 const Doctype: Lux.Component<Doctype.Props, Doctype.Children> = anonymous(({
