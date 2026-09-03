@@ -3213,8 +3213,8 @@ class LuxRenderer {
 	readonly #escapeInText:  LuxHtmlEscapes;
 	readonly #escapeInProps: LuxHtmlEscapes;
 
-	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
-		this.#settings = new LuxSettings(settings);
+	constructor(settings: LuxSettingsInterface) {
+		this.#settings = settings;
 		this.#escapeInText = {
 			...this.#settings.additionalEscapes,
 			...AlwaysEscapeInText,
