@@ -669,7 +669,17 @@ export class LuxVirtualNode<
 
 
 
-const AnnotationSigils = ["~", "=", "|", "^", "<", ">", "$"] as const;
+const AnnotationSigils = [
+	"~",
+	"=",
+	"|",
+	"^",
+	"<",
+	">",
+	"{",
+	"}",
+	"$",
+] as const;
 
 const AnnotationPlaceholderCharacters = ["&", "*", "+"] as const;
 
@@ -708,9 +718,11 @@ const SigilMeanings: Record<string, Partial<LuxNodeMetadata>> = {
 	"~": { "layout": "inline" },
 	"=": { "layout": "inlineBlock" },
 	"|": { "layout": "block" },
-	"^": { "attributes": "spacious" },
-	"<": { "left": true },
-	">": { "right": true },
+	"^": { "spacedAttributes": true },
+	"<": { "outerLeft": true },
+	">": { "outerRight": true },
+	"{": { "innerLeft": true },
+	"}": { "innerRight": true },
 	"$": { "newline": true },
 } satisfies AllKeysFrom<LuxAnnotationSigils, Partial<LuxNodeMetadata>>;
 
@@ -2338,11 +2350,13 @@ type LuxAttribute = (
 );
 
 type LuxNodeMetadata = {
-	"layout":     LuxNodeLayout;
-	"attributes": "compact" | "spacious";
-	"left":       boolean;
-	"right":      boolean;
-	"newline":    boolean;
+	"layout":           LuxNodeLayout;
+	"spacedAttributes": boolean;
+	"innerLeft":        boolean;
+	"innerRight":       boolean;
+	"outerLeft":        boolean;
+	"outerRight":       boolean;
+	"newline":          boolean;
 };
 
 type LuxResolvedNodeData = {
@@ -2411,10 +2425,12 @@ const WhenToNewlineBetweenChildren = {
 } as const satisfies AllKeysFrom<LuxNodeLayout, boolean>;
 
 const DefaultMetadata = {
-	"attributes": "compact",
-	"left":       false,
-	"right":      false,
-	"newline":    false,
+	"spacedAttributes": false,
+	"innerLeft":        false,
+	"innerRight":       false,
+	"outerLeft":        false,
+	"outerRight":       false,
+	"newline":          false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
 
 
@@ -2611,11 +2627,11 @@ async function openingTagChunks({
 			"tag":   tag,
 			"props": props,
 		});
-		const propsExist         = drawnProps?.length !== 0;
-		const spaciousAttributes = metadata["attributes"] === "spacious";
-		const drawTrailingSlash  = settings.htmlVoidTrailingSlash;
-		const trailingSlashMode  = settings.trailingSlash;
-		const isVoid             = Html.isVoidElement(tag);
+		const propsExist        = drawnProps?.length !== 0;
+		const spacedAttributes  = metadata["spacedAttributes"];
+		const drawTrailingSlash = settings.htmlVoidTrailingSlash;
+		const trailingSlashMode = settings.trailingSlash;
+		const isVoid            = Html.isVoidElement(tag);
 		return [
 			new LuxOpeningTagStartChunk(tag),
 			...(
@@ -2623,7 +2639,7 @@ async function openingTagChunks({
 				[] :
 				drawnProps.flatMap(chunk => [
 					(
-						spaciousAttributes ?
+						spacedAttributes ?
 						new LuxIndentationChunk(indentation + 1) :
 						new LuxSpaceChunk()
 					),
@@ -2631,7 +2647,7 @@ async function openingTagChunks({
 				])
 			),
 			(
-				propsExist && spaciousAttributes ?
+				propsExist && spacedAttributes ?
 				new LuxIndentationChunk(indentation) :
 				isVoid && drawTrailingSlash && (
 					trailingSlashMode === "spacious" ||
@@ -2963,11 +2979,12 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		const resolvedNode = await this.#resolve(it);
 		const {
 			"metadata": {
-				"layout": layout,
-				"left":   left,
+				"layout":    layout,
+				"innerLeft": innerLeft,
+				"outerLeft": outerLeft,
 			},
 		} = resolvedNode;
-		if (left) {
+		if (outerLeft) {
 			this.#setStateToPushChunk(new LuxSpaceChunk());
 		}
 		if (type === "comment") {
@@ -2995,8 +3012,8 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			if (newlineAroundChildren) {
 				this.#setStateToPushNewline();
 			}
-			if (!indentChildren && !newlineAroundChildren) {
-				// todo { and } logic here
+			if (innerLeft && !indentChildren && !newlineAroundChildren) {
+				this.#setStateToPushChunk(new LuxSpaceChunk());
 			}
 		}
 	}
@@ -3018,9 +3035,10 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		const childrenExist = children != null && children.length > 0;
 		const {
 			"metadata": {
-				"layout":  layout,
-				"newline": newline,
-				"right":   right,
+				"layout":     layout,
+				"newline":    newline,
+				"innerRight": innerRight,
+				"outerRight": outerRight,
 			},
 		} = await this.#resolve(it);
 		if (childrenExist) {
@@ -3038,8 +3056,8 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			if (newlineAroundChildren) {
 				this.#setStateToPushNewline();
 			}
-			if (!indentChildren && !newlineAroundChildren) {
-				// todo { and } logic here
+			if (innerRight && !indentChildren && !newlineAroundChildren) {
+				this.#setStateToPushChunk(new LuxSpaceChunk());
 			}
 		}
 		if (type === "comment") {
@@ -3057,7 +3075,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		if (newline) {
 			this.#setStateToPushNewline();
 		}
-		if (right && !newline) {
+		if (outerRight && !newline) {
 			this.#setStateToPushChunk(new LuxSpaceChunk());
 		}
 	}

@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux, { Comment } from "luxscript";
 
 const items = [
 	<li>nought</li>,
@@ -31,6 +31,14 @@ const UnderscoreLayouts: Lux.Component = () => {
 				<b _=">">order has</b>
 				been restored!
 			</p>
+			&lbrace; and &rbrace; are like &lt; and &gt;
+			but adding spaces inside an element instead:
+			<Comment>
+				no spaces here
+			</Comment>
+			<Comment _="{}">
+				but this is spaced properly!
+			</Comment>
 			$ forces a newline after an element:
 			<p _="=">
 				there's no newline here,<br/>

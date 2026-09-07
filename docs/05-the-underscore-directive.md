@@ -113,7 +113,7 @@ the example below demonstrates the effects of all the layout sigils:
 ```tsx
 // tsc/components/underscore-layouts.tsx
 
-import Lux from "luxscript";
+import Lux, { Comment } from "luxscript";
 
 const items = [
 	<li>nought</li>,
@@ -146,6 +146,14 @@ const UnderscoreLayouts: Lux.Component = () => {
 				<b _=">">order has</b>
 				been restored!
 			</p>
+			&lbrace; and &rbrace; are like &lt; and &gt;
+			but adding spaces inside an element instead:
+			<Comment>
+				no spaces here
+			</Comment>
+			<Comment _="{}">
+				but this is spaced properly!
+			</Comment>
 			$ forces a newline after an element:
 			<p _="=">
 				there's no newline here,<br/>
@@ -202,6 +210,9 @@ attributes are all on one line by default, but ^ toggles that:
 <p>
 	<b>order has</b> been restored!
 </p>
+&lbrace; and &rbrace; are like &lt; and &gt; but adding spaces inside an element instead:
+<!--no spaces here-->
+<!-- but this is spaced properly! -->
 $ forces a newline after an element:
 <p>
 	there's no newline here,<br/>but here<br/>
@@ -209,7 +220,7 @@ $ forces a newline after an element:
 </p>
 ```
 
-the `<` and `>` sigils are a neater way to deal with JSX's rules for whitespace collapse – JSX entirely removes whitespace at the beginning and end of a node, and between two nodes or between a node and text if the whitespace contains a newline(?); other cases of whitespace are collapsed to a single space character. the established practice in React when a space is wanted but JSX removes it is [to include an additional text node via `{" "}`](https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx), but this can be ugly. you can instead add a `<` sigil to a node to emit an additional space before it, or `>` to emit one after it, or both.
+the `<` and `>` sigils are a neater way to deal with JSX's rules for whitespace collapse – JSX entirely removes whitespace at the beginning and end of a node, and between two nodes or between a node and text if the whitespace contains a newline(?); other cases of whitespace are collapsed to a single space character. the established practice in React when a space is wanted but JSX removes it is [to include an additional text node via `{" "}`](https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx), but this can be ugly. you can instead add a `<` sigil to a node to emit an additional space before it, or `>` to emit one after it, or both. the `{` and `}` sigils serve the same purpose, but for adding spaces *inside* an element, and are intended mainly for adding spaces around HTML comment delimiters. (you can write HTML comments with the [built-in `<Comment/>` component](./14-builtin-components.md).)
 
 the `$` sigil is mostly useful to add line breaks in HTML source code after a `<br/>` element. there's also a neat trick to add manual line breaks to your HTML, namely by rendering an empty fragment with a `$` sigil:
 
