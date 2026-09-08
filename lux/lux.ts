@@ -2367,6 +2367,8 @@ type LuxResolvedNodeData = {
 type LuxChunkKind = (
 	| "empty"
 	| "space"
+	| "newline"
+	| "trueNewline"
 	| "indentation"
 	| "text"
 	| "rawText"
@@ -2386,6 +2388,8 @@ type LuxChunkInterface<
 > = UnionDiscriminatedBy<"type", {
 	"empty":           {};
 	"space":           {};
+	"newline":         {};
+	"trueNewline":     {};
 	"commentStart":    {};
 	"commentEnd":      {};
 	"nonVoidTagEnd":   {};
@@ -2598,6 +2602,41 @@ function doctypeChunk(doctype: Nullish<string>): Promise<LuxChunkInterface> {
 }
 
 
+function indentedNewlineChunks(indentation: number): LuxChunkInterface[] {
+	return [
+		new LuxNewlineChunk(),
+		new LuxIndentationChunk(indentation),
+	];
+}
+
+
+function indentedTrueNewlineChunks(indentation: number): LuxChunkInterface[] {
+	return [
+		new LuxTrueNewlineChunk(),
+		new LuxIndentationChunk(indentation),
+	];
+}
+
+
+function textChunk({
+	text,
+	escaped,
+}: {
+	"text":    Nullish<string>;
+	"escaped": boolean;
+}): LuxChunkInterface {
+	return (
+		text == null || text === "" ?
+		new LuxEmptyChunk() :
+		text.trim() === "" ?
+		new LuxSpaceChunk() :
+		escaped ?
+		new LuxTextChunk(text) :
+		new LuxRawTextChunk(text)
+	);
+}
+
+
 function tagEndChunk(tag: string): LuxChunkInterface {
 	return (
 		Html.isVoidElement(tag) ?
@@ -2637,24 +2676,27 @@ async function openingTagChunks({
 			...(
 				!propsExist ?
 				[] :
-				drawnProps.flatMap(chunk => [
-					(
-						spacedAttributes ?
-						new LuxIndentationChunk(indentation + 1) :
-						new LuxSpaceChunk()
-					),
-					chunk,
-				])
+				drawnProps.flatMap(chunk => (
+					spacedAttributes ?
+					[
+						...indentedNewlineChunks(indentation + 1),
+						chunk,
+					] :
+					[
+						new LuxSpaceChunk(),
+						chunk,
+					]
+				))
 			),
-			(
+			...(
 				propsExist && spacedAttributes ?
-				new LuxIndentationChunk(indentation) :
+				indentedNewlineChunks(indentation) :
 				isVoid && drawTrailingSlash && (
 					trailingSlashMode === "spacious" ||
 					(trailingSlashMode === "comfortable" && propsExist)
 				) ?
-				new LuxSpaceChunk() :
-				new LuxEmptyChunk()
+				[new LuxSpaceChunk()] :
+				[]
 			),
 			tagEndChunk(tag),
 		];
@@ -2720,6 +2762,16 @@ class LuxEmptyChunk implements LuxChunkInterface<"empty"> {
 
 class LuxSpaceChunk implements LuxChunkInterface<"space"> {
 	readonly type = "space";
+}
+
+
+class LuxNewlineChunk implements LuxChunkInterface<"newline"> {
+	readonly type = "newline";
+}
+
+
+class LuxTrueNewlineChunk implements LuxChunkInterface<"trueNewline"> {
+	readonly type = "trueNewline";
 }
 
 
@@ -2880,7 +2932,16 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	#setStateToPushNewline(): void {
-		this.#setStateToPushChunk(new LuxIndentationChunk(this.#indentation));
+		this.#setStateToPushChunks(indentedNewlineChunks(
+			this.#indentation,
+		));
+	}
+
+
+	#setStateToPushTrueNewline(): void {
+		this.#setStateToPushChunks(indentedTrueNewlineChunks(
+			this.#indentation,
+		));
 	}
 
 
@@ -2937,28 +2998,26 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 	#doAtText(text: string | number | bigint): void {
 		const stringText = String(text);
-		const willEscape = (
+		const escaped    = (
 			this.htmlMode !== "rawText" &&
 			this.htmlMode !== "comment"
 		);
 		this.#setStateToPushChunks(
 			stringText
 			.split(/\n|\r|\r\n/)
-			.map(it => (
-				willEscape ?
-				new LuxTextChunk(it) :
-				new LuxRawTextChunk(it)
-			))
+			.map(it => textChunk({
+				"text":    it,
+				"escaped": escaped,
+			}))
 		);
 	}
 
 
 	#doAtRawHtml(it: LuxNodeInterface<"html">): void {
-		this.#setStateToPushChunk(
-			it.inner.content == null ?
-			new LuxEmptyChunk() :
-			new LuxRawTextChunk(it.inner.content)
-		);
+		this.#setStateToPushChunk(textChunk({
+			"text":    it.inner.content,
+			"escaped": false,
+		}));
 	}
 
 
@@ -3073,7 +3132,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			this.#setStateToPushChunks(await closingTagChunks(tag));
 		}
 		if (newline) {
-			this.#setStateToPushNewline();
+			this.#setStateToPushTrueNewline();
 		}
 		if (outerRight && !newline) {
 			this.#setStateToPushChunk(new LuxSpaceChunk());
@@ -3162,18 +3221,6 @@ function escapeHtml(
 }
 
 
-function indentationStringAtDepth({
-	indentation,
-	settings,
-}: {
-	"indentation": number;
-	"settings":    LuxSettingsInterface;
-}): string {
-	const { indentationString, newlineString } = settings;
-	return newlineString + indentationString.repeat(indentation);
-}
-
-
 function drawNodeShallowly(node: LuxNodeInterface): string {
 	const type = node.type;
 	switch (type) {
@@ -3222,14 +3269,29 @@ function drawChildrenShallowly(...children: LuxRenderable[]): string {
 
 function isWhitespaceChunk(chunk: LuxChunkInterface | undefined): boolean {
 	const type = chunk?.type;
-	return type === "space" || type === "indentation";
+	return (
+		type === "space"       ||
+		type === "indentation" ||
+		type === "newline"     ||
+		type === "trueNewline"
+	);
+}
+
+
+function isNewlineOrTrueNewlineChunk(
+	chunk: LuxChunkInterface | undefined,
+): boolean {
+	const type = chunk?.type;
+	return type === "newline" || type === "trueNewline";
 }
 
 
 function normalizeChunks(chunks: LuxChunkInterface[]): LuxChunkInterface[] {
 	return (
 		chunks
-		.filter(chunk => chunk.type !== "empty")
+		.filter(chunk => !(
+			chunk.type === "empty"
+		))
 		.filter((chunk, index, currentChunks) => !(
 			chunk.type === "space" &&
 			isWhitespaceChunk(currentChunks[index - 1])
@@ -3240,7 +3302,11 @@ function normalizeChunks(chunks: LuxChunkInterface[]): LuxChunkInterface[] {
 		))
 		.filter((chunk, index, currentChunks) => !(
 			chunk.type === "indentation" &&
-			currentChunks[index + 1]?.type === "indentation"
+			isNewlineOrTrueNewlineChunk(currentChunks[index + 1])
+		))
+		.filter((chunk, index, currentChunks) => !(
+			chunk.type === "newline" &&
+			isNewlineOrTrueNewlineChunk(currentChunks[index + 1])
 		))
 	);
 }
@@ -3264,11 +3330,14 @@ class LuxRenderer {
 	}
 
 
+	drawNewline(): string {
+		return this.#settings.newlineString;
+	}
+
+
 	drawIndentation(chunk: LuxChunkInterface<"indentation">): string {
-		return indentationStringAtDepth({
-			"indentation": chunk.level,
-			"settings":    this.#settings,
-		});
+		const indentationString = this.#settings.indentationString;
+		return indentationString.repeat(chunk.level);
 	}
 
 
@@ -3341,8 +3410,10 @@ class LuxRenderer {
 	renderChunk(chunk: LuxChunkInterface): string {
 		switch (chunk.type) {
 			case "text":            return this.drawText(chunk);
+			case "newline":         return this.drawNewline();
 			case "indentation":     return this.drawIndentation(chunk);
 			case "space":           return " ";
+			case "trueNewline":     return this.drawNewline();
 			case "openingTagStart": return this.drawOpeningTagStart(chunk);
 			case "closingTagStart": return this.drawClosingTagStart(chunk);
 			case "nonVoidTagEnd":   return this.drawNonVoidTagEnd();
