@@ -3027,11 +3027,12 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
-		const type          = it.type;
-		const tag           = getTag(it);
-		const tagExists     = tag !== "";
-		const children      = getChildren(it);
-		const childrenExist = (
+		const type              = it.type;
+		const tag               = getTag(it);
+		const tagExists         = tag !== "";
+		const isCommentOrAtomic = tagExists || type === "comment";
+		const children          = getChildren(it);
+		const childrenExist     = (
 			children != null &&
 			!children.every(childIsEmpty)
 		);
@@ -3058,11 +3059,11 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		}
 		if (childrenExist) {
 			const indentChildren = (
-				tagExists &&
+				isCommentOrAtomic &&
 				WhenToIndentChildren[layout]
 			);
 			const newlineAroundChildren = (
-				tagExists &&
+				isCommentOrAtomic &&
 				WhenToNewlineAroundChildren[layout]
 			);
 			if (indentChildren) {
@@ -3087,11 +3088,15 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
-		const type          = it.type;
-		const tag           = getTag(it);
-		const tagExists     = tag !== "";
-		const children      = getChildren(it);
-		const childrenExist = children != null && children.length > 0;
+		const type              = it.type;
+		const tag               = getTag(it);
+		const tagExists         = tag !== "";
+		const children          = getChildren(it);
+		const isCommentOrAtomic = tagExists || type === "comment";
+		const childrenExist     = (
+			children != null &&
+			!children.every(childIsEmpty)
+		);
 		const {
 			"metadata": {
 				"layout":     layout,
@@ -3102,11 +3107,11 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		} = await this.#resolve(it);
 		if (childrenExist) {
 			const indentChildren = (
-				tagExists &&
+				isCommentOrAtomic &&
 				WhenToIndentChildren[layout]
 			);
 			const newlineAroundChildren = (
-				tagExists &&
+				isCommentOrAtomic &&
 				WhenToNewlineAroundChildren[layout]
 			);
 			if (indentChildren) {
