@@ -1353,6 +1353,15 @@ export type LuxAsyncChildrenOfShape<
 type LuxChildren             = LuxChildrenOfShape<LuxRenderable>;
 export type LuxAsyncChildren = LuxAsyncChildrenOfShape<LuxRenderable>;
 
+export type LuxEmptyChild     = undefined | null | boolean | "";
+export type LuxPrimitiveChild = (
+	| LuxEmptyChild
+	| string
+	| number
+	| bigint
+	| LuxNodeInterface<"html">
+);
+
 type LuxChildrenPropOfShape<
 	C extends LuxRenderable = LuxRenderable,
 > = {

@@ -2,7 +2,11 @@ import Lux, { $, $comment, anonymous } from "../exports.ts";
 
 
 
-const Comment: Lux.Component<{}, string> = anonymous((_, lux) => {
+namespace Comment {
+	export type Children = Lux.PrimitiveChild;
+}
+
+const Comment: Lux.Component<{}, Comment.Children> = anonymous((_, lux) => {
 	return $($comment, lux.directives, lux.children);
 });
 
