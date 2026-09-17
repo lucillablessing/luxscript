@@ -1,4 +1,5 @@
-import Lux, { $, $comment, anonymous } from "../exports.ts";
+import Lux, { $, anonymous } from "../exports.ts";
+import { $comment }          from "../lux.ts";
 
 
 

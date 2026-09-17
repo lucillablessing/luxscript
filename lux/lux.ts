@@ -487,7 +487,16 @@ export const $ = createElement;
 
 
 
-export function getTag(node: LuxNodeInterface): string {
+export function getTag(node: LuxNodeInterface): string | Function {
+	return (
+		node.type === "atomic"  ? node.inner.tag :
+		node.type === "virtual" ? node.inner<Function>(it => it.tag) :
+		""
+	);
+}
+
+
+export function getTagName(node: LuxNodeInterface): string {
 	return (
 		node.type === "atomic"  ? node.inner.tag :
 		node.type === "virtual" ? node.inner(it => it.tag.name) :
@@ -563,7 +572,7 @@ function run(
 			};
 			const lux = new LuxComponentKernel({
 				__id:       id,
-				name:       getTag(node),
+				name:       getTagName(node),
 				props:      props,
 				children:   children,
 				directives: isolateDirectives(directives),
@@ -572,7 +581,7 @@ function run(
 			return (
 				result === undefined ?
 				Fail(LuxError.componentReturnedUndefined({
-					"tag": getTag(node),
+					"tag": getTagName(node),
 					"lux": lux,
 					"fn":  tag,
 				})) :
@@ -1210,11 +1219,11 @@ async function resolveName({
 					parentNode == null ? Fail(LuxError.notEnoughParents({
 						"length":         usedParentChain.length,
 						"name":           name,
-						"parentNames":    usedParentChain.map(getTag),
+						"parentNames":    usedParentChain.map(getTagName),
 						"requiredLength": index + 1,
 						"tag":            tag,
 					})) : Ok(List.cons(
-						[match, Text.kebabCase(getTag(parentNode))],
+						[match, Text.kebabCase(getTagName(parentNode))],
 						state,
 					))
 				);
@@ -1236,7 +1245,7 @@ async function resolveName({
 		)) ?
 		Fail(LuxError.invalidResolvedName({
 			"name":         name,
-			"parentNames":  parentChain.map(getTag),
+			"parentNames":  parentChain.map(getTagName),
 			"replacements": replacements,
 			"resolvedName": resolvedName,
 			"tag":          tag,
@@ -1944,14 +1953,14 @@ export abstract class LuxTraverser<T> {
 
 
 	#setParentListToPush(node: LuxNodeInterface): void {
-		if (getTag(node) !== "") {
+		if (getTagName(node) !== "") {
 			this.#parentList = List.cons(node, this.#parentList);
 		}
 	}
 
 
 	#setParentListToPop(node: LuxNodeInterface): void {
-		if (getTag(node) !== "") {
+		if (getTagName(node) !== "") {
 			const [parentListHead, parentListTail] = this.#parentList;
 			if (parentListHead !== node || parentListTail == null) {
 				panic(LuxParadox.asymmetricParentChain());
@@ -1991,7 +2000,7 @@ export abstract class LuxTraverser<T> {
 	}): Promise<void> {
 		if (this.htmlMode === "void") {
 			return Fail(LuxError.childrenInVoid({
-				"tag":          getTag(parent),
+				"tag":          getTagName(parent),
 				"shallowChild": drawChildrenShallowly(child),
 			}));
 		} else {
@@ -2003,7 +2012,7 @@ export abstract class LuxTraverser<T> {
 				)
 			) {
 				return Fail(LuxError.nonPrimitiveChildrenInRawText({
-					"tag":          getTag(parent),
+					"tag":          getTagName(parent),
 					"shallowChild": drawChildrenShallowly(child),
 				}));
 			} else if (
@@ -2165,7 +2174,7 @@ export abstract class LuxTraverser<T> {
 	static #getHtmlMode(
 		node: LuxNodeInterface,
 	): LuxHtmlMode | undefined {
-		const tag = getTag(node);
+		const tag = getTagName(node);
 		return (
 			node.type === "comment" ? "comment" :
 			node.type === "atomic"  ? (
@@ -2737,7 +2746,7 @@ function resolveNode({
 	"settings":     LuxSettingsInterface;
 }): Promise<LuxResolvedNodeData> {
 	const type          = node.type;
-	const tag           = getTag(node);
+	const tag           = getTagName(node);
 	const props         = getProps(node);
 	const directives    = getDirectives(node);
 	const children      = getChildren(node);
@@ -3037,7 +3046,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
 		const type              = it.type;
-		const tag               = getTag(it);
+		const tag               = getTagName(it);
 		const tagExists         = tag !== "";
 		const isCommentOrAtomic = tagExists || type === "comment";
 		const children          = getChildren(it);
@@ -3098,7 +3107,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
 		const type              = it.type;
-		const tag               = getTag(it);
+		const tag               = getTagName(it);
 		const tagExists         = tag !== "";
 		const children          = getChildren(it);
 		const isCommentOrAtomic = tagExists || type === "comment";
@@ -3247,7 +3256,7 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 		case "fragment":
 		case "atomic":
 		case "virtual": {
-			const tag = getTag(node);
+			const tag = getTagName(node);
 			return `<${tag}>...</${tag}>`;
 		}
 		default: {

@@ -177,7 +177,7 @@ export default class IndexTraverser extends Lux.Traverser<string> {
 	override run: Lux.TraverserCallback = ({ at, when, it }) => {
 		if (at !== "start" && at !== "end") {
 			if (when === "before") {
-				this.#goDown(Node.tag(it) || `(${at})`);
+				this.#goDown(Node.tagName(it) || `(${at})`);
 			} else if (when === "amidst") {
 				this.#goForward("");
 			} else if (when === "after") {
@@ -393,7 +393,7 @@ export default class FootnoteTraverser extends Lux.Traverser<string[]> {
 
 	override run: Lux.TraverserCallback = ({ at, when, it }) => {
 		if (at === "virtual" && when === "before") {
-			const tag = Node.tag(it);
+			const tag = Node.tagName(it);
 			if (tag === "Footnote") {
 				const props = Node.props(it);
 				if (

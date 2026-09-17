@@ -7,7 +7,7 @@ export default class FootnoteTraverser extends Lux.Traverser<string[]> {
 
 	override run: Lux.TraverserCallback = ({ at, when, it }) => {
 		if (at === "virtual" && when === "before") {
-			const tag = Node.tag(it);
+			const tag = Node.tagName(it);
 			if (tag === "Footnote") {
 				const props = Node.props(it);
 				if (

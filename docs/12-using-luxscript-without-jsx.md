@@ -92,58 +92,9 @@ export default BasicLayoutNoJsx;
 when you're working with non-JSX, the tag type (the type of things you can pass as the first argument to `$`/`Lux.createElement`) is actually even wider than just non-empty strings or function components. (but *pssst*, don't tell TypeScript; non-empty strings and function components are the only things *JSX* would allow you to pass there!)
 
 * you can pass an *empty* string as the tag to make a fragment, instead of `Lux.Fragment`. this makes for a nice parallelism to the `<>`…`</>` syntax sugar.
-* you can also pass special “magic keys” as the tag to make other special types of nodes. these “magic keys” are opaque JavaScript objects, with special Symbols as keys and values. you can't make them yourself, but you can import them:
-	* passing `$comment` as the tag makes an HTML comment node (`<!-- comment -->`) with content taken from the children, which must all be primitive (no nested nodes allowed, not even fragments). the content can optionally begin with `<!--` and end with `-->`, which will be stripped. [some substrings are not allowed inside the content](https://html.spec.whatwg.org/multipage/syntax.html#comments) to ensure unambiguous parsability; luxscript will error if it detects these forbidden substrings.
-	* passing `$fragment` as the tag makes a fragment node, as *yet another* way to declare them. (way to go, fragment! you take the world record for having the largest number of distinct ways to declare you!)
-	* passing `$doctype(string)` as the tag makes a doctype node (`<!doctype>`), where the parameter `string` determines what to print as the doctype – for instance, `$doctype("HTML")`. the parameter can also be `undefined` or omitted, in which case it defaults to `"html"`. (this is equivalent to `<Doctype is={string} />` from the JSX world.)
-	* there's one more special key, `$context(contextInterface)`, for making [context nodes](./07-context.md). however, you can't actually use it yourself, as it requires a very peculiar argument type. it's only used internally by luxscript to make context layer components.
 * one notable type *not* allowed for the tag is `undefined`. this is to prevent an error with JSX configuration in your project where the fragment factory comes out to `undefined`, usually due to a misspelled property on the `Lux` module.
 
 with that, here's an even more grassroots way to write the basic layout component in JSX-less luxscript, with an additional HTML comment sprinkled in for fun:
-
-```ts
-// tsc/components/basic-layout-magic-keys.ts
-
-import Lux, { $, $comment, $doctype } from "luxscript";
-
-const BasicLayoutMagicKeys: Lux.Component = (_, lux) => {
-	return $("", null,
-		$($doctype(), null),
-		$("html", null,
-			$("head", null,
-				$("meta", { "charset": "utf-8" }),
-			),
-			$("body", null,
-				$($comment, { "_": "~" },
-					" This is a lovely little HTML file. ",
-					"Don't you agree? ",
-				),
-				lux.children,
-			),
-		),
-	);
-};
-
-export const Example: Lux.Component = () => {
-	return $(BasicLayoutMagicKeys, null, "Hello World!");
-};
-
-export default BasicLayoutMagicKeys;
-```
-```html
-<!-- generated/basic-layout-magic-keys.html -->
-
-<!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="utf-8" />
-	</head>
-	<body>
-		<!-- This is a lovely little HTML file. Don't you agree? -->
-		Hello World!
-	</body>
-</html>
-```
 
 
 ## when TypeScript fails you

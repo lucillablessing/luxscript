@@ -31,9 +31,6 @@ import type * as LuxTypes                  from "./helpers/types.ts";
 
 
 
-const $key  = Lux.$key;  void $key;
-const $with = Lux.$with; void $with;
-
 export type {
 	JSX                         as JSX,
 	LuxAnnotationLike           as AnnotationType,
@@ -71,10 +68,6 @@ export type {
 
 export const {
 	$:             $,
-	$fragment:     $fragment,
-	$comment:      $comment,
-	$context:      $context,
-	$doctype:      $doctype,
 	LuxTraverser:  Traverser,
 	anonymous:     anonymous,
 	createContext: createContext,
@@ -108,6 +101,7 @@ export const Directives = {
 
 export const Node = {
 	tag:        Lux.getTag,
+	tagName:    Lux.getTagName,
 	props:      Lux.getProps,
 	directives: Lux.getDirectives,
 	children:   Lux.getChildren,

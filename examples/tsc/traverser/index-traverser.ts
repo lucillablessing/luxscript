@@ -44,7 +44,7 @@ export default class IndexTraverser extends Lux.Traverser<string> {
 	override run: Lux.TraverserCallback = ({ at, when, it }) => {
 		if (at !== "start" && at !== "end") {
 			if (when === "before") {
-				this.#goDown(Node.tag(it) || `(${at})`);
+				this.#goDown(Node.tagName(it) || `(${at})`);
 			} else if (when === "amidst") {
 				this.#goForward("");
 			} else if (when === "after") {

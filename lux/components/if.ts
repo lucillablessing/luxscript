@@ -1,4 +1,5 @@
 import Lux, { $, Node } from "../exports.ts";
+import Else             from "./else.ts";
 
 
 
@@ -18,7 +19,7 @@ const If: Lux.Component<If.Props> = (props, lux) => {
 		checkPassed !== (
 			child != null &&
 			typeof child === "object" &&
-			Node.tag(child) === "Else"
+			Node.tag(child) === Else
 		)
 	));
 	return $("", lux.directives, filteredChildren);
