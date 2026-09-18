@@ -1,0 +1,10 @@
+{
+	"extends": "../tsconfig.base.json",
+	"compilerOptions": {
+		"declaration": false,
+		"jsx": "react",
+		"jsxFactory": "Lux.createElement",
+		"jsxFragmentFactory": "Lux.Fragment",
+		"types": ["node"]
+	}
+}
