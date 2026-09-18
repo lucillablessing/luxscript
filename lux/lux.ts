@@ -750,11 +750,19 @@ async function annotationFrom({
 		source === false           ? [] :
 		source === true            ? [".&"] :
 		typeof source === "string" ? source.trim().split(/\s+/) :
-		Symbol.iterator in source  ? (
-			(await Promise.all([...source].map(it => annotationFrom({
-				"source": it,
-				"tag":    tag,
-			})))).flat()
+		typeof source === "object" ? (
+			Symbol.iterator in source ?
+			(await Promise.all(
+				[...source].map(it => annotationFrom({
+					"source": it,
+					"tag":    tag,
+				}))
+			)).flat() :
+			Fail(LuxError.annotationWrongType({
+				"tag":   tag,
+				"type":  typeOf(source),
+				"value": unreachable(source),
+			}))
 		) :
 		Fail(LuxError.annotationWrongType({
 			"tag":   tag,
