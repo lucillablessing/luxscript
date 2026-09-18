@@ -738,15 +738,29 @@ const SigilMeanings: Record<string, Partial<LuxNodeMetadata>> = {
 const AnnotationSegmentBorderRegex = /(?<!^)(?=[#.])/;
 
 
-function annotationFrom(
-	source: LuxAnnotationLike,
-): LuxAnnotationIntermediate {
+async function annotationFrom({
+	source,
+	tag,
+}: {
+	"source": LuxAnnotationLike;
+	"tag":    string;
+}): Promise<LuxAnnotationIntermediate> {
 	return (
 		source == null             ? [] :
 		source === false           ? [] :
 		source === true            ? [".&"] :
 		typeof source === "string" ? source.trim().split(/\s+/) :
-		[...source].flatMap(annotationFrom)
+		Symbol.iterator in source  ? (
+			(await Promise.all([...source].map(it => annotationFrom({
+				"source": it,
+				"tag":    tag,
+			})))).flat()
+		) :
+		Fail(LuxError.annotationWrongType({
+			"tag":   tag,
+			"type":  typeOf(source),
+			"value": unreachable(source),
+		}))
 	);
 }
 
@@ -825,11 +839,12 @@ async function parseAnnotationSingle(
 }
 
 
-function parseAnnotation(
-	source: LuxAnnotationLike,
-): Promise<LuxParsedAnnotation> {
+async function parseAnnotation(parameters: {
+	"source": LuxAnnotationLike;
+	"tag":    string;
+}): Promise<LuxParsedAnnotation> {
 	return Iterable.promiseReduce<string, LuxParsedAnnotation>(
-		annotationFrom(source),
+		await annotationFrom(parameters),
 		async (state, it) => {
 			const {
 				"id":       currentId,
@@ -843,7 +858,9 @@ function parseAnnotation(
 			} = await parseAnnotationSingle(it);
 			return (
 				currentId != null && nextId != null ?
-				Fail(LuxError.multipleIds({ "annotation": source })) :
+				Fail(LuxError.multipleIds({
+					"annotation": parameters["source"],
+				})) :
 				Ok({
 					"id":       (    currentId        ?? nextId ),
 					"classes":  [ ...currentClasses,  ...nextClasses ],
@@ -1172,8 +1189,11 @@ async function unpackDirectives({
 	const rawAnnotation = directives?.[$annotation];
 	const rawClasses    = directives?.[$classList];
 	const rawStyles     = directives?.[$styleSet];
-	const annotation    = await parseAnnotation(rawAnnotation);
-	const classes       = await classesFrom({
+	const annotation    = await parseAnnotation({
+		"tag":    tag,
+		"source": rawAnnotation,
+	});
+	const classes = await classesFrom({
 		"tag":    tag,
 		"source": [
 			annotation.classes,
@@ -3588,6 +3608,18 @@ class LuxErrorOrParadox extends Error {
 
 
 class LuxError extends LuxErrorOrParadox {
+	static annotationWrongType: LuxErrorOf<{
+		"tag":   string;
+		"type":  string;
+		"value": unknown;
+	}> = luxErrorOf(
+		"an '_' directive on element <{{tag}}/> was set to " +
+		"something other than undefined, null, a boolean, a string, " +
+		"or an iterable of the above; found type: {{type|d}}. " +
+		"the exact value was: {{value|d}}",
+	);
+
+
 	static childrenInDoctype: LuxErrorOf<{
 		"shallowChildren": string;
 	}> = luxErrorOf(
