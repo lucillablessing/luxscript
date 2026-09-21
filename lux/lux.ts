@@ -1445,6 +1445,20 @@ export function childIsNotPrimitive(it: LuxRenderable): boolean {
 }
 
 
+function childrenAreAllEmpty(
+	children: LuxRenderable[] | undefined,
+): boolean {
+	return children == null || children.every(childIsEmpty);
+}
+
+
+function childrenAreAllPrimitive(
+	children: LuxRenderable[] | undefined,
+): boolean {
+	return children == null || children.every(childIsPrimitive);
+}
+
+
 export function childrenToArray<C extends LuxRenderable>(
 	children: LuxChildrenOfShape<C>,
 ): C[] {
@@ -2241,7 +2255,7 @@ type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxHtmlEscapes = Record<string, string>;
 
-export type LuxSettingsInterface = {
+type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
 	finalNewline:          boolean;
@@ -2252,6 +2266,8 @@ export type LuxSettingsInterface = {
 	trailingSlash:         LuxTrailingSlashMode;
 	xmlEmptyElementsVoid:  boolean;
 };
+
+export type LuxPartialSettingsInterface = Partial<LuxSettingsInterface>;
 
 const DefaultSettings: LuxSettingsInterface = {
 	additionalEscapes:     {},
@@ -2406,8 +2422,17 @@ type LuxNodeMetadata = {
 };
 
 type LuxResolvedNodeData = {
-	"props":    Nullish<object>;
-	"metadata": LuxNodeMetadata;
+	"type":                  LuxNodeKind;
+	"tag":                   string;
+	"props":                 Nullish<object>;
+	"children":              LuxRenderable[] | undefined;
+	"metadata":              LuxNodeMetadata;
+	"isVoid":                boolean;
+	"drawTrailingSlash":     boolean;
+	"tagExists":             boolean;
+	"childrenExist":         boolean;
+	"indentChildren":        boolean;
+	"newlineAroundChildren": boolean;
 };
 
 type LuxChunkKind = (
@@ -2683,28 +2708,22 @@ function textChunk({
 }
 
 
-function tagEndChunk(tag: string): LuxChunkInterface {
-	return (
-		Html.isVoidElement(tag) ?
-		new LuxVoidTagEndChunk() :
-		new LuxNonVoidTagEndChunk()
-	);
-}
-
-
 async function openingTagChunks({
-	tag,
-	props,
-	metadata,
+	resolvedNode,
 	settings,
 	indentation,
 }: {
-	"tag":         string;
-	"props"?:      Nullish<Props>;
-	"metadata":    LuxNodeMetadata;
-	"settings":    LuxSettingsInterface;
-	"indentation": number;
+	"resolvedNode": LuxResolvedNodeData;
+	"settings":     LuxSettingsInterface;
+	"indentation":  number;
 }): Promise<LuxChunkInterface[]> {
+	const {
+		"metadata": { spacedAttributes },
+		tag,
+		props,
+		isVoid,
+		drawTrailingSlash,
+	} = resolvedNode;
 	if (!Html.isValidTagName(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	} else {
@@ -2712,11 +2731,8 @@ async function openingTagChunks({
 			"tag":   tag,
 			"props": props,
 		});
-		const propsExist        = drawnProps?.length !== 0;
-		const spacedAttributes  = metadata["spacedAttributes"];
-		const drawTrailingSlash = settings.htmlVoidTrailingSlash;
-		const trailingSlashMode = settings.trailingSlash;
-		const isVoid            = Html.isVoidElement(tag);
+		const propsExist = drawnProps?.length !== 0;
+		const { trailingSlash } = settings;
 		return [
 			new LuxOpeningTagStartChunk(tag),
 			...(
@@ -2738,49 +2754,61 @@ async function openingTagChunks({
 				propsExist && spacedAttributes ?
 				indentedNewlineChunks(indentation) :
 				isVoid && drawTrailingSlash && (
-					trailingSlashMode === "spacious" ||
-					(trailingSlashMode === "comfortable" && propsExist)
+					trailingSlash === "spacious" ||
+					(trailingSlash === "comfortable" && propsExist)
 				) ?
 				[new LuxSpaceChunk()] :
 				[]
 			),
-			tagEndChunk(tag),
+			(
+				isVoid ?
+				new LuxVoidTagEndChunk() :
+				new LuxNonVoidTagEndChunk()
+			)
 		];
 	}
 }
 
 
-function closingTagChunks(tag: string): Promise<LuxChunkInterface[]> {
+function closingTagChunks(
+	resolvedNode: LuxResolvedNodeData,
+): Promise<LuxChunkInterface[]> {
+	const { tag, isVoid } = resolvedNode;
 	if (!Html.isValidTagName(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
-	} else if (Html.isVoidElement(tag)) {
-		panic(LuxParadox.closingTagForVoidElement());
+	} else if (isVoid) {
+		return Ok([]);
 	} else {
 		return Ok([
 			new LuxClosingTagStartChunk(tag),
-			tagEndChunk(tag),
+			new LuxNonVoidTagEndChunk(),
 		]);
 	}
 }
 
 
-function resolveNode({
+async function resolveNode({
 	node,
 	parentChain,
 	settings,
+	htmlMode,
 }: {
 	"node":         LuxNodeInterface;
 	"parentChain":  LuxParentChain;
 	"settings":     LuxSettingsInterface;
+	"htmlMode":     LuxHtmlMode;
 }): Promise<LuxResolvedNodeData> {
-	const type          = node.type;
-	const tag           = getTagName(node);
-	const props         = getProps(node);
-	const directives    = getDirectives(node);
-	const children      = getChildren(node);
-	const hasOnlyText   = children?.every(childIsPrimitive) ?? true;
-	const flatHtmlTag   = tag === "html" && !settings.indentHtmlTag;
-	const defaultLayout = (
+	const type              = node.type;
+	const tag               = getTagName(node);
+	const props             = getProps(node);
+	const directives        = getDirectives(node);
+	const children          = getChildren(node);
+	const tagExists         = tag !== "";
+	const isCommentOrAtomic = tagExists || type === "comment";
+	const childrenExist     = !childrenAreAllEmpty(children);
+	const hasOnlyText       = childrenAreAllPrimitive(children);
+	const flatHtmlTag       = tag === "html" && !settings.indentHtmlTag;
+	const defaultLayout     = (
 		type === "comment" ? "fragment" :
 		tag === ""         ? "fragment" :
 		hasOnlyText        ? "inline" :
@@ -2791,13 +2819,46 @@ function resolveNode({
 		...DefaultMetadata,
 		"layout": defaultLayout,
 	} as const;
-	return resolveDirectives({
+	const resolvedDirectives = await resolveDirectives({
 		"directives":  directives,
 		"props":       props,
 		"metadata":    defaultMetadata,
 		"parentChain": parentChain,
 		"tag":         tag,
 	});
+	const layout = resolvedDirectives["metadata"]["layout"];
+	const indentChildren = (
+		isCommentOrAtomic &&
+		WhenToIndentChildren[layout]
+	);
+	const newlineAroundChildren = (
+		isCommentOrAtomic &&
+		WhenToNewlineAroundChildren[layout]
+	);
+	const isVoid = (
+		htmlMode === "void" ||
+		(
+			htmlMode === "foreign" &&
+			settings.xmlEmptyElementsVoid &&
+			!childrenExist
+		)
+	);
+	const drawTrailingSlash = isVoid && (
+		htmlMode === "foreign" ||
+		settings.htmlVoidTrailingSlash
+	);
+	return {
+		...resolvedDirectives,
+		"type":                  type,
+		"tag":                   tag,
+		"children":              children,
+		"isVoid":                isVoid,
+		"drawTrailingSlash":     drawTrailingSlash,
+		"tagExists":             tagExists,
+		"childrenExist":         childrenExist,
+		"indentChildren":        indentChildren,
+		"newlineAroundChildren": newlineAroundChildren,
+	};
 }
 
 
@@ -2942,6 +3003,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			"node":         node,
 			"parentChain":  this.parentChain,
 			"settings":     this.#settings,
+			"htmlMode":     this.htmlMode,
 		});
 	});
 
@@ -3073,22 +3135,14 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	async #asyncDoBeforeLeaf(it: LuxNodeInterface): Promise<void> {
-		const type              = it.type;
-		const tag               = getTagName(it);
-		const tagExists         = tag !== "";
-		const isCommentOrAtomic = tagExists || type === "comment";
-		const children          = getChildren(it);
-		const childrenExist     = (
-			children != null &&
-			!children.every(childIsEmpty)
-		);
 		const resolvedNode = await this.#resolve(it);
 		const {
-			"metadata": {
-				"layout":    layout,
-				"innerLeft": innerLeft,
-				"outerLeft": outerLeft,
-			},
+			"metadata": { innerLeft, outerLeft },
+			type,
+			tagExists,
+			childrenExist,
+			indentChildren,
+			newlineAroundChildren,
 		} = resolvedNode;
 		if (outerLeft) {
 			this.#setStateToPushChunk(new LuxSpaceChunk());
@@ -3097,21 +3151,12 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			this.#setStateToPushChunk(new LuxCommentStartChunk());
 		} else if (tagExists) {
 			this.#setStateToPushChunks(await openingTagChunks({
-				...resolvedNode,
-				"tag":         tag,
-				"settings":    this.#settings,
-				"indentation": this.#indentation,
+				"resolvedNode": resolvedNode,
+				"settings":     this.#settings,
+				"indentation":  this.#indentation,
 			}));
 		}
 		if (childrenExist) {
-			const indentChildren = (
-				isCommentOrAtomic &&
-				WhenToIndentChildren[layout]
-			);
-			const newlineAroundChildren = (
-				isCommentOrAtomic &&
-				WhenToNewlineAroundChildren[layout]
-			);
 			if (indentChildren) {
 				this.#setIndentationToHigher();
 			}
@@ -3134,32 +3179,21 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	async #asyncDoAfterLeaf(it: LuxNodeInterface): Promise<void> {
-		const type              = it.type;
-		const tag               = getTagName(it);
-		const tagExists         = tag !== "";
-		const children          = getChildren(it);
-		const isCommentOrAtomic = tagExists || type === "comment";
-		const childrenExist     = (
-			children != null &&
-			!children.every(childIsEmpty)
-		);
+		const resolvedNode = await this.#resolve(it);
 		const {
 			"metadata": {
-				"layout":     layout,
 				"newline":    newline,
 				"innerRight": innerRight,
 				"outerRight": outerRight,
 			},
-		} = await this.#resolve(it);
+			type,
+			tag,
+			tagExists,
+			childrenExist,
+			indentChildren,
+			newlineAroundChildren,
+		} = resolvedNode;
 		if (childrenExist) {
-			const indentChildren = (
-				isCommentOrAtomic &&
-				WhenToIndentChildren[layout]
-			);
-			const newlineAroundChildren = (
-				isCommentOrAtomic &&
-				WhenToNewlineAroundChildren[layout]
-			);
 			if (indentChildren) {
 				this.#setIndentationToLower();
 			}
@@ -3173,14 +3207,14 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		if (type === "comment") {
 			await this.#checkCommentContents();
 			this.#setStateToPushChunk(new LuxCommentEndChunk());
-		} else if (tag !== "" && !Html.isVoidElement(tag)) {
+		} else if (tagExists && this.htmlMode !== "void") {
 			if (
-				Html.isRawTextElement(tag) ||
-				Html.isEscapableRawTextElement(tag)
+				this.htmlMode === "rawText" ||
+				this.htmlMode === "escapableRawText"
 			) {
 				await this.#checkRawTextElementContents(tag);
 			}
-			this.#setStateToPushChunks(await closingTagChunks(tag));
+			this.#setStateToPushChunks(await closingTagChunks(resolvedNode));
 		}
 		if (newline) {
 			this.#setStateToPushTrueNewline();
@@ -3989,12 +4023,6 @@ class LuxParadox extends LuxErrorOrParadox {
 	static asymmetricParentChain: LuxParadoxOf<void> = luxParadoxOf(
 		"something is wrong with the Traverser class internally! " +
 		"a parent chain was popped more often than it was pushed.",
-	);
-
-
-	static closingTagForVoidElement: LuxParadoxOf<void> = luxParadoxOf(
-		"something is wrong with the Renderer class internally! " +
-		"it tried to render a closing tag for a void element.",
 	);
 
 
