@@ -1,4 +1,4 @@
-import Lux, { $ }                  from "luxscript";
+import Lux, { $, Directives }      from "luxscript";
 import { type FormIdContext,
          AnotherContextLayer,
          FormIdContextLayer,
@@ -10,6 +10,16 @@ import { type FormIdContext,
          useTextContext }          from "./contexts.ts";
 import { type Level, next }        from "./misc.ts";
 
+
+
+export const AnotherComponent: Lux.Component<{
+	"prop"?: string;
+}> = ({ prop }, lux) => {
+	return $("p", lux.directives,
+		$("kbd", null, prop),
+		$("samp", null, lux.children),
+	);
+};
 
 
 export const AnotherContextConsumer: Lux.Component = async (_, lux) => {
@@ -38,7 +48,7 @@ export const FormIdInput: Lux.Component<Lux.AnyProps> = async (_, lux) => {
 };
 
 
-export const FormWithId: Lux.Component<FormIdContext> = async ({
+export const FormWithId: Lux.Component<FormIdContext> = ({
 	id,
 }, lux) => {
 	return $(FormIdContextLayer, { "value": { "id": id } },
@@ -60,27 +70,49 @@ export const Heading: Lux.Component = async (_, lux) => {
 };
 
 
+export const NestedComponent: Lux.Component<{
+	"prop"?:       number;
+	"secretProp"?: string;
+}> = ({ prop, secretProp }, lux) => {
+	return $("section", lux.directives,
+		$(TestComponent, null, prop),
+		$(TestComponent, null, secretProp),
+		lux.children,
+	);
+};
+
+
 export const Section: Lux.Component = async (_, lux) => {
 	try {
 		const { level } = await useHeadingLevelContext(lux);
 		const nextLevel = next(level);
-		return (
-			$(HeadingLevelContextLayer, { "value": { "level": nextLevel } },
-				$("section", lux.directives, lux.children)
-			)
+		return $(HeadingLevelContextLayer, { "value": { "level": nextLevel } },
+			$("section", lux.directives, lux.children),
 		);
 	} catch {
-		return (
-			$(HeadingLevelContextLayer, { "value": { "level": 2 } },
-				$("section", lux.directives, lux.children)
-			)
+		return $(HeadingLevelContextLayer, { "value": { "level": 2 } },
+			$("section", lux.directives, lux.children),
 		);
 	}
 };
 
 
-export const TestComponent: Lux.Component = (_, lux) => {
-	return $("div", null, lux.children);
+export const TestBlockComponent: Lux.Component<{
+	"prop"?: string;
+}> = (_, lux) => {
+	const newDirectives = Directives.withAnnotationPlus(lux.directives, "|");
+	return $(TestComponent, { ...lux.props, ...newDirectives },
+		lux.children,
+	);
+}
+
+
+export const TestComponent: Lux.Component<{
+	"prop"?: string;
+}> = ({ prop }, lux) => {
+	return $("div", { "data-prop": prop, ...lux.directives },
+		lux.children,
+	);
 };
 
 
@@ -108,6 +140,13 @@ export const TestForm: Lux.Component<{
 		$("input", null),
 		$("input", null),
 	);
+};
+
+
+export const TestPeekComponent: Lux.Component<{
+	"peeker": (lux: Lux.Kernel) => unknown,
+}> = ({ peeker }, lux) => {
+	return $(TestComponent, null, String(peeker(lux)));
 };
 
 

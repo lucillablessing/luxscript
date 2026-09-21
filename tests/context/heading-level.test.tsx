@@ -5,7 +5,7 @@ import { Heading, Section } from "../components.ts";
 
 
 
-describe("HeadingLevelContext", () => {
+describe("luxscript context example: HeadingLevelContext", () => {
 	it("starts from a default value", async () => {
 		await assertRenders(
 			<Section>
