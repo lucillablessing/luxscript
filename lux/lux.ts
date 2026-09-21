@@ -2289,6 +2289,8 @@ function validateCharacterReference(pair: unknown): boolean {
 		const [escapand, escape]: unknown[] = pair;
 		if (typeof escapand !== "string" || typeof escape !== "string") {
 			return false;
+		} else if ([...escapand].length !== 1) {
+			return false;
 		} else {
 			const { result, to } = Html.resolveCharacterReference(escape);
 			return (
@@ -2333,9 +2335,9 @@ class LuxSettings implements LuxSettingsInterface {
 			allCapsDoctype:        Schema.boolean,
 			finalNewline:          Schema.boolean,
 			htmlVoidTrailingSlash: Schema.boolean,
-			indentationString:     Schema.match(/^[ \t]*$/),
+			indentationString:     Schema.match(/^(?:\x20*|\t)$/),
 			indentHtmlTag:         Schema.boolean,
-			newlineString:         Schema.match(/^[\r\n]*$/),
+			newlineString:         Schema.match(/^\r?\n?$/),
 			trailingSlash:         Schema.oneOf(TrailingSlashModes),
 			xmlEmptyElementsVoid:  Schema.boolean,
 			additionalEscapes:     (
