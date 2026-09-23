@@ -1658,38 +1658,23 @@ class LuxContext<V extends ContextValue> {
 	}
 
 
-	#getStack(id: symbol): List.List<V> {
+	getStack(id: symbol): List.List<V> {
 		return this.#values.getOrInsertComputed(id, List.empty);
 	}
 
 
-	#setStack(id: symbol, stack: List.List<V>): void {
+	setStack(id: symbol, stack: List.List<V>): void {
 		this.#values.set(id, stack);
 	}
 
 
 	load(value: V): LuxActiveContextInterface {
-		const that = this;
-		return new class implements LuxActiveContextInterface {
-			push(id: symbol): void {
-				that.#setStack(id, List.cons(value, that.#getStack(id)));
-			}
-
-			pop(id: symbol): void {
-				const stack = that.#getStack(id);
-				if (stack.length === 0) {
-					panic(LuxParadox.asymmetricContexts());
-				} else {
-					const [, stackTail] = stack;
-					that.#setStack(id, stackTail);
-				}
-			}
-		};
+		return new LuxActiveContext(this, value);
 	}
 
 
 	peek(id: symbol): Promise<V> {
-		const stack = this.#getStack(id);
+		const stack = this.getStack(id);
 		if (stack.length === 0) {
 			return Fail(LuxError.contextNotProvided({
 				"contextName": this.#name,
@@ -1697,6 +1682,35 @@ class LuxContext<V extends ContextValue> {
 		} else {
 			const [head, ] = stack;
 			return Ok(head);
+		}
+	}
+}
+
+
+class LuxActiveContext<
+	V extends ContextValue,
+> implements LuxActiveContextInterface {
+	readonly #context: LuxContext<V>;
+	readonly #value:   V;
+
+	constructor(context: LuxContext<V>, value: V) {
+		this.#context = context;
+		this.#value   = value;
+	}
+
+
+	push(id: symbol): void {
+		const newStack = List.cons(this.#value, this.#context.getStack(id));
+		this.#context.setStack(id, newStack);
+	}
+
+	pop(id: symbol): void {
+		const stack = this.#context.getStack(id);
+		if (stack.length === 0) {
+			panic(LuxParadox.asymmetricContexts());
+		} else {
+			const [, stackTail] = stack;
+			this.#context.setStack(id, stackTail);
 		}
 	}
 }
