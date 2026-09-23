@@ -1178,12 +1178,21 @@ function cleanseDirectives<P extends Props>(
 
 function isolateDirectives(
 	directives: LuxDirectivesLike,
-): Required<LuxDirectives> {
-	return {
-		[$annotation]: directives?.[$annotation],
-		[$classList]:  directives?.[$classList],
-		[$styleSet]:   directives?.[$styleSet],
-	};
+): LuxDirectives | undefined {
+	const annotation = directives?.[$annotation];
+	const classList  = directives?.[$classList];
+	const styleSet   = directives?.[$styleSet];
+	return (
+		annotation != null ||
+		classList  != null ||
+		styleSet   != null ?
+		{
+			...( annotation != null ? { [$annotation]: annotation } : null),
+			...( classList  != null ? { [$classList]:  classList }  : null),
+			...( styleSet   != null ? { [$styleSet]:   styleSet }   : null),
+		} :
+		undefined
+	);
 }
 
 
@@ -3399,6 +3408,64 @@ function normalizeChunks(chunks: LuxChunkInterface[]): LuxChunkInterface[] {
 }
 
 
+function renderChunks(
+	chunks:   LuxChunkInterface[],
+	settings: LuxSettingsInterface,
+): string {
+	return new LuxRenderer(settings).renderChunks(chunks);
+}
+
+
+export async function render(
+	children:  LuxChildren | Promise<LuxChildren>,
+	settings?: Partial<LuxSettingsInterface>,
+): Promise<string> {
+	const awaitedChildren = await children;
+	if (typeof awaitedChildren === "function") {
+		return Fail(LuxError.renderGotFunction({
+			"fn":   awaitedChildren,
+			"name": awaitedChildren.name,
+		}));
+	} else {
+		const treehugger = new LuxTreehugger(settings);
+		await treehugger.traverse(awaitedChildren);
+		return treehugger.render();
+	}
+}
+
+
+export async function renderSite(
+	pages:     LuxRendererPageRecord,
+	settings?: Partial<LuxSettingsInterface> | undefined,
+): Promise<LuxRendererCookedPageRecord> {
+	return Object.fromEntries<string>(
+		await Promise.all(
+			Object.entries<LuxComponent<{}, undefined>>(pages)
+			.map<Promise<readonly [string, string]>>(
+				async ([fileName, page]) => {
+					const document     = $(page, null);
+					const renderedPage = await render(document, settings);
+					return [fileName, renderedPage] as const;
+				},
+			),
+		),
+	);
+}
+
+
+export async function runSite(
+	pages:    LuxRendererPageRecord,
+	settings: Partial<LuxSettingsInterface> | undefined,
+	callback: (fileName: string, contents: string) => void | Promise<void>,
+): Promise<void> {
+	const cookedSite = await renderSite(pages, settings);
+	await Promise.all(
+		Object.entries<string>(cookedSite)
+		.map(([name, contents]) => callback(name, contents)),
+	);
+}
+
+
 class LuxRenderer {
 	readonly #settings:      LuxSettings;
 	readonly #escapeInText:  LuxHtmlEscapes;
@@ -3522,64 +3589,6 @@ class LuxRenderer {
 			state + this.renderChunk(chunk)
 		), "");
 	}
-}
-
-
-function renderChunks(
-	chunks:   LuxChunkInterface[],
-	settings: LuxSettingsInterface,
-): string {
-	return new LuxRenderer(settings).renderChunks(chunks);
-}
-
-
-export async function render(
-	children:  LuxChildren | Promise<LuxChildren>,
-	settings?: Partial<LuxSettingsInterface>,
-): Promise<string> {
-	const awaitedChildren = await children;
-	if (typeof awaitedChildren === "function") {
-		return Fail(LuxError.renderGotFunction({
-			"fn":   awaitedChildren,
-			"name": awaitedChildren.name,
-		}));
-	} else {
-		const treehugger = new LuxTreehugger(settings);
-		await treehugger.traverse(awaitedChildren);
-		return treehugger.render();
-	}
-}
-
-
-export async function renderSite(
-	pages:     LuxRendererPageRecord,
-	settings?: Partial<LuxSettingsInterface> | undefined,
-): Promise<LuxRendererCookedPageRecord> {
-	return Object.fromEntries<string>(
-		await Promise.all(
-			Object.entries<LuxComponent<{}, undefined>>(pages)
-			.map<Promise<readonly [string, string]>>(
-				async ([fileName, page]) => {
-					const document     = $(page, null);
-					const renderedPage = await render(document, settings);
-					return [fileName, renderedPage] as const;
-				},
-			),
-		),
-	);
-}
-
-
-export async function runSite(
-	pages:    LuxRendererPageRecord,
-	settings: Partial<LuxSettingsInterface> | undefined,
-	callback: (fileName: string, contents: string) => void | Promise<void>,
-): Promise<void> {
-	const cookedSite = await renderSite(pages, settings);
-	await Promise.all(
-		Object.entries<string>(cookedSite)
-		.map(([name, contents]) => callback(name, contents)),
-	);
 }
 
 
