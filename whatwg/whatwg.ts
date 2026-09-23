@@ -93,10 +93,11 @@ function writeUpdatedElementsList(
 }
 
 
-function updateGeneratedJsons(
-	data:      string,
-	willWrite: boolean,
-): void {
+export default async function({ write }: { "write": boolean }): Promise<void> {
+	const response = await fetch(
+		"https://raw.githubusercontent.com/whatwg/html/refs/heads/main/source",
+	);
+	const data = await response.text();
 	for (const [header, filePath] of Object.entries(HtmlListsToUpdate)) {
 		const current: unknown = JSON.parse(files.readFileSync(
 			path.join(GENERATED, filePath),
@@ -109,7 +110,7 @@ function updateGeneratedJsons(
 		const fetched = Object.fromEntries(
 			extractElementsList(data, header).map(it => [it, true] as const)
 		);
-		if (willWrite) {
+		if (write) {
 			writeUpdatedElementsList(filePath, current, fetched);
 		} else {
 			try {
@@ -125,14 +126,3 @@ function updateGeneratedJsons(
 		}
 	}
 }
-
-
-await async function(): Promise<void> {
-	const argv      = process.argv;
-	const willWrite = argv.includes("write");
-	const response  = await fetch(
-		"https://raw.githubusercontent.com/whatwg/html/refs/heads/main/source",
-	);
-	const data = await response.text();
-	updateGeneratedJsons(data, willWrite);
-}();

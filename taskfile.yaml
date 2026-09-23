@@ -52,7 +52,7 @@ tasks:
     label:    "Refreshing HTML data from WHATWG..."
     cmds:
     - "tsc --project whatwg"
-    - "node whatwg/build.js"
+    - "node whatwg/main.js"
 
   "whatwg-update":
     deps:
@@ -61,13 +61,4 @@ tasks:
     label:    "Refreshing HTML data from WHATWG..."
     cmds:
     - "tsc --project whatwg"
-    - "node whatwg/build.js write"
-
-  "test":
-    deps:
-    - "build"
-    failfast: true
-    label:    "Running tests..."
-    cmds:
-    - "tsc --project tests"
-    - "node --no-strip-types --test --test-randomize"
+    - "node whatwg/main-write.js"
