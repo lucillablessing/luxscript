@@ -1,7 +1,8 @@
 import { describe, it }         from "node:test";
-import Lux                      from "luxscript";
+import Lux, { $ }               from "luxscript";
 import { assertAllRender,
          assertAllFailToRender,
+         assertFailsToRender,
          assertRenders }        from "../asserts.ts";
 
 
@@ -141,5 +142,57 @@ describe("luxscript rendering", () => {
 				'\n',
 			);
 		});
+	});
+
+	it("knows what arguments to `$` are invalid", async t => {
+		const badTags = [
+			undefined,
+			null,
+			0,
+			0n,
+			Symbol(),
+			{},
+			[],
+			new Set(),
+			Promise.resolve(),
+		] as const;
+		const badProps = [
+			0,
+			0n,
+			"",
+			'disabled type="button"',
+			Symbol(),
+			[],
+			new Set(),
+			Promise.resolve(),
+		] as const;
+		for (const tag of badTags) {
+			const typeOfTag = (
+				tag === null            ? "null" :
+				typeof tag === "object" ? tag.constructor.name :
+				typeof tag
+			);
+			await t.test(`rejects ${typeOfTag}`, async () => {
+				await assertFailsToRender(
+					// @ts-expect-error
+					$(tag, null),
+					{ "code": "createElementWrongTypes" },
+				);
+			});
+		}
+		for (const props of badProps) {
+			const typeOfProps = (
+				props === null            ? "null" :
+				typeof props === "object" ? props.constructor.name :
+				typeof props
+			);
+			await t.test(`rejects ${typeOfProps}`, async () => {
+				await assertFailsToRender(
+					// @ts-expect-error
+					$("a", props),
+					{ "code": "createElementWrongTypes" },
+				);
+			});
+		}
 	});
 });

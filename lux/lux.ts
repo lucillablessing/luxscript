@@ -1704,6 +1704,7 @@ class LuxActiveContext<
 		this.#context.setStack(id, newStack);
 	}
 
+
 	pop(id: symbol): void {
 		const stack = this.#context.getStack(id);
 		if (stack.length === 0) {
