@@ -230,7 +230,7 @@ describe("luxscript rendering", () => {
 				badAttributeNames.map(it => (
 					<meta {...{ [it]: 1 }} />
 				)),
-				{ "code": "malformedPropName" },
+				{ "code": "invalidPropName" },
 			);
 		});
 		await t.test("rejects invalid boolean attributes", async () => {
@@ -238,7 +238,7 @@ describe("luxscript rendering", () => {
 				badAttributeNames.map(it => (
 					<meta {...{ [it]: true }} />
 				)),
-				{ "code": "malformedPropName" },
+				{ "code": "invalidPropName" },
 			);
 		});
 		await t.test("accepts omitted attributes", async () => {

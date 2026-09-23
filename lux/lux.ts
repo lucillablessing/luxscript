@@ -2545,7 +2545,7 @@ function checkPropName({
 	return (
 		Html.isValidAttributeName(name) ?
 		Ok(name) :
-		Fail(LuxError.malformedPropName({ "name": name, "tag": tag }))
+		Fail(LuxError.invalidPropName({ "name": name, "tag": tag }))
 	);
 }
 
@@ -3812,6 +3812,16 @@ class LuxError extends LuxErrorOrParadox {
 	);
 
 
+	static invalidPropName: LuxErrorOf<{
+		"name": string;
+		"tag":  string;
+	}> = luxErrorOf(
+		"an invalid attribute name {{name|d}} was found on " +
+		"element <{{tag}}/>. attribute names must be non-empty and " +
+		"may not contain certain characters such as `/`, `=`, or `>`",
+	);
+
+
 	static invalidRawText: LuxErrorOf<{
 		"contents": string;
 		"tag":      string;
@@ -3846,16 +3856,6 @@ class LuxError extends LuxErrorOrParadox {
 		"an element with an invalid tag name {{tag|d}} was found. " +
 		"tag names must be non-empty and may not contain certain " +
 		"characters such as `/` or `>`",
-	);
-
-
-	static malformedPropName: LuxErrorOf<{
-		"name": string;
-		"tag":  string;
-	}> = luxErrorOf(
-		"a malformed attribute name {{name|d}} was found on " +
-		"element <{{tag}}/>. attribute names must be non-empty and " +
-		"may not contain certain characters such as `/`, `=`, or `>`",
 	);
 
 
@@ -4017,12 +4017,9 @@ class LuxError extends LuxErrorOrParadox {
 	}> = luxErrorOf(
 		"while traversing nodes of a node tree, a child with a wrong type " +
 		"was found; expected primitive (undefined, null, boolean, string, " +
-		"number, bigint), or another node; found type {{type|d}}. the " +
-		"exact value found was {{child|d}}.\n" +
-		"hint: if this was an array, flatten it; the element factory can " +
-		"accept single-depth arrays among its children, but not higher.\n" +
-		"hint: if this was a Promise, await it; you can always make the " +
-		"containing component async.",
+		"number, bigint), another node, or an array or promise of the " +
+		"above; found type {{type|d}}. the exact value found was " +
+		"{{child|d}}.",
 	);
 }
 
