@@ -1,8 +1,3 @@
-import { type XmlDocument,
-         type XmlNode,
-         parseXml,
-         XmlElement,
-         XmlText }                         from "@rgrove/parse-xml";
 import { type AllKeysFrom,
          type AllKeysOf,
          type AnyObject,
@@ -1730,55 +1725,193 @@ class LuxActiveContext<
 
 
 
+type LuxPicoparserState = (
+	| "default"
+	| "maybeTagStart"
+	| "maybeClosingStart"
+	| "nonClosingStart"
+	| "nonClosingEnd"
+	| "closingStart"
+	| "closingEnd"
+	| "voidEnd"
+	| "attributeName"
+	| "attributeValueStart"
+	| "attributeValue"
+);
+
+type LuxPicoparserTokenKind = (
+	| "text"
+	| "openingTag"
+	| "voidTag"
+	| "closingTag"
+);
+
+type LuxPicoparserToken<
+	K extends LuxPicoparserTokenKind = LuxPicoparserTokenKind,
+> = UnionDiscriminatedBy<"type", {
+	"text": {
+		"text":        string;
+	};
+	"openingTag": {
+		"tag":         string;
+		"depth":       number;
+		"attributes"?: Record<string, string> | undefined;
+	};
+	"voidTag": {
+		"tag":         string;
+		"depth":       number;
+		"attributes"?: Record<string, string> | undefined;
+	};
+	"closingTag": {
+		"tag":         string;
+		"depth":       number;
+	};
+}>[K];
+
+type LuxPicoparserParseError = {
+	"expectedCharacters": string;
+	"foundCharacter":     string;
+	"index":              number;
+	"state":              LuxPicoparserState;
+};
+
+type LuxPicoparserDepthError = {
+	"depth": number;
+	"index": number;
+	"state": LuxPicoparserState;
+};
+
+type LuxPicoparserError = LuxPicoparserParseError | LuxPicoparserDepthError;
+
 type LuxPicoparserComponentRecord = Record<
 	string,
 	LuxComponent<Record<string, string>, LuxRenderable>
 >;
 
 
-async function picoparse(input: string): Promise<XmlDocument> {
-	// this function is async despite never awaiting because it ‘absorbs’
-	// errors thrown by parseXml into failed promises.
-	// ifwhen we have our own picoparser it won't look as weird
-	return parseXml(input, { "ignoreUndefinedEntities": true });
+async function assembleToken({
+	opening,
+	closing,
+	children,
+	components,
+}: {
+	"opening":    LuxPicoparserToken<"openingTag" | "voidTag">;
+	"closing":    LuxPicoparserToken<"closingTag" | "voidTag">;
+	"children":   LuxPicoparserToken[];
+	"components": LuxPicoparserComponentRecord;
+}): Promise<LuxRenderable> {
+	const openingName = opening["tag"];
+	const closingName = closing["tag"];
+	const name = (
+		openingName === "" && closingName === "" ? "" :
+		openingName !== "" && closingName === "" ? openingName :
+		openingName === "" && closingName !== "" ? closingName :
+		openingName === closingName              ? openingName :
+		undefined
+	);
+	if (name == null) {
+		return Fail(LuxError.picoparserInconsistentName({
+			"opening": openingName,
+			"closing": closingName,
+		}));
+	} else {
+		const component: (
+			| LuxComponent<Record<string, string>>
+			| undefined
+		) = name !== "" ? components[name] : (_, lux) => {
+			return $("", lux.directives, lux.children);
+		}
+		if (component == null) {
+			return Fail(LuxError.picoparserDidntFindTag({
+				"componentSet": new Set(Object.keys(components)),
+				"tag":          name,
+			}));
+		} else {
+			const props = opening["attributes"] ?? {};
+			const assembledChildren = await assembleTokenTree({
+				"tokens":     children,
+				"components": components,
+			});
+			return $(component, props, assembledChildren);
+		}
+	}
 }
 
 
-function convertToLux({
+async function assembleTokenTree({
+	tokens,
 	components,
-	input,
-	nodes,
 }: {
+	"tokens":     LuxPicoparserToken[];
 	"components": LuxPicoparserComponentRecord;
-	"input":      string;
-	"nodes":      XmlNode[];
 }): Promise<LuxRenderable[]> {
-	return Promise.all(nodes.map(async token => {
-		if (token instanceof XmlElement) {
-			const tag = components[token.name];
-			if (tag === undefined) {
-				return Fail(LuxError.picoparserDidntFindTag({
-					"componentSet": new Set(Object.keys(components)),
-					"tag":          token.name,
+	const [token, ...rest] = tokens;
+	switch (token?.["type"]) {
+		case undefined: return [];
+		case "text":    return [
+			token["text"],
+			...await assembleTokenTree({
+				"tokens":     rest,
+				"components": components,
+			}),
+		];
+		case "voidTag": return [
+			await assembleToken({
+				"opening":    token,
+				"closing":    token,
+				"children":   [],
+				"components": components,
+			}),
+			...await assembleTokenTree({
+				"tokens":     rest,
+				"components": components,
+			}),
+		];
+		case "openingTag": {
+			const depth = token["depth"];
+			const matchingClosingIndex = tokens.findIndex(it => (
+				it["type"] === "closingTag" && it["depth"] === depth
+			));
+			if (matchingClosingIndex === -1) {
+				return Fail(LuxError.picoparserUnmatchedOpeningTag({
+					"opening": token["tag"],
 				}));
 			} else {
-				const props    = token.attributes;
-				const children = await convertToLux({
-					"components": components,
-					"input":      input,
-					"nodes":      token.children,
-				});
-				return $(tag, props, children);
+				const matchingClosing = tokens[matchingClosingIndex];
+				if (matchingClosing?.["type"] !== "closingTag") {
+					panic(LuxParadox.picoparserImpossibleTag());
+				} else {
+					const innerTokens = tokens.slice(1, matchingClosingIndex);
+					const outerTokens = tokens.slice(matchingClosingIndex + 1);
+					return [
+						await assembleToken({
+							"opening":    token,
+							"closing":    matchingClosing,
+							"children":   innerTokens,
+							"components": components,
+						}),
+						...await assembleTokenTree({
+							"tokens":     outerTokens,
+							"components": components,
+						}),
+					];
+				}
 			}
-		} else if (token instanceof XmlText) {
-			return token.text;
-		} else {
-			return Fail(LuxError.picoparserEncounteredWrongNode({
-				"nodeType": token.type,
-				"snippet":  input,
+		}
+		case "closingTag": {
+			return Fail(LuxError.picoparserUnmatchedClosingTag({
+				"closing": token["tag"],
 			}));
 		}
-	}));
+		default: return unreachable(token);
+	}
+}
+
+
+function picoparse(input: string): Promise<LuxPicoparserToken[]> {
+	const parser = new LuxPicoparser(input);
+	parser.parse();
+	return parser.result();
 }
 
 
@@ -1789,13 +1922,10 @@ async function picoparseAndConvert({
 	"input":      string;
 	"components": LuxPicoparserComponentRecord;
 }): Promise<LuxRenderable[]> {
-	const document = await picoparse(input);
-	const nodes    = await convertToLux({
+	return assembleTokenTree({
+		"tokens":     await picoparse(input),
 		"components": components,
-		"input":      input,
-		"nodes":      document.children,
 	});
-	return nodes;
 }
 
 
@@ -1808,6 +1938,370 @@ export function picoparserFrom(
 			"components": components,
 		});
 	};
+}
+
+
+export class LuxPicoparser {
+	readonly #characters: string[];
+	readonly #string:     string;
+	#attributeName:       string                             = "";
+	#attributeValue:      string                             = "";
+	#attributes:          List.List<[string, string]>        = List.empty();
+	#currentCharacter:    string                             = "";
+	#currentIndex:        number                             = 0;
+	#depth:               number                             = 0;
+	#error:               LuxPicoparserError | undefined     = undefined;
+	#state:               LuxPicoparserState                 = "default";
+	#tag:                 string                             = "";
+	#text:                string                             = "";
+	#tokens:              List.List<LuxPicoparserToken>      = List.empty();
+
+	constructor(stringToParse: string) {
+		this.#string     = stringToParse;
+		this.#characters = [...this.#string];
+	}
+
+
+	#depthError(): LuxPicoparserDepthError {
+		return {
+			"depth": this.#depth,
+			"index": this.#currentIndex + 1,
+			"state": this.#state,
+		};
+	}
+
+
+	#parseError(expectedCharacters?: string): LuxPicoparserParseError {
+		return {
+			"expectedCharacters": expectedCharacters ?? "any character",
+			"foundCharacter":     this.#currentCharacter || "EOF",
+			"index":              this.#currentIndex + 1,
+			"state":              this.#state,
+		};
+	}
+
+
+	#setAttributesToPush(type: "boolean" | "full"): void {
+		const name  = this.#attributeName;
+		const value = this.#attributeValue;
+		const expandedValue = (
+			type === "full" ?
+			value.replaceAll("&quot;", '"').replaceAll("&amp;", "&") :
+			""
+		);
+		this.#attributes = List.cons([name, expandedValue], this.#attributes);
+		this.#attributeName  = "";
+		this.#attributeValue = "";
+	}
+
+
+	#setTokensToPush(token: LuxPicoparserToken): void {
+		this.#tokens = List.cons(token, this.#tokens);
+	}
+
+
+	#setTokensToPushText(): void {
+		const text = this.#text;
+		const expandedText = (
+			text.replaceAll("&lt;", "<").replaceAll("&amp;", "&")
+		);
+		this.#setTokensToPush({
+			"type": "text",
+			"text": expandedText,
+		});
+		this.#text = "";
+	}
+
+
+	#setTokensToPushTag(type: "opening" | "closing" | "void"): void {
+		this.#setTokensToPush({
+			"type":       `${type}Tag`,
+			"tag":        this.#tag,
+			"depth":      type === "closing" ? this.#depth - 1 : this.#depth,
+			"attributes": (
+				type !== "closing" ?
+				Object.fromEntries(List.toArray(this.#attributes)) :
+				undefined
+			),
+		});
+		this.#tag        = "";
+		this.#attributes = List.empty();
+		this.#depth      = (
+			type === "opening" ? this.#depth + 1 :
+			type === "closing" ? this.#depth - 1 :
+			this.#depth
+		);
+	}
+
+
+	#doDefault(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === "<": {
+				this.#state = "maybeTagStart";
+			} break;
+			case c !== "": {
+				this.#text += c;
+			} break;
+			default: {
+				this.#error = this.#parseError();
+			}
+		}
+	}
+
+
+	#doMaybeTagStart(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === "/": {
+				this.#state = "maybeClosingStart";
+			} break;
+			case /^[A-Za-z_]$/.test(c): {
+				this.#setTokensToPushText();
+				this.#tag  += c;
+				this.#state = "nonClosingStart";
+			} break;
+			case c === ">": {
+				this.#setTokensToPushTag("opening");
+				this.#state = "default";
+			} break;
+			case c !== "": {
+				this.#text += "<" + c;
+				this.#state = "default";
+			} break;
+			default: {
+				this.#error = this.#parseError();
+			}
+		}
+	}
+
+
+	#doMaybeClosingStart(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === ">": {
+				this.#setTokensToPushTag("closing");
+				this.#state = "default";
+			} break;
+			case /^[A-Za-z_]$/.test(c): {
+				this.#setTokensToPushText();
+				this.#tag  += c;
+				this.#state = "closingStart";
+			} break;
+			case c !== "": {
+				this.#text += "</" + c;
+				this.#state = "default";
+			} break;
+			default: {
+				this.#error = this.#parseError();
+			}
+		}
+	}
+
+
+	#doNonClosingStart(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === ">": {
+				this.#setTokensToPushTag("opening");
+				this.#state = "default";
+			} break;
+			case /^[A-Za-z0-9_-]$/.test(c): {
+				this.#tag += c;
+			} break;
+			case /^\s$/.test(c): {
+				this.#state = "nonClosingEnd";
+			} break;
+			case c === "/": {
+				this.#state = "voidEnd";
+			} break;
+			default: {
+				this.#error = this.#parseError(
+					'">" | "/" | [A-Za-z0-9_-] | \\s',
+				);
+			}
+		}
+	}
+
+
+	#doNonClosingEnd(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === ">": {
+				this.#setTokensToPushTag("opening");
+				this.#state = "default";
+			} break;
+			case /^[A-Za-z_]$/.test(c): {
+				this.#attributeName += c;
+				this.#state          = "attributeName";
+			} break;
+			case c === "/": {
+				this.#state = "voidEnd";
+			} break;
+			case /^\s$/.test(c): break;
+			default: {
+				this.#error = this.#parseError(
+					'">" | "/" | [A-Za-z_] | \\s',
+				);
+			}
+		}
+	}
+
+
+	#doClosingStart(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === ">": {
+				this.#setTokensToPushTag("closing");
+				this.#state = "default";
+			} break;
+			case /^[A-Za-z0-9_-]$/.test(c): {
+				this.#tag += c;
+			} break;
+			case /^\s$/.test(c): {
+				this.#state = "closingEnd";
+			} break;
+			default: {
+				this.#error = this.#parseError(
+					'">" | [A-Za-z0-9_-] | \\s',
+				);
+			}
+		}
+	}
+
+
+	#doClosingEnd(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === ">": {
+				this.#setTokensToPushTag("closing");
+				this.#state = "default";
+			} break;
+			case /^\s$/.test(c): break;
+			default: {
+				this.#error = this.#parseError(
+					'">" | \\s',
+				);
+			}
+		}
+	}
+
+
+	#doVoidEnd(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === ">": {
+				this.#setTokensToPushTag("void");
+				this.#state = "default";
+			} break;
+			default: {
+				this.#error = this.#parseError('">"');
+			}
+		}
+	}
+
+
+	#doAttributeName(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === "=": {
+				this.#state = "attributeValueStart";
+			} break;
+			case /^[A-Za-z0-9_-]$/.test(c): {
+				this.#attributeName += c;
+			} break;
+			case /^\s$/.test(c): {
+				this.#setAttributesToPush("boolean");
+				this.#state = "nonClosingEnd";
+			} break;
+			default: {
+				this.#error = this.#parseError(
+					'"=" | [A-Za-z0-9_-] | \\s',
+				);
+			}
+		}
+	}
+
+
+	#doAttributeValueStart(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === '"': {
+				this.#attributeValue = "";
+				this.#state          = "attributeValue";
+			} break;
+			default: {
+				this.#error = this.#parseError('"\\""');
+			}
+		}
+	}
+
+
+	#doAttributeValue(): void {
+		const c = this.#currentCharacter;
+		switch (true) {
+			case c === '"': {
+				this.#setAttributesToPush("full");
+				this.#state = "nonClosingEnd";
+			} break;
+			case c !== "": {
+				this.#attributeValue += c;
+			} break;
+			default: {
+				this.#error = this.#parseError();
+			}
+		}
+	}
+
+
+	#doParseByState(): void {
+		switch (this.#state) {
+			case "default":             this.#doDefault();             break;
+			case "maybeTagStart":       this.#doMaybeTagStart();       break;
+			case "maybeClosingStart":   this.#doMaybeClosingStart();   break;
+			case "nonClosingStart":     this.#doNonClosingStart();     break;
+			case "nonClosingEnd":       this.#doNonClosingEnd();       break;
+			case "closingStart":        this.#doClosingStart();        break;
+			case "closingEnd":          this.#doClosingEnd();          break;
+			case "voidEnd":             this.#doVoidEnd();             break;
+			case "attributeName":       this.#doAttributeName();       break;
+			case "attributeValueStart": this.#doAttributeValueStart(); break;
+			case "attributeValue":      this.#doAttributeValue();      break;
+			default:                    unreachable(this.#state);
+		}
+	}
+
+
+	parse(): void {
+		for (const [index, c] of this.#characters.entries()) {
+			this.#currentCharacter = c;
+			this.#currentIndex     = index;
+			this.#doParseByState();
+			if (this.#error != null || this.#depth < 0) break;
+		}
+		this.#currentCharacter = "";
+		this.#currentIndex     = this.#characters.length;
+		if (this.#error == null && this.#state !== "default") {
+			// this is guaranteed to set this.#error
+			// since the character is now the empty string,
+			// which never correctly matches in any state
+			this.#doParseByState();
+		} else if (this.#error == null && this.#depth !== 0) {
+			this.#error = this.#depthError();
+		}
+	}
+
+
+	result(): Promise<LuxPicoparserToken[]> {
+		return (
+			this.#error != null ?
+			Fail(LuxError.picoparserParseError({
+				"error": this.#error,
+				"input": this.#string,
+			})) :
+			Ok(List.toArray(this.#tokens).toReversed())
+		);
+	}
 }
 
 
@@ -3918,23 +4412,46 @@ class LuxError extends LuxErrorOrParadox {
 		"componentSet": Set<string>;
 		"tag":          string;
 	}> = luxErrorOf(
-		"Picoparser encountered a tag named {{tag|d}} " +
+		"Picoparser encountered a tag named <{{tag}}/> " +
 		"that was not found in the component record.\n" +
 		"the set of components was {{componentSet|d}}",
 	);
 
 
-	static picoparserEncounteredWrongNode: LuxErrorOf<{
-		"nodeType": string;
-		"snippet":  string;
+	static picoparserParseError: LuxErrorOf<{
+		"error": object;
+		"input": string;
 	}> = luxErrorOf(
-		"Picoparser encountered an invalid type of XML node " +
-		"({{nodeType|d}}). Picoparser snippets only support " +
-		"XML elements (like `<div>...</div>`) and plain text.\n" +
-		"the following snippet was passed:\n" +
-		"```\n" +
-		"{{snippet|S}}\n" +
-		"```",
+		"Picoparser failed to parse an input string.\n" +
+		"parse error details: {{error|d}}.\n" +
+		"the string Picoparser tried to parse: {{input|d}}",
+	);
+
+
+	static picoparserInconsistentName: LuxErrorOf<{
+		"opening": string;
+		"closing": string;
+	}> = luxErrorOf(
+		"Picoparser encountered a node whose opening tag was " +
+		"<{{opening}}>, but whose closing tag was </{{closing}}>. " +
+		"the opening and closing tags must either match, or else one " +
+		"of them must be the empty string",
+	);
+
+
+	static picoparserUnmatchedClosingTag: LuxErrorOf<{
+		"closing": string;
+	}> = luxErrorOf(
+		"Picoparser encountered a closing tag </{{closing}}> " +
+		"with no matching opening tag",
+	);
+
+
+	static picoparserUnmatchedOpeningTag: LuxErrorOf<{
+		"opening": string;
+	}> = luxErrorOf(
+		"Picoparser encountered an opening tag <{{opening}}> " +
+		"with no matching closing tag",
 	);
 
 
@@ -4060,5 +4577,12 @@ class LuxParadox extends LuxErrorOrParadox {
 		"something is wrong with directives name resolution internally! " +
 		"a placeholder slot was found in the second traversal through a " +
 		"resolvand name, but not in the first traversal.",
+	);
+
+
+	static picoparserImpossibleTag: LuxParadoxOf<void> = luxParadoxOf(
+		"something is wrong with the Picoparser internally! " +
+		"we just searched for a closing tag token and found one, but " +
+		"apparently it wasn't a closing tag token the next time we looked.",
 	);
 }
