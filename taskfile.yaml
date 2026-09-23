@@ -20,6 +20,31 @@ tasks:
     - "node examples/main.js"
     - "node examples/refresh-docs.js"
 
+  "test":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Running tests..."
+    cmds:
+    - "tsc --project tests"
+    - "node \
+      --no-strip-types \
+      --test-randomize \
+      --test \"./tests/**/*.test.js\""
+
+  "test-coverage":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Running tests..."
+    cmds:
+    - "tsc --project tests"
+    - "node \
+      --no-strip-types \
+      --test-randomize \
+      --experimental-test-coverage \
+      --test \"./tests/**/*.test.js\""
+
   "whatwg":
     deps:
     - "build"
