@@ -4418,16 +4418,6 @@ class LuxError extends LuxErrorOrParadox {
 	);
 
 
-	static picoparserParseError: LuxErrorOf<{
-		"error": object;
-		"input": string;
-	}> = luxErrorOf(
-		"Picoparser failed to parse an input string.\n" +
-		"parse error details: {{error|d}}.\n" +
-		"the string Picoparser tried to parse: {{input|d}}",
-	);
-
-
 	static picoparserInconsistentName: LuxErrorOf<{
 		"opening": string;
 		"closing": string;
@@ -4436,6 +4426,16 @@ class LuxError extends LuxErrorOrParadox {
 		"<{{opening}}>, but whose closing tag was </{{closing}}>. " +
 		"the opening and closing tags must either match, or else one " +
 		"of them must be the empty string",
+	);
+
+
+	static picoparserParseError: LuxErrorOf<{
+		"error": object;
+		"input": string;
+	}> = luxErrorOf(
+		"Picoparser failed to parse an input string.\n" +
+		"parse error details: {{error|d}}.\n" +
+		"the string Picoparser tried to parse: {{input|d}}",
 	);
 
 
