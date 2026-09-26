@@ -5,8 +5,8 @@ import path   from "node:path";
 
 
 const DIRNAME   = import.meta.dirname;
-const ROOT      = path.join(DIRNAME, "..");
-const GENERATED = path.join(ROOT, "lux", "generated");
+const ROOT      = path.resolve(DIRNAME, "..", "..");
+const GENERATED = path.resolve(ROOT, "lux", "generated");
 
 const HtmlListsToUpdate = {
 	"Void elements":               "void.json",
@@ -93,7 +93,11 @@ function writeUpdatedElementsList(
 }
 
 
-export default async function({ write }: { "write": boolean }): Promise<void> {
+export default async function({
+	write,
+}: {
+	"write": boolean;
+}): Promise<void> {
 	const response = await fetch(
 		"https://raw.githubusercontent.com/whatwg/html/refs/heads/main/source",
 	);

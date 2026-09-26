@@ -51,8 +51,8 @@ tasks:
     failfast: true
     label:    "Refreshing HTML data from WHATWG..."
     cmds:
-    - "tsc --project whatwg"
-    - "node whatwg/main.js"
+    - "tsc --project packages/whatwg"
+    - "node packages/whatwg/main.js"
 
   "whatwg-update":
     deps:
@@ -60,5 +60,5 @@ tasks:
     failfast: true
     label:    "Refreshing HTML data from WHATWG..."
     cmds:
-    - "tsc --project whatwg"
-    - "node whatwg/main-write.js"
+    - "tsc --project packages/whatwg"
+    - "node packages/whatwg/main-write.js"
