@@ -11,7 +11,7 @@ in contrast, luxscript:
 
 * just reads JSX and writes HTML
 * *can* and does, by default, output pretty HTML, with correct indentation and everything; with many heuristics and optional explicit directives to control the exact output
-* has a single [optional dependency](https://docs.npmjs.com/cli/v10/configuring-npm/package-json?v=true#optionaldependencies), an [XML parser](https://github.com/rgrove/parse-xml) which is itself dependency-less (which you only need if you want to use the [Picoparser](./08-picoparser.md) feature; and I'm planning to replace even it with a “native” one for the next major release).
+* has zero dependencies!
 
 additionally:
 
