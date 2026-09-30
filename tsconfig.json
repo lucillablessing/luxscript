@@ -1,8 +1,7 @@
 {
 	"extends": "./tsconfig.base.json",
 	"include": [
-		"./lux/**/*.ts",
-		"./index.ts"
+		"./lux/**/*.ts"
 	],
 	"compilerOptions": {
 		"declaration": true,
