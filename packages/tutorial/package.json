@@ -1,0 +1,8 @@
+{
+	"type": "module",
+	"private": true,
+	"devDependencies": {
+		"@types/node": "^26",
+		"luxscript":   "file:../.."
+	}
+}

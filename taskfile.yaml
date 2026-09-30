@@ -45,6 +45,15 @@ tasks:
       --experimental-test-coverage \
       --test \"./tests/**/*.test.js\""
 
+  "tutorial":
+    deps:
+    - "build"
+    failfast: true
+    label:    "Rebuilding tutorial..."
+    cmds:
+    - "tsc --project packages/tutorial"
+    - "node packages/tutorial/main.js"
+
   "whatwg":
     deps:
     - "build"

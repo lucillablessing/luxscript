@@ -1,5 +1,0 @@
-{
-	"context":   "yes, luxscript really supports React-style context! in fact, I used it to make this example!",
-	"luxscript": "it calls itself “the minimal SSG”. and that it is, alright.",
-	"traverser": "just like the one I'm using to automatically determine the order of footnotes in this post!"
-}

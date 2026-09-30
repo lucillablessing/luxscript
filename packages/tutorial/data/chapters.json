@@ -1,0 +1,23 @@
+{
+	"readme": {
+		"filename": "readme",
+		"isInRoot": true,
+		"title":    "luxscript"
+	},
+	"00": {
+		"filename": "00-why",
+		"title":    "why?"
+	},
+	"01": {
+		"filename": "01-the-basics",
+		"title":    "the basics"
+	},
+	"15": {
+		"filename": "15-the-traverser-class",
+		"title":    "the <code>Traverser</code> class"
+	},
+	"17": {
+		"filename": "17-recipes",
+		"title":    "recipes"
+	}
+}

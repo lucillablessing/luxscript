@@ -1,0 +1,14 @@
+{
+	"erasable":        "https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly",
+	"jsx":             "https://jasonformat.com/wtf-is-jsx/",
+	"node":            "https://nodejs.org/",
+	"nodeModules":     "https://www.reddit.com/r/ProgrammerHumor/comments/6s0wov/heaviest_objects_in_the_universe/",
+	"npm":             "https://www.npmjs.com/",
+	"reactComponents": "https://react.dev/learn#components",
+	"readonly":        "https://github.com/Microsoft/TypeScript/issues/13347",
+	"tsx":             "https://www.typescriptlang.org/docs/handbook/jsx.html",
+	"typescript":      "https://www.typescriptlang.org/",
+	"uglyAstro":       "https://github.com/withastro/astro/issues/5662",
+	"unsoundness":     "https://effectivetypescript.com/2021/05/06/unsoundness/",
+	"writingHtml":     "https://html.spec.whatwg.org/multipage/syntax.html#writing"
+}
