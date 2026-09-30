@@ -18,12 +18,10 @@
 	"files": [
 		"UNLICENSE",
 		"lux/**/*.js",
-		"lux/**/*.d.ts",
-		"index.js",
-		"index.d.ts"
+		"lux/**/*.d.ts"
 	],
-	"exports": "./index.js",
-	"main": "index.js",
+	"exports": "./lux/index.js",
+	"main": "./lux/index.js",
 	"repository": "github:lucillablessing/luxscript",
 	"scripts": {
 		"build": "tsc",
