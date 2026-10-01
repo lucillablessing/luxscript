@@ -1,6 +1,7 @@
 import Lux, { Each }       from "luxscript";
-import { usePagesContext } from "../contexts/pages-context.tsx";
 import Cf                  from "../components/cf.tsx";
+import Picoparsed          from "../components/picoparsed.tsx";
+import { usePagesContext } from "../contexts/pages-context.tsx";
 
 
 
@@ -18,7 +19,9 @@ const Toc: Lux.Component = async (_, lux) => {
 			<ol start={0}>
 				<Each in={chaptersInOrder}>{({ it }) => (
 					<li _="~">
-						<Cf chapter={it}>{it["title"]}</Cf>
+						<Cf _="~" chapter={it}>
+							<Picoparsed>{it["title"]}</Picoparsed>
+						</Cf>
 					</li>
 				)}</Each>
 			</ol>

@@ -1,4 +1,5 @@
 import Lux                      from "luxscript";
+import Picoparsed               from "../components/picoparsed.tsx";
 import PagesContext             from "../contexts/pages-context.ts";
 import SinglePageContext,
 	   { useSinglePageContext } from "../contexts/single-page-context.ts";
@@ -24,7 +25,7 @@ const ChapterLayoutInner: Lux.Component<ChapterLayoutInner.Props> = async ({
 	const { title } = await useSinglePageContext(lux);
 	return (
 		<>
-			<h1>{title}</h1>
+			<h1 _="~"><Picoparsed>{title}</Picoparsed></h1>
 			{lux.children}
 		</>
 	);
