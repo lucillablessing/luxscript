@@ -12,14 +12,18 @@ const Chapter00: Lux.Page = () => {
 				I made luxscript because I found that existing static site generators:
 			</p>
 			<ul>
-				<li>have lots of features I don't need</li>
-				<li>perform lots of bloat work I don't need</li>
-				<li _="~">
+				<li _="=">
+					have lots of features I don't need
+				</li>
+				<li _="=">
+					perform lots of bloat work I don't need
+				</li>
+				<li _="=">
 					<Cf _="~" at="nodeModules">
 						make a <code>node_modules</code> folder heavier than a black hole
 					</Cf>
 				</li>
-				<li>
+				<li _="=">
 					<Cf _="~" at="uglyAstro">
 						can't even output pretty HTML, with all that!
 					</Cf>
@@ -29,31 +33,35 @@ const Chapter00: Lux.Page = () => {
 				in contrast, luxscript:
 			</p>
 			<ul>
-				<li>just reads JSX and writes HTML</li>
-				<li _="~">
+				<li _="=">
+					just reads JSX and writes HTML
+				</li>
+				<li _="=">
 					<em>can</em> and does, by default, output pretty HTML, with correct indentation and everything;
 					with many heuristics and optional explicit directives to control the exact output
 				</li>
-				<li>has zero dependencies!</li>
+				<li _="=">
+					has zero dependencies!
+				</li>
 			</ul>
 			<p _="=">
 				additionally:
 			</p>
 			<ul>
-				<li _="~">
+				<li _="=">
 					it has a core which is runtime-engine-agnostic. it just generates HTML strings; how you write them
 					to files is up to you.
 				</li>
-				<li _="~">
+				<li _="=">
 					it doesn't use any global variables: all state is stored internally in <code>Renderer</code> class
 					instances, letting you run as many of them as you want in parallel.
 				</li>
-				<li _="~">
+				<li _="=">
 					its top-level module is available as both an aggregate import
 					(<code>import * as Lux from "luxscript"</code>) and a default import
 					(<code>import Lux from "luxscript"</code>).
 				</li>
-				<li _="~">
+				<li _="=">
 					it tries its best to output valid HTML, while knowing only those details of the HTML spec that it
 					needs, that aren't big, and that are unlikely to change often (mostly only the section
 					“<Cf at="writingHtml">Writing HTML documents</Cf>” from the WHATWG spec). for instance, luxscript

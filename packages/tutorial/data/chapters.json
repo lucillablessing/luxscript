@@ -12,6 +12,10 @@
 		"filename": "01-the-basics",
 		"title":    "the basics"
 	},
+	"02": {
+		"filename": "02-adding-props",
+		"title":    "adding props"
+	},
 	"05": {
 		"filename": "05-the-underscore-directive",
 		"title":    "the <code>_</code> directive"

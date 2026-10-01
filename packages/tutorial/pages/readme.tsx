@@ -11,7 +11,6 @@ const Readme: Lux.Page = () => {
 	return (
 		<ReadmeLayout here={import.meta.filename}>
 			<img src="./lux.svg" alt="LuX, the minimal SSG" />
-			<Blank/>
 			<h2>introduction</h2>
 			<p _="=">
 				<b>luxscript</b> is a minimal static site generator.
@@ -23,7 +22,6 @@ const Readme: Lux.Page = () => {
 				<Cf _="<" at="jsx">JSX</Cf>, <Cf at="typescript">TypeScript</Cf>, and
 				<Cf _="<" at="tsx">even both at once</Cf>.
 			</p>
-			<Blank/>
 			<h2>quick start</h2>
 			<p _="=">
 				below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be
@@ -65,7 +63,6 @@ const Readme: Lux.Page = () => {
 			<p _="=">
 				for more details and other possible setups, see the <Cf chapterN="17">recipes</Cf> section.
 			</p>
-			<Blank/>
 			<Toc/>
 		</ReadmeLayout>
 	);
