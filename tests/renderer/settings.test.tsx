@@ -53,6 +53,23 @@ describe("the luxscript settings object", () => {
 		});
 	});
 
+	it("respects `documentMode`", async t => {
+		await t.test("as 'html'", async () => {
+			await assertRenders(
+				<>{"pi < tau"}</>,
+				'pi &lt; tau\n',
+				{ documentMode: "html" },
+			);
+		});
+		await t.test("as 'text'", async () => {
+			await assertRenders(
+				<>{"pi < tau"}</>,
+				'pi < tau\n',
+				{ documentMode: "text" },
+			);
+		});
+	});
+
 	it("respects `finalNewline`", async t => {
 		await t.test("as `true`", async () => {
 			await assertRenders(

@@ -34,6 +34,16 @@ export const AnotherContextPropagator: Lux.Component = async (_, lux) => {
 };
 
 
+export const AnotherTextComponent: Lux.Component = (_, lux) => {
+	return $("", { "_": "~" },
+		"hello from AnotherTextComponent and ",
+		lux.children,
+		" and also ",
+		$(TextComponent, null, "nothing!"),
+	);
+};
+
+
 export const FormIdFieldset: Lux.Component<Lux.AnyProps> = async (_, lux) => {
 	const { id } = await useFormIdContext(lux);
 	return $("fieldset", { ...lux.props, "form": id, ...lux.directives },
@@ -153,3 +163,11 @@ export const TestPeekComponent: Lux.Component<{
 export const TestThrowingComponent: Lux.Component = () => {
 	throw "error";
 };
+
+
+export const TextComponent: Lux.Component = (_, lux) => {
+	return $("", { "_": "~" },
+		"hello from TextComponent and ",
+		lux.children,
+	);
+}
