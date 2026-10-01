@@ -4356,15 +4356,11 @@ class LuxError extends LuxErrorOrParadox {
 	static invalidDoctype: LuxErrorOf<{
 		"doctype": string;
 	}> = luxErrorOf(
-		"found invalid doctype declaration, either not a case variant of " +
-		"'html' or containing a `>` character: \n" +
+		"found invalid doctype declaration, not a case variant of 'html':\n" +
 		"```\n" +
 		"{{doctype|S}}\n" +
 		"```\n" +
-		"hint: if this is an extended doctype declaration (not just a case " +
-		"variant of 'html') and it does not contain a `>` character, set " +
-		"'allowNonHtmlDoctype' to 'true' in your renderer settings to make " +
-		"luxscript allow it."
+		"hint: HTML5 only allows case variants of 'html' as the doctype",
 	);
 
 
