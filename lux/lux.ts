@@ -2002,13 +2002,15 @@ export class LuxPicoparser {
 
 	#setTokensToPushText(): void {
 		const text = this.#text;
-		const expandedText = (
-			text.replaceAll("&lt;", "<").replaceAll("&amp;", "&")
-		);
-		this.#setTokensToPush({
-			"type": "text",
-			"text": expandedText,
-		});
+		if (text !== "") {
+			const expandedText = (
+				text.replaceAll("&lt;", "<").replaceAll("&amp;", "&")
+			);
+			this.#setTokensToPush({
+				"type": "text",
+				"text": expandedText,
+			});
+		}
 		this.#text = "";
 	}
 
@@ -2288,6 +2290,9 @@ export class LuxPicoparser {
 			this.#doParseByState();
 		} else if (this.#error == null && this.#depth !== 0) {
 			this.#error = this.#depthError();
+		} else if (this.#error == null) {
+			// if we still have any text, push it
+			this.#setTokensToPushText();
 		}
 	}
 
