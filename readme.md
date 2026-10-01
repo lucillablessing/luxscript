@@ -89,8 +89,10 @@ await Renderer.runSite(
 	<li><a href="tutorial/00-why.md">why?</a></li>
 	<li><a href="tutorial/01-the-basics.md">the basics</a></li>
 	<li><a href="tutorial/02-adding-props.md">adding props</a></li>
+	<li><a href="tutorial/03-passing-children.md">passing children</a></li>
 	<li><a href="tutorial/05-the-underscore-directive.md">the <code>_</code> directive</a></li>
 	<li><a href="tutorial/12-using-luxscript-without-jsx.md">using luxscript without JSX</a></li>
+	<li><a href="tutorial/14-builtin-components.md">built-in components</a></li>
 	<li><a href="tutorial/15-the-traverser-class.md">the <code>Traverser</code> class</a></li>
 	<li><a href="tutorial/17-recipes.md">recipes</a></li>
 </ol>

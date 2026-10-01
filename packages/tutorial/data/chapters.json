@@ -16,6 +16,10 @@
 		"filename": "02-adding-props",
 		"title":    "adding props"
 	},
+	"03": {
+		"filename": "03-passing-children",
+		"title":    "passing children"
+	},
 	"05": {
 		"filename": "05-the-underscore-directive",
 		"title":    "the <code>_</code> directive"
@@ -23,6 +27,10 @@
 	"12": {
 		"filename": "12-using-luxscript-without-jsx",
 		"title":    "using luxscript without JSX"
+	},
+	"14": {
+		"filename": "14-builtin-components",
+		"title":    "built-in components"
 	},
 	"15": {
 		"filename": "15-the-traverser-class",

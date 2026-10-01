@@ -1,4 +1,4 @@
-import Lux                      from "luxscript";
+import Lux, { If }              from "luxscript";
 import { usePagesContext }      from "../contexts/pages-context.tsx";
 import { useSinglePageContext } from "../contexts/single-page-context.tsx";
 import { chapterRelativePath }  from "../helpers/path.ts";
@@ -45,11 +45,11 @@ const Cf: Lux.Component<Cf.Props> = async ({
 		undefined
 	);
 	return (
-		href == null ? null : (
+		<If true={href != null}>
 			<a href={href} {...lux.directives}>
 				{lux.children}
 			</a>
-		)
+		</If>
 	);
 };
 

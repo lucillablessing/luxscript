@@ -38,6 +38,9 @@
 		it has a core which is runtime-engine-agnostic. it just generates HTML strings; how you write them to files is up to you.
 	</li>
 	<li>
+		it supports <code>async</code> out of the box, and doesn't suffer from <a href="https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function">the function-coloring problem</a> – you can embed async components inside sync ones no problem, and async-ness doesn't cascade upwards.
+	</li>
+	<li>
 		it doesn't use any global variables: all state is stored internally in <code>Renderer</code> class instances, letting you run as many of them as you want in parallel.
 	</li>
 	<li>

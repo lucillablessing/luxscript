@@ -51,9 +51,9 @@ const Chapter01: Lux.Page = () => {
 				write <code>&lt;Component/&gt;</code>, not <code>Component()</code>. luxscript components are lazy –
 				their functions only get called when the renderer decides it needs to render them – and
 				<em _="<">need</em> to be lazy for its various features to work correctly, such as
-				<Cf _="<" at="functionColors">the ability to embed async components in sync ones</Cf>. if you're using
-				TypeScript and have typed your component as <code>Lux.Component</code>, it won't even be possible to
-				call them yourself.
+				<Cf _="<" at="functionColors">solving the function-coloring problem</Cf>. if you're using TypeScript
+				and have typed your component as <code>Lux.Component</code>, it won't even be possible to call them
+				yourself.
 			</p>
 			<p _="=">
 				it's <strong>strongly recommended</strong> to give your components names in PascalCase, or at least

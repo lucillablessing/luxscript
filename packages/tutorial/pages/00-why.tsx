@@ -53,6 +53,11 @@ const Chapter00: Lux.Page = () => {
 					to files is up to you.
 				</li>
 				<li _="=">
+					it supports <code>async</code> out of the box, and doesn't suffer from
+					<Cf _="<" at="functionColors">the function-coloring problem</Cf> – you can embed async components
+					inside sync ones no problem, and async-ness doesn't cascade upwards.
+				</li>
+				<li _="=">
 					it doesn't use any global variables: all state is stored internally in <code>Renderer</code> class
 					instances, letting you run as many of them as you want in parallel.
 				</li>
