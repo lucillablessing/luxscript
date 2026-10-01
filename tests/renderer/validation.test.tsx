@@ -45,6 +45,18 @@ describe("the luxscript settings object", () => {
 		"\n\r",
 		"\n\n",
 	] as const;
+	const validDocumentModes = [
+		"html",
+		"text",
+	] as const;
+	const invalidDocumentModes = [
+		"xml",
+		"json",
+		"raw",
+		"binary",
+		false,
+		true,
+	] as const;
 	const validTrailingSlashModes = [
 		"compact",
 		"comfortable",
@@ -133,6 +145,25 @@ describe("the luxscript settings object", () => {
 				},
 			)),
 			...invalidBooleans.map(it => t.test(
+				`rejects ${JSON.stringify(it)}`,
+				async () => {
+					// @ts-expect-error
+					await assertInvalidSetting(key, it);
+				},
+			)),
+		]);
+	});
+
+	it("validates `documentMode`", async t => {
+		const key = "documentMode";
+		await Promise.all([
+			...validDocumentModes.map(it => t.test(
+				`accepts ${JSON.stringify(it)}`,
+				async () => {
+					await assertValidSetting(key, it);
+				},
+			)),
+			...invalidDocumentModes.map(it => t.test(
 				`rejects ${JSON.stringify(it)}`,
 				async () => {
 					// @ts-expect-error

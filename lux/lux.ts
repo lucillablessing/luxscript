@@ -2327,6 +2327,7 @@ export type LuxHtmlMode = (
 	| "escapableRawText"
 	| "comment"
 	| "foreign"
+	| "text"
 );
 
 type LuxParentList  = List.List<LuxNodeInterface>;
@@ -2466,13 +2467,14 @@ const AfterVirtual = {
 
 
 export abstract class LuxTraverser<T> {
-	readonly #id:  symbol                 = Symbol();
-	#htmlModeList: List.List<LuxHtmlMode> = List.of("normal");
-	#parentList:   LuxParentList          = List.empty();
+	readonly #id:  symbol                  = Symbol();
+	#parentList:   LuxParentList           = List.empty();
+	#htmlModeList: List.List<LuxHtmlMode>;
 	state:         T;
 
-	constructor(initialState: T) {
-		this.state = initialState;
+	constructor(initialState: T, mode: LuxHtmlMode) {
+		this.#htmlModeList = List.of(mode);
+		this.state         = initialState;
 	}
 
 
@@ -2492,21 +2494,28 @@ export abstract class LuxTraverser<T> {
 
 
 	#setHtmlModeListToPush(node: LuxNodeInterface): void {
-		const modeToPush = LuxTraverser.#getHtmlMode(node);
-		if (modeToPush != null) {
-			this.#htmlModeList = List.cons(modeToPush, this.#htmlModeList);
+		if (this.htmlMode !== "text") {
+			const modeToPush = LuxTraverser.#getHtmlMode(node);
+			if (modeToPush != null) {
+				this.#htmlModeList = List.cons(
+					modeToPush,
+					this.#htmlModeList,
+				);
+			}
 		}
 	}
 
 
 	#setHtmlModeListToPop(node: LuxNodeInterface): void {
-		const modeToPop = LuxTraverser.#getHtmlMode(node);
-		if (modeToPop != null) {
-			const [modeListHead, modeListTail] = this.#htmlModeList;
-			if (modeListHead !== modeToPop || modeListTail == null) {
-				panic(LuxParadox.asymmetricHtmlModeList());
-			} else {
-				this.#htmlModeList = modeListTail;
+		if (this.htmlMode !== "text") {
+			const modeToPop = LuxTraverser.#getHtmlMode(node);
+			if (modeToPop != null) {
+				const [modeListHead, modeListTail] = this.#htmlModeList;
+				if (modeListHead !== modeToPop || modeListTail == null) {
+					panic(LuxParadox.asymmetricHtmlModeList());
+				} else {
+					this.#htmlModeList = modeListTail;
+				}
 			}
 		}
 	}
@@ -2541,13 +2550,21 @@ export abstract class LuxTraverser<T> {
 	}
 
 
-	async #asyncDoRunCallback(
-		frame: LuxTraverserCallbackFrame,
-	): Promise<void> {
-		// this.run(frame) updates the internal state.
-		// to signal an error during traversal, .run() can either throw
-		// or return a failed promise.
-		await this.run(frame);
+	#asyncDoCheckValidity(frame: LuxTraverserCallbackFrame): Promise<void> {
+		const { at, it } = frame;
+		if (
+			this.htmlMode === "text" && (
+				at === "atomic"  ||
+				at === "comment" ||
+				at === "doctype"
+			)
+		) {
+			return Fail(LuxError.htmlSpecificNodeInTextMode({
+				"shallowNode": drawChildrenShallowly(it),
+			}));
+		} else {
+			return Ok(undefined);
+		}
 	}
 
 
@@ -2585,6 +2602,17 @@ export abstract class LuxTraverser<T> {
 				return Ok(undefined);
 			}
 		}
+	}
+
+
+	async #asyncDoRunCallback(
+		frame: LuxTraverserCallbackFrame,
+	): Promise<void> {
+		await this.#asyncDoCheckValidity(frame);
+		// this.run(frame) updates the internal state.
+		// to signal an error during traversal, .run() can either throw
+		// or return a failed promise.
+		await this.run(frame);
 	}
 
 
@@ -2763,12 +2791,18 @@ export abstract class LuxTraverser<T> {
 
 
 
+const DocumentModes = [
+	"html",
+	"text",
+] as const;
+
 const TrailingSlashModes = [
 	"compact",
 	"comfortable",
 	"spacious",
 ] as const;
 
+type LuxDocumentMode      = (typeof DocumentModes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
 type LuxHtmlEscapes = Record<string, string>;
@@ -2776,6 +2810,7 @@ type LuxHtmlEscapes = Record<string, string>;
 type LuxSettingsInterface = {
 	additionalEscapes:     LuxHtmlEscapes;
 	allCapsDoctype:        boolean;
+	documentMode:          LuxDocumentMode;
 	finalNewline:          boolean;
 	htmlVoidTrailingSlash: boolean;
 	indentationString:     string;
@@ -2790,6 +2825,7 @@ export type LuxPartialSettingsInterface = Partial<LuxSettingsInterface>;
 const DefaultSettings: LuxSettingsInterface = {
 	additionalEscapes:     {},
 	allCapsDoctype:        true,
+	documentMode:          "html",
 	finalNewline:          true,
 	htmlVoidTrailingSlash: true,
 	indentationString:     "\t",
@@ -2826,6 +2862,7 @@ function validateCharacterReference(pair: unknown): boolean {
 class LuxSettings implements LuxSettingsInterface {
 	readonly additionalEscapes:     LuxHtmlEscapes;
 	readonly allCapsDoctype:        boolean;
+	readonly documentMode:          LuxDocumentMode;
 	readonly finalNewline:          boolean;
 	readonly htmlVoidTrailingSlash: boolean;
 	readonly indentationString:     string;
@@ -2838,6 +2875,7 @@ class LuxSettings implements LuxSettingsInterface {
 		const that = LuxSettings.init(settings);
 		this.additionalEscapes     = that.additionalEscapes;
 		this.allCapsDoctype        = that.allCapsDoctype;
+		this.documentMode          = that.documentMode;
 		this.finalNewline          = that.finalNewline;
 		this.htmlVoidTrailingSlash = that.htmlVoidTrailingSlash;
 		this.indentationString     = that.indentationString;
@@ -2851,6 +2889,7 @@ class LuxSettings implements LuxSettingsInterface {
 	static schema: Schema.Validator = (
 		Schema.shape({
 			allCapsDoctype:        Schema.boolean,
+			documentMode:          Schema.oneOf(DocumentModes),
 			finalNewline:          Schema.boolean,
 			htmlVoidTrailingSlash: Schema.boolean,
 			indentationString:     Schema.match(/^(?:\x20*|\t)$/),
@@ -3027,6 +3066,16 @@ const DefaultMetadata = {
 	"outerRight":       false,
 	"newline":          false,
 } as const satisfies Omit<LuxNodeMetadata, "layout">;
+
+
+function initialHtmlMode(settings: LuxSettingsInterface): LuxHtmlMode {
+	const documentMode    = settings.documentMode;
+	return (
+		documentMode === "html" ? "normal" :
+		documentMode === "text" ? "text" :
+		unreachable(documentMode)
+	);
+}
 
 
 function checkPropName({
@@ -3510,8 +3559,9 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 	#indentation:                number = 0;
 
 	constructor(settings?: Partial<LuxSettingsInterface> | undefined) {
-		super([]);
-		this.#settings          = new LuxSettings(settings);
+		const fullSettings = new LuxSettings(settings);
+		super([], initialHtmlMode(fullSettings));
+		this.#settings          = fullSettings;
 		this.#settingsWereEmpty = settings == null || Record.isEmpty(settings);
 	}
 
@@ -3627,6 +3677,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 	#doAtText(text: string | number | bigint): void {
 		const stringText = String(text);
 		const escaped    = (
+			this.htmlMode !== "text"    &&
 			this.htmlMode !== "rawText" &&
 			this.htmlMode !== "comment"
 		);
@@ -4277,6 +4328,17 @@ class LuxError extends LuxErrorOrParadox {
 		"```\n" +
 		"{{fn|S}}\n" +
 		"```",
+	);
+
+
+	static htmlSpecificNodeInTextMode: LuxErrorOf<{
+		"shallowNode": string;
+	}> = luxErrorOf(
+		"an HTML-specific element (HTML element, comment node, or " +
+		"doctype node) was found in the node tree, but luxscript is " +
+		"running in text mode, which disallows HTML-specific elements." +
+		"the following node would have been rendered:\n" +
+		"{{shallowNode|s}}",
 	);
 
 
