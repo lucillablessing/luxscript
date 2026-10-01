@@ -2,6 +2,6 @@ import Lux from "luxscript";
 
 
 
-const Chapter17: Lux.Page = () => null;
+const Chapter15: Lux.Page = () => null;
 
-export default Chapter17;
+export default Chapter15;

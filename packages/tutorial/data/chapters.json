@@ -12,6 +12,14 @@
 		"filename": "01-the-basics",
 		"title":    "the basics"
 	},
+	"05": {
+		"filename": "05-the-underscore-directive",
+		"title":    "the <code>_</code> directive"
+	},
+	"12": {
+		"filename": "12-using-luxscript-without-jsx",
+		"title":    "using luxscript without JSX"
+	},
 	"15": {
 		"filename": "15-the-traverser-class",
 		"title":    "the <code>Traverser</code> class"

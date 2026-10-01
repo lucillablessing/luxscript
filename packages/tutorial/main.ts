@@ -20,9 +20,11 @@ await async function(): Promise<void> {
 					"chapter": value,
 					"places":  places,
 				});
-				const component: Lux.Component = (
-					await import(sourcePath)
-				)["default"];
+				const {
+					default: component,
+				}: {
+					default: Lux.Component;
+				} = await import(sourcePath);
 				return [targetPath, component] as const;
 			}),
 		),

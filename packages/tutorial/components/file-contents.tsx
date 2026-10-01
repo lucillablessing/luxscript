@@ -16,8 +16,8 @@ const FileContents: Lux.Component<FileContents.Props> = async ({
 	at,
 }, lux) => {
 	const { baseDirectory } = await useSinglePageContext(lux);
-	const fullPath = path.resolve(baseDirectory, at);
-	const fileContents = (
+	const fullPath          = path.resolve(baseDirectory, at);
+	const fileContents      = (
 		(await files.readFile(fullPath, "utf-8"))
 		.split(/\r?\n/)
 		.slice(0, -1)

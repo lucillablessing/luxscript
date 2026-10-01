@@ -4,7 +4,6 @@ import Cf           from "../components/cf.tsx";
 import CodeBlock    from "../components/code-block.tsx";
 import Toc          from "../components/toc.tsx";
 import ReadmeLayout from "../layouts/readme-layout.tsx";
-import Hello        from "../examples/hello.tsx";
 
 
 
@@ -59,9 +58,7 @@ const Readme: Lux.Page = () => {
 				<code _="<">node path/to/your/script.js</code>. it should write a file with the following contents:
 			</p>
 			<Blank/>
-			<CodeBlock language="html">
-				<Hello/>
-			</CodeBlock>
+			<CodeBlock evaluate file="../examples/hello.tsx" language="html" />
 			<p _="=">
 				if this worked for you, yay! you have working luxscript!
 			</p>

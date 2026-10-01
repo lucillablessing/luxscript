@@ -6,12 +6,12 @@
 	<b>luxscript</b> is a minimal static site generator.
 </p>
 <p>
-	it doesn't parse Markdown or any templating language, doesn't walk your site directory with a glob, doesn't optimize your images, and doesn't add predefined bloat to your HTML. it simply defines components, layouts, and pages as plain JavaScript functions, and seamlessly integrates with <a href="https://jasonformat.com/wtf-is-jsx/">JSX</a>, <a href="https://www.typescriptlang.org/">TypeScript</a>, and <a href="https://www.typescriptlang.org/docs/handbook/jsx.html">even both at once</a>.
+	it doesn't parse Markdown or any templating language, doesn't walk your site directory with a glob, doesn't optimize your images, and doesn't add predefined bloat to your HTML. it simply defines components, layouts, and pages as plain JavaScript functions, and seamlessly integrates with <a href="https://jasonformat.com/wtf-is-jsx">JSX</a>, <a href="https://www.typescriptlang.org">TypeScript</a>, and <a href="https://www.typescriptlang.org/docs/handbook/jsx.html">even both at once</a>.
 </p>
 
 <h2>quick start</h2>
 <p>
-	below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be using JSX and TypeScript, and additionally assumes you have <a href="https://www.npmjs.com/">npm</a> and <a href="https://nodejs.org/">Node.js</a> installed.
+	below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be using JSX and TypeScript, and additionally assumes you have <a href="https://www.npmjs.com">npm</a> and <a href="https://nodejs.org">Node.js</a> installed.
 </p>
 <p>
 	to start, add luxscript as a dev dependency: <code>npm install --save-dev luxscript</code>. then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
@@ -91,6 +91,8 @@ await Renderer.runSite(
 <ol start="0">
 	<li><a href="tutorial/00-why.md">why?</a></li>
 	<li><a href="tutorial/01-the-basics.md">the basics</a></li>
+	<li><a href="tutorial/05-the-underscore-directive.md">the &lt;code&gt;_&lt;/code&gt; directive</a></li>
+	<li><a href="tutorial/12-using-luxscript-without-jsx.md">using luxscript without JSX</a></li>
 	<li><a href="tutorial/15-the-traverser-class.md">the &lt;code&gt;Traverser&lt;/code&gt; class</a></li>
 	<li><a href="tutorial/17-recipes.md">recipes</a></li>
 </ol>

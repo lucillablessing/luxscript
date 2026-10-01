@@ -9,18 +9,15 @@ namespace CodeBlockPath {
 	export type Props = Lux.Types.Undepartial<{
 		"file"?:     string;
 		"language"?: PathPatternKey;
-		"showPath"?: boolean;
 	}>;
 }
 
 const CodeBlockPath: Lux.Component<CodeBlockPath.Props> = async ({
 	file,
 	language,
-	showPath = false,
 }, lux) => {
 	const { pathPatterns } = await usePagesContext(lux);
 	const printedPath = (
-		!showPath                      ||
 		file == null                   ||
 		language == null               ||
 		pathPatterns[language] == null ?
