@@ -28,6 +28,10 @@
 		"filename": "05-the-underscore-directive",
 		"title":    "the <code>_</code> directive"
 	},
+	"06": {
+		"filename": "06-the-colon-directives",
+		"title":    "the colon directives"
+	},
 	"12": {
 		"filename": "12-using-luxscript-without-jsx",
 		"title":    "using luxscript without JSX"
