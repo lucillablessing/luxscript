@@ -1,5 +1,6 @@
 {
 	"astro":               "https://astro.build",
+	"bem":                 "https://bem.info/en/methodology/naming-convention/",
 	"erasable":            "https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly",
 	"functionColors":      "https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function",
 	"hyperscript":         "https://hyperscript.org",
@@ -7,6 +8,7 @@
 	"jsx":                 "https://jasonformat.com/wtf-is-jsx",
 	"jsxAintHtml":         "https://react.dev/learn#writing-markup-with-jsx",
 	"jsxIgnoresSpace":     "https://stackoverflow.com/questions/32686728/how-to-avoid-jsx-component-from-condensing-when-react-js-rendering-it",
+	"jsxNoClassAttribute": "https://stackoverflow.com/questions/46989454/class-vs-classname-in-react-16",
 	"node":                "https://nodejs.org",
 	"nodeModules":         "https://www.reddit.com/r/ProgrammerHumor/comments/6s0wov/heaviest_objects_in_the_universe",
 	"noUniversalTypes":    "https://github.com/microsoft/TypeScript/issues/17574",
@@ -14,6 +16,7 @@
 	"reactChildren":       "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children",
 	"reactComponents":     "https://react.dev/learn#components",
 	"reactProps":          "https://react.dev/learn/passing-props-to-a-component",
+	"reactSpace":          "https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx",
 	"readonly":            "https://github.com/Microsoft/TypeScript/issues/13347",
 	"reduplication":       "https://en.wikipedia.org/wiki/Reduplication",
 	"renderNotCall":       "https://react.dev/reference/rules/react-calls-components-and-hooks#never-call-component-functions-directly",
