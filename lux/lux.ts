@@ -940,11 +940,16 @@ type LuxDirectivesRemovedFrom<
 	P extends Props = Props,
 > = Omit<P, LuxDirectivesKeys>;
 
-const DirectivesSlotRegex = /[&*]\+*/;
+const DirectiveEscapablePropNameRegex = /^_(?:_+|.*?:.*)$/;
+const DirectivesSlotRegex             = /[&*]\+*/;
 
 
-function isDirectiveKeyShaped(key: string): boolean {
-	return key === "_" || key.includes(":");
+function directiveEscape(key: string): string {
+	return (
+		DirectiveEscapablePropNameRegex.test(key) ?
+		Text.deprefix(key, "_") :
+		key
+	);
 }
 
 
@@ -3215,16 +3220,8 @@ async function propChunks({
 	} else {
 		const drawnProps = await Promise.all(
 			sortProps(props)
-			.map<[string, unknown]>(([key, value]) => {
-				const keyMinusUnderscore = Text.deprefix("_", key);
-				return (
-					isDirectiveKeyShaped(keyMinusUnderscore) ?
-					[keyMinusUnderscore, value] :
-					[key, value]
-				);
-			})
 			.map(([key, value]) => propChunk({
-				"name":  key,
+				"name":  directiveEscape(key),
 				"tag":   tag,
 				"value": value,
 			}))
