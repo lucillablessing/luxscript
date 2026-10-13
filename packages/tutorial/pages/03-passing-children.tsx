@@ -1,7 +1,7 @@
 import Lux           from "luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
-import CodeBlock     from "../components/code-block.tsx";
+import DualCodeBlock from "../components/dual-code-block.tsx";
 import ChapterLayout from "../layouts/chapter-layout.tsx";
 
 
@@ -24,7 +24,7 @@ const Chapter03: Lux.Page = () => {
 				if all you're looking to do is to pass children down, this is all you need to know:
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/basic-layout.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/basic-layout.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				(luxscript also provides the type aliases <code>Lux.Layout</code> and <code>Lux.Page</code>, if that's
 				your cup of tea! they both mean the same as <code>Lux.Component</code>. also, note the built-in
@@ -86,7 +86,7 @@ const Chapter03: Lux.Page = () => {
 				here's a somewhat contrived example of a component that echoes only its primitive children:
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/only-primitives.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/only-primitives.tsx" first="tsx" then="html" showPath />
 			<h2>the render pattern</h2>
 			<p _="=">
 				as mentioned, functions are allowed in JSX trees so they can be passed to <em>custom</em> components
@@ -98,7 +98,7 @@ const Chapter03: Lux.Page = () => {
 				evaluation of components to delay evaluating a node:
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/suspend.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/suspend.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				(the reason this works is that function components are only called when they need to be rendered. as a
 				rule of thumb, you can think of <code>&lt;Component/&gt;</code> as basically a lazy-evaluated version
@@ -176,7 +176,7 @@ const Chapter03: Lux.Page = () => {
 				<Cf _="<~" chapterN="14">luxscript's own <code>&lt;Each/&gt;</code> component</Cf>:
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/simple-each.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/simple-each.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				luckily, components that truly need to be generic are very rare. but if you ever find yourself in the
 				situation to define one, now you know how.

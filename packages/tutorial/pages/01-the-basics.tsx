@@ -2,6 +2,7 @@ import Lux           from "luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
 import CodeBlock     from "../components/code-block.tsx";
+import DualCodeBlock from "../components/dual-code-block.tsx";
 import ChapterLayout from "../layouts/chapter-layout.tsx";
 
 
@@ -36,7 +37,7 @@ const Chapter01: Lux.Page = () => {
 				<code _="<">&lt;Component/&gt;</code>.
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/three-hellos.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/three-hellos.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				(you don't have to <code>export default</code> your components, nor do you have to name them. I do the
 				latter throughout examples in this documentation for two reasons: firstly, because TypeScript has no
@@ -77,7 +78,7 @@ const Chapter01: Lux.Page = () => {
 				alphabetically, but with some exceptions for a more natural order):
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/disabled-button.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/disabled-button.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				note that the exact formatting of the source was ignored in the output. this is an inherent
 				consequence of “delegating” the parsing to TypeScript's JSX parser, which
@@ -93,7 +94,7 @@ const Chapter01: Lux.Page = () => {
 				luxscript also knows the void elements of HTML:
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/picture-with-script.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/picture-with-script.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				note that <code>&lt;img&gt;</code> was written with an end tag in the JSX, but was printed as a void
 				element in the HTML. on the flipside, <code>&lt;script&gt;</code> was outputted with an end tag,

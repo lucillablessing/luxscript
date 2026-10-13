@@ -10,11 +10,10 @@ import FileContents  from "../components/file-contents.tsx";
 
 
 namespace CodeBlock {
-	export type Props = CodeBlockPath.Props & {
-		"evaluate"?:       boolean;
-		"showPath"?:       boolean;
-		"thenEvaluateAs"?: CodeBlockPath.Props["language"];
-	};
+	export type Props = CodeBlockPath.Props & Lux.Types.Undepartial<{
+		"evaluate"?: boolean;
+		"showPath"?: boolean;
+	}>;
 }
 
 const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
@@ -22,7 +21,6 @@ const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
 	file,
 	language,
 	showPath = false,
-	thenEvaluateAs,
 }, lux) => {
 	const fence         = "```";
 	const startingFence = `${fence}${language ?? ""}`;
@@ -48,9 +46,6 @@ const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
 				</Else>
 			</If>
 			{endingFence}
-			<If true={thenEvaluateAs != null}>
-				<CodeBlock evaluate file={file} language={thenEvaluateAs} />
-			</If>
 		</_>
 	);
 };

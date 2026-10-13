@@ -2,6 +2,7 @@
 	"astro":               "https://astro.build",
 	"erasable":            "https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly",
 	"functionColors":      "https://journal.stuffwithstuff.com/2015/02/01/what-color-is-your-function",
+	"hyperscript":         "https://hyperscript.org",
 	"invisibleAttributes": "https://www.typescriptlang.org/docs/handbook/jsx.html#attribute-type-checking",
 	"jsx":                 "https://jasonformat.com/wtf-is-jsx",
 	"jsxAintHtml":         "https://react.dev/learn#writing-markup-with-jsx",

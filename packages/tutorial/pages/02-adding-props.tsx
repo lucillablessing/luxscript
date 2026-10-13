@@ -1,7 +1,7 @@
 import Lux           from "luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
-import CodeBlock     from "../components/code-block.tsx";
+import DualCodeBlock from "../components/dual-code-block.tsx";
 import ChapterLayout from "../layouts/chapter-layout.tsx";
 
 
@@ -68,7 +68,7 @@ const Chapter02: Lux.Page = () => {
 				here's what this all looks like, put together:
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/progress-bars.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/progress-bars.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				with custom components, you aren't just limited to strings and <code>true</code> as the possible types
 				of your prop values: you can pass any JavaScript expression by enclosing it in curly braces. in
@@ -76,7 +76,7 @@ const Chapter02: Lux.Page = () => {
 				or as a child to a non-empty node.
 			</p>
 			<Blank/>
-			<CodeBlock file="../examples/progress-bars-dynamic.tsx" language="tsx" showPath thenEvaluateAs="html" />
+			<DualCodeBlock file="../examples/progress-bars-dynamic.tsx" first="tsx" then="html" showPath />
 			<p _="=">
 				in fact, as you saw in the example just above, even HTML elements aren't limited to only strings and
 				<code _="<">true</code> as attributes! they can actually take any <i>primitive</i>, which luxscript

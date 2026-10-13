@@ -20,6 +20,10 @@
 		"filename": "03-passing-children",
 		"title":    "passing children"
 	},
+	"04": {
+		"filename": "04-directives",
+		"title":    "directives"
+	},
 	"05": {
 		"filename": "05-the-underscore-directive",
 		"title":    "the <code>_</code> directive"
