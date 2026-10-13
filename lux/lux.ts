@@ -947,7 +947,7 @@ const DirectivesSlotRegex             = /[&*]\+*/;
 function directiveEscape(key: string): string {
 	return (
 		DirectiveEscapablePropNameRegex.test(key) ?
-		Text.deprefix(key, "_") :
+		Text.deprefix("_", key) :
 		key
 	);
 }
