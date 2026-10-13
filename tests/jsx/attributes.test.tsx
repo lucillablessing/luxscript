@@ -250,4 +250,74 @@ describe("luxscript rendering", () => {
 			);
 		});
 	});
+
+	it("knows which attribute names should be directive-escaped", async t => {
+		const escapandAttributes = [
+			"__",
+			"___",
+			"____",
+			"_class:list",
+			"_style:set",
+			"_nonexistent:directive_with_moreWeirdThings",
+			"__multiple:underscores",
+			"_:",
+		] as const;
+		const nonEscapandAttributes = [
+			"nonexistent:directive",
+			"_attributeWithoutColon",
+			"__attributeWithStuffAfterUnderscores",
+		] as const;
+		const actuallyDirectives = [
+			"_",
+			"class:list",
+		] as const;
+		const badAttributes = [
+			"_\0",
+			"_directive : with space",
+			"_equals:=",
+		] as const;
+		for (const escapandAttribute of escapandAttributes) {
+			const stringAttribute = JSON.stringify(escapandAttribute);
+			const description     = `escapes ${stringAttribute}`;
+			await t.test(description, async () => {
+				const escapedAttribute = escapandAttribute.slice(1);
+				const expected = (
+					`<meta ${escapedAttribute}="" />\n`
+				);
+				await assertRenders(
+					<meta {...{ [escapandAttribute]: "" }} />,
+					expected,
+				);
+			});
+		}
+		for (const nonEscapandAttribute of nonEscapandAttributes) {
+			const stringAttribute = JSON.stringify(nonEscapandAttribute);
+			const description     = `escapes ${stringAttribute}`;
+			await t.test(description, async () => {
+				const expected = (
+					`<meta ${nonEscapandAttribute}="" />\n`
+				);
+				await assertRenders(
+					<meta {...{ [nonEscapandAttribute]: "" }} />,
+					expected,
+				);
+			});
+		}
+		await t.test("doesn't escape directives", async () => {
+			await assertAllRender(
+				actuallyDirectives.map(it => (
+					<meta {...{ [it]: "" }} />
+				)),
+				'<meta/>\n',
+			);
+		});
+		await t.test("rejects invalid attributes", async () => {
+			await assertAllFailToRender(
+				badAttributes.map(it => (
+					<meta {...{ [it]: "" }} />
+				)),
+				{ "code": "invalidPropName" },
+			);
+		});
+	});
 });
