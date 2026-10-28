@@ -5,11 +5,12 @@ import CodeBlock              from "../components/code-block.tsx";
 
 namespace DualCodeBlock {
 	export type Props = {
-		"file":          CodeBlock.Props["file"];
-		"first":         CodeBlock.Props["language"];
-		"showPath"?:     boolean;
-		"then":          CodeBlock.Props["language"];
-		"alsoShowPath"?: boolean;
+		"file":           CodeBlock.Props["file"];
+		"first":          CodeBlock.Props["language"];
+		"showPath"?:      boolean;
+		"then":           CodeBlock.Props["language"];
+		"alsoShowPath"?:  boolean;
+		"evaluateRawly"?: boolean;
 	};
 }
 
@@ -19,6 +20,7 @@ const DualCodeBlock: Lux.Component<DualCodeBlock.Props> = ({
 	showPath,
 	then,
 	alsoShowPath,
+	evaluateRawly,
 }, lux) => {
 	return (
 		<_ {...Directives.withAnnotationPlus(lux.directives, "|")}>
@@ -29,6 +31,7 @@ const DualCodeBlock: Lux.Component<DualCodeBlock.Props> = ({
 			/>
 			<CodeBlock
 				evaluate
+				evaluateRawly={evaluateRawly}
 				file={file}
 				language={then}
 				showPath={alsoShowPath}

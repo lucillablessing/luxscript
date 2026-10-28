@@ -44,6 +44,14 @@
 		"filename": "09-injecting-raw-html",
 		"title":    "injecting raw HTML"
 	},
+	"10": {
+		"filename": "10-render-functions",
+		"title":    "render functions"
+	},
+	"11": {
+		"filename": "11-renderer-settings",
+		"title":    "renderer settings"
+	},
 	"12": {
 		"filename": "12-using-luxscript-without-jsx",
 		"title":    "using luxscript without JSX"

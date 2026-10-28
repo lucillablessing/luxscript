@@ -96,6 +96,8 @@ await Renderer.runSite(
 	<li><a href="tutorial/07-context.md">context</a></li>
 	<li><a href="tutorial/08-picoparser.md">Picoparser</a></li>
 	<li><a href="tutorial/09-injecting-raw-html.md">injecting raw HTML</a></li>
+	<li><a href="tutorial/10-render-functions.md">render functions</a></li>
+	<li><a href="tutorial/11-renderer-settings.md">renderer settings</a></li>
 	<li><a href="tutorial/12-using-luxscript-without-jsx.md">using luxscript without JSX</a></li>
 	<li><a href="tutorial/14-builtin-components.md">built-in components</a></li>
 	<li><a href="tutorial/15-the-traverser-class.md">the <code>Traverser</code> class</a></li>

@@ -11,13 +11,15 @@ import FileContents  from "../components/file-contents.tsx";
 
 namespace CodeBlock {
 	export type Props = CodeBlockPath.Props & Lux.Types.Undepartial<{
-		"evaluate"?: boolean;
-		"showPath"?: boolean;
+		"evaluate"?:      boolean;
+		"evaluateRawly"?: boolean;
+		"showPath"?:      boolean;
 	}>;
 }
 
 const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
 	evaluate = false,
+	evaluateRawly = false,
 	file,
 	language,
 	showPath = false,
@@ -36,7 +38,7 @@ const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
 			</If>
 			<If true={file != null}>
 				<If true={evaluate}>
-					<Eval file={file ?? ""} />
+					<Eval file={file ?? ""} raw={evaluateRawly} />
 					<Else>
 						<FileContents at={file ?? ""} />
 					</Else>
