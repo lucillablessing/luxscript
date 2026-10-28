@@ -32,6 +32,10 @@
 		"filename": "06-the-colon-directives",
 		"title":    "the colon directives"
 	},
+	"07": {
+		"filename": "07-context",
+		"title":    "context"
+	},
 	"12": {
 		"filename": "12-using-luxscript-without-jsx",
 		"title":    "using luxscript without JSX"

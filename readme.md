@@ -93,6 +93,7 @@ await Renderer.runSite(
 	<li><a href="tutorial/04-directives.md">directives</a></li>
 	<li><a href="tutorial/05-the-underscore-directive.md">the <code>_</code> directive</a></li>
 	<li><a href="tutorial/06-the-colon-directives.md">the colon directives</a></li>
+	<li><a href="tutorial/07-context.md">context</a></li>
 	<li><a href="tutorial/12-using-luxscript-without-jsx.md">using luxscript without JSX</a></li>
 	<li><a href="tutorial/14-builtin-components.md">built-in components</a></li>
 	<li><a href="tutorial/15-the-traverser-class.md">the <code>Traverser</code> class</a></li>
