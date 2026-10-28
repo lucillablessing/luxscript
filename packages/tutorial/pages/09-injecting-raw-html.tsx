@@ -1,7 +1,54 @@
-import Lux from "luxscript";
+import Lux           from "luxscript";
+import Blank         from "../components/blank.tsx";
+import Cf            from "../components/cf.tsx";
+import DualCodeBlock from "../components/dual-code-block.tsx";
+import ChapterLayout from "../layouts/chapter-layout.tsx";
 
 
 
-const Chapter09: Lux.Page = () => null;
+const Chapter09: Lux.Page = () => {
+	return (
+		<ChapterLayout here={import.meta.filename} chapter="09">
+			<p _="=">
+				like almost every static site generator, templating engine, or what have you, luxscript provides a mechanism to
+				include unescaped HTML. <strong>this is almost always a bad idea</strong>, as it obviously completely bypasses
+				luxscript's “smartness” about how to emit HTML that is most likely to be pretty and valid, and you should do it
+				only if there really is no other way to achieve what you want.
+			</p>
+			<p _="=">
+				before you reach for this option:
+			</p>
+			<ul>
+				<li _="~">
+					consider if you can make that portion of HTML with luxscript JSX instead.
+				</li>
+				<li _="~">
+					if not (because it's given as a string), consider if you can use the <Cf chapterN="08">Picoparser</Cf> instead.
+				</li>
+			</ul>
+			<p _="=">
+				if both of these are out of the question, e.g. for use cases like the inclusion of output of third-party tools
+				that generate dense, big HTML (such as <Cf at="katex">KaTeX</Cf>) in your workflow, which would
+				<em _="<">kill</em> performance to picoparse, then you could consider this option. the risk is not as terrible as
+				it would be if luxscript were a frontend framework, since then you could be juggling <em>user input</em> (the
+				horror!), whereas here, hopefully, all the input comes directly or indirectly from you. still, if you don't know
+				what you're doing, there's a high chance you'll create invalid or at least ugly HTML by accident.
+			</p>
+			<p _="=">
+				to inject raw HTML, use the <code>unsafe</code> function. unlike you might expect, it doesn't take the HTML string
+				as an argument; rather, you pass it a <em>function</em>, which accepts a raw HTML factory – a function that
+				enchants a string with a spell that prevents it from being HTML-escaped – as its only argument, and whatever you
+				create in this function using the factory is what will be rendered. this factory is not available as an import;
+				it can only be reached using this one extra layer of wrapping in <code>unsafe</code>. in other words, call
+				<code _="<">unsafe(f)</code> and it will render <code>f(rawHtml)</code>, where <code>rawHtml</code> is the raw
+				HTML factory. the idea with the extra layer of wrapping is that it's designed to resemble
+				<Cf _="<~" at="rustUnsafe">Rust's <code>unsafe</code> blocks</Cf>, in order to make you delimit more clearly
+				exactly where you're being unsafe. here's an example:
+			</p>
+			<Blank/>
+			<DualCodeBlock file="../examples/ugly-html.tsx" first="tsx" then="html" showPath />
+		</ChapterLayout>
+	);
+};
 
 export default Chapter09;
