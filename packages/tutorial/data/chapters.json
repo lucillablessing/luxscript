@@ -36,6 +36,14 @@
 		"filename": "07-context",
 		"title":    "context"
 	},
+	"08": {
+		"filename": "08-picoparser",
+		"title":    "Picoparser"
+	},
+	"09": {
+		"filename": "09-injecting-raw-html",
+		"title":    "injecting raw HTML"
+	},
 	"12": {
 		"filename": "12-using-luxscript-without-jsx",
 		"title":    "using luxscript without JSX"

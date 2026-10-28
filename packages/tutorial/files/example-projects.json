@@ -1,0 +1,10 @@
+{
+	"luxscript": {
+		"title": "luxscript",
+		"blurb": "I made an <Bold>amazing</Bold> minimal SSG."
+	},
+	"some-other-project": {
+		"title": "Some Other Project",
+		"blurb": "I did something <Emphasis>else</Emphasis> for once!"
+	}
+}
