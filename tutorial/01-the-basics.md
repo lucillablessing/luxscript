@@ -115,6 +115,9 @@ export default HtmlEscaping;
 <button data-script="on click put &quot;hello &amp; howdy!&quot; into me"></button>
 ```
 <p>
+	note that luxscript handles the escaping of <code>&amp;</code> “smartly”: if it's part of a valid character reference, it will be left intact; otherwise, it will be escaped to <code>&amp;amp;</code>. this makes the encoding idempotent, and in the majority of cases is a more useful option than always encoding <code>&amp;</code>.
+</p>
+<p>
 	luxscript also knows the void elements of HTML:
 </p>
 

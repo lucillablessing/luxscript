@@ -102,6 +102,12 @@ const Chapter01: Lux.Page = () => {
 			<Blank/>
 			<DualCodeBlock file="../examples/html-escaping.tsx" first="tsx" then="html" showPath />
 			<p _="=">
+				note that luxscript handles the escaping of <code>&amp;</code> “smartly”: if it's part of a valid
+				character reference, it will be left intact; otherwise, it will be escaped to
+				<code _="<">{"&amp;amp;"}</code>. this makes the encoding idempotent, and in the majority of cases is
+				a more useful option than always encoding <code>&amp;</code>.
+			</p>
+			<p _="=">
 				luxscript also knows the void elements of HTML:
 			</p>
 			<Blank/>
@@ -120,17 +126,17 @@ const Chapter01: Lux.Page = () => {
 			<p _="=">
 				finally, luxscript knows about the <i>raw text elements</i> (<code>&lt;script&gt;</code> and
 				<code _="<">&lt;style&gt;</code>), <i>escapable raw text elements</i> (<code>&lt;title&gt;</code> and
-				<code _="<">&lt;textarea&gt;</code>), and a <em>little</em> about <i>foreign elements</i>. specifically,
-				it knows that the <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> elements contain foreign
-				elements inside of themselves, and in fact assumes that elements are foreign if and only if they are one
-				of those two elements or a descendant of them. as with void elements, special rendering rules apply to
-				all these element classes:
+				<code _="<">&lt;textarea&gt;</code>), and a <em>little</em> about <i>foreign elements</i>.
+				specifically, it knows that the <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> elements
+				contain foreign elements inside of themselves, and in fact assumes that elements are foreign if and
+				only if they are one of those two elements or a descendant of them. as with void elements, special
+				rendering rules apply to all these element classes:
 			</p>
 			<ul>
 				<li>
-					raw and escapable raw text elements can't contain other elements as children, and luxscript will report
-					an error in such a case (they still can contain text, though); the former will additionally not
-					HTML-escape their contents;
+					raw and escapable raw text elements can't contain other elements as children, and luxscript will
+					report an error in such a case (they still can contain text, though); the former will additionally
+					not HTML-escape their contents;
 				</li>
 				<li>
 					foreign elements will render as self-closing by default if and only if they're empty.
