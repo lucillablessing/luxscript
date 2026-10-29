@@ -91,6 +91,30 @@ export default DisabledButton;
 	note that the exact formatting of the source was ignored in the output. this is an inherent consequence of “delegating” the parsing to TypeScript's JSX parser, which <a href="https://stackoverflow.com/questions/32686728/how-to-avoid-jsx-component-from-condensing-when-react-js-rendering-it">throws away such information</a>. but it's also intentional: it allows you to format your code independently of your output, while still allowing you to control your output's formatting. <a href="05-the-underscore-directive.md">more on that later</a>. (also note that luxscript can distinguish between boolean attributes like <code>disabled</code> and value attributes like <code>type</code>: attributes without a value are transpiled in JSX to a property with value <code>true</code>, and luxscript's renderer correctly recognizes that case and writes a boolean attribute in the target HTML.)
 </p>
 <p>
+	both text content and attributes of HTML elements are properly escaped. by default, they both use the minimal possible escaping strategy (HTML text only escapes <code>&lt;</code> to <code>&amp;lt;</code> and <code>&amp;</code> to <code>&amp;amp;</code>; attributes only escape  <code>"</code> to <code>&amp;quot;</code> and <code>&amp;</code> to <code>&amp;amp;</code>), but you can also set up additional escaping if you want, such as <code>&gt;</code> to <code>&amp;gt;</code> if you seek balance. see <a href="11-renderer-settings.md">the chapter on renderer settings</a> for an explanation of how.
+</p>
+
+```tsx
+// ../examples/html-escaping.tsx
+
+import Lux from "luxscript";
+
+const HtmlEscaping: Lux.Component = () => {
+	return (
+		<>
+			<p>{"π < τ & 0 < 1"}</p>
+			<button data-script={"on click put \"hello & howdy!\" into me"}></button>
+		</>
+	);
+};
+
+export default HtmlEscaping;
+```
+```html
+<p>π &lt; τ &amp; 0 &lt; 1</p>
+<button data-script="on click put &quot;hello &amp; howdy!&quot; into me"></button>
+```
+<p>
 	luxscript also knows the void elements of HTML:
 </p>
 
@@ -123,3 +147,43 @@ export default Picture;
 <p>
 	note that <code>&lt;img&gt;</code> was written with an end tag in the JSX, but was printed as a void element in the HTML. on the flipside, <code>&lt;script&gt;</code> was outputted with an end tag, despite appearing in the JSX as a self-closing tag. this is because JSX doesn't have the concept of void elements (in JSX, like XML, a self-closing tag is equivalent to a start tag immediately followed by the matching end tag). in fact, it's quite idiomatic in JSX to use the self-closing notation for non-void elements as a shorthand for empty elements, so dig in! also, note that if you <em>do</em> attempt to pass children to an HTML void element (like <code>&lt;br&gt;some text&lt;/br&gt;</code>), luxscript will recognize that and report an error.
 </p>
+<p>
+	finally, luxscript knows about the <i>raw text elements</i> (<code>&lt;script&gt;</code> and <code>&lt;style&gt;</code>), <i>escapable raw text elements</i> (<code>&lt;title&gt;</code> and <code>&lt;textarea&gt;</code>), and a <em>little</em> about <i>foreign elements</i>. specifically, it knows that the <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> elements contain foreign elements inside of themselves, and in fact assumes that elements are foreign if and only if they are one of those two elements or a descendant of them. as with void elements, special rendering rules apply to all these element classes:
+</p>
+<ul>
+	<li>raw and escapable raw text elements can't contain other elements as children, and luxscript will report an error in such a case (they still can contain text, though); the former will additionally not HTML-escape their contents;</li>
+	<li>foreign elements will render as self-closing by default if and only if they're empty.</li>
+</ul>
+
+```tsx
+// ../examples/element-types.tsx
+
+import Lux from "luxscript";
+
+const ElementTypes: Lux.Component = () => {
+	return (
+		<>
+			<p>Note how the script's {"<"} is not escaped, but mine is</p>
+			<script>{"alert(1 < 2);"}</script>
+			<svg>
+				<circle cx="20" cy="20" r="10" />
+				<g>
+					<circle cx="40" cy="40" r="20" />
+				</g>
+			</svg>
+		</>
+	);
+};
+
+export default ElementTypes;
+```
+```html
+<p>Note how the script's &lt; is not escaped, but mine is</p>
+<script>alert(1 < 2);</script>
+<svg>
+	<circle cx="20" cy="20" r="10" />
+	<g>
+		<circle cx="40" cy="40" r="20" />
+	</g>
+</svg>
+```

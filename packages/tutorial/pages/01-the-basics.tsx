@@ -91,6 +91,17 @@ const Chapter01: Lux.Page = () => {
 				attribute in the target HTML.)
 			</p>
 			<p _="=">
+				both text content and attributes of HTML elements are properly escaped. by default, they both use the
+				minimal possible escaping strategy (HTML text only escapes <code>&lt;</code> to
+				<code _="<">{"&amp;lt;"}</code> and <code>&amp;</code> to <code>{"&amp;amp;"}</code>; attributes only
+				escape <code _="<">&quot;</code> to <code>{"&amp;quot;"}</code> and <code>&amp;</code> to
+				<code _="<">{"&amp;amp;"}</code>), but you can also set up additional escaping if you want, such as
+				<code _="<">&gt;</code> to <code>{"&amp;gt;"}</code> if you seek balance. see
+				<Cf _="<" chapterN="11">the chapter on renderer settings</Cf> for an explanation of how.
+			</p>
+			<Blank/>
+			<DualCodeBlock file="../examples/html-escaping.tsx" first="tsx" then="html" showPath />
+			<p _="=">
 				luxscript also knows the void elements of HTML:
 			</p>
 			<Blank/>
@@ -106,6 +117,27 @@ const Chapter01: Lux.Page = () => {
 				<code _="<">&lt;br&gt;some text&lt;/br&gt;</code>), luxscript will recognize that
 				and report an error.
 			</p>
+			<p _="=">
+				finally, luxscript knows about the <i>raw text elements</i> (<code>&lt;script&gt;</code> and
+				<code _="<">&lt;style&gt;</code>), <i>escapable raw text elements</i> (<code>&lt;title&gt;</code> and
+				<code _="<">&lt;textarea&gt;</code>), and a <em>little</em> about <i>foreign elements</i>. specifically,
+				it knows that the <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> elements contain foreign
+				elements inside of themselves, and in fact assumes that elements are foreign if and only if they are one
+				of those two elements or a descendant of them. as with void elements, special rendering rules apply to
+				all these element classes:
+			</p>
+			<ul>
+				<li>
+					raw and escapable raw text elements can't contain other elements as children, and luxscript will report
+					an error in such a case (they still can contain text, though); the former will additionally not
+					HTML-escape their contents;
+				</li>
+				<li>
+					foreign elements will render as self-closing by default if and only if they're empty.
+				</li>
+			</ul>
+			<Blank/>
+			<DualCodeBlock file="../examples/element-types.tsx" first="tsx" then="html" showPath />
 		</ChapterLayout>
 	);
 };
