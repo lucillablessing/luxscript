@@ -3391,7 +3391,6 @@ async function resolveNode({
 		type === "comment" ? "fragment" :
 		tag === ""         ? "fragment" :
 		hasOnlyText        ? "inline" :
-		flatHtmlTag        ? "stacked" :
 		"block"
 	);
 	const defaultMetadata: LuxNodeMetadata = {
@@ -3405,7 +3404,8 @@ async function resolveNode({
 		"parentChain": parentChain,
 		"tag":         tag,
 	});
-	const layout = resolvedDirectives["metadata"]["layout"];
+	const rawLayout = resolvedDirectives["metadata"]["layout"];
+	const layout = rawLayout === "block" && flatHtmlTag ? "stacked" : rawLayout;
 	const indentChildren = (
 		isCommentOrAtomic &&
 		WhenToIndentChildren[layout]
