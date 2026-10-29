@@ -146,7 +146,7 @@ describe("the luxscript settings object", () => {
 	it("respects `indentHtmlTag`", async t => {
 		await t.test("as `true`", async () => {
 			await assertRenders(
-				<html><body><main></main></body></html>,
+				<html _="|"><body _="|"><main></main></body></html>,
 				'<html>\n' +
 				'	<body>\n' +
 				'		<main></main>\n' +
@@ -157,7 +157,7 @@ describe("the luxscript settings object", () => {
 		});
 		await t.test("as `false`", async () => {
 			await assertRenders(
-				<html><body><main></main></body></html>,
+				<html _="|"><body _="|"><main></main></body></html>,
 				'<html>\n' +
 				'<body>\n' +
 				'	<main></main>\n' +
