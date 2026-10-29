@@ -2812,6 +2812,12 @@ const TrailingSlashModes = [
 	"spacious",
 ] as const;
 
+const AlwaysEscapedCharacters: readonly string[] = [
+	"<",
+	"\"",
+	"&",
+] as const;
+
 type LuxDocumentMode      = (typeof DocumentModes)[number];
 type LuxTrailingSlashMode = (typeof TrailingSlashModes)[number];
 
@@ -2855,7 +2861,9 @@ function validateCharacterReference(pair: unknown): boolean {
 			return false;
 		} else if ([...escapand].length !== 1) {
 			return false;
-		} else {
+		} else if (AlwaysEscapedCharacters.includes(escapand)) {
+			return false;
+		} {
 			const { result, to } = Html.resolveCharacterReference(escape);
 			return (
 				result === "decimal" ? to === escapand :
