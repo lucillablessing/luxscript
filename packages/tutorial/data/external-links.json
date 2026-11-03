@@ -1,4 +1,5 @@
 {
+	"angularFor":           "https://angular.dev/api/core/@for#index-and-other-contextual-variables",
 	"astro":                "https://astro.build",
 	"babel":                "https://babeljs.io",
 	"bem":                  "https://bem.info/en/methodology/naming-convention/",
@@ -23,6 +24,8 @@
 	"reactChildren":        "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children",
 	"reactComponents":      "https://react.dev/learn#components",
 	"reactContext":         "https://react.dev/learn/passing-data-deeply-with-context",
+	"reactEach":            "https://react.dev/learn/rendering-lists",
+	"reactIf":              "https://react.dev/learn/conditional-rendering",
 	"reactProps":           "https://react.dev/learn/passing-props-to-a-component",
 	"reactSpace":           "https://stackoverflow.com/questions/40264084/best-practice-when-adding-whitespace-in-jsx",
 	"reactUseContext":      "https://react.dev/reference/react/useContext",
