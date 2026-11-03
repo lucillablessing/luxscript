@@ -119,7 +119,7 @@ export default Example;
 		the first is the type of the props object (except it must always be a subtype of <code>&lbrace;&rbrace;</code>, so this type is  <code>&lbrace;&rbrace;</code> even if the real props argument to <code>$</code> is <code>null</code>; trust me, it works out);
 	</li>
 	<li>
-		the second is the type of the chi ldren.
+		the second is the type of the children.
 	</li>
 </ol>
 <p>

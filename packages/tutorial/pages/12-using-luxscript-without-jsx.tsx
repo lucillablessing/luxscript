@@ -131,7 +131,7 @@ const Chapter12: Lux.Page = () => {
 					the real props argument to <code>$</code> is <code>null</code>; trust me, it works out);
 				</li>
 				<li _="=">
-					the second is the type of the chi ldren.
+					the second is the type of the children.
 				</li>
 			</ol>
 			<p _="=">
