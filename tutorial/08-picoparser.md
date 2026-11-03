@@ -38,11 +38,11 @@ const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.
 
 import Lux, { $, Directives, forward } from "luxscript";
 
-const brPipe: Lux.ForwardPipe = function(props, directives, children) {
+export const brPipe: Lux.ForwardPipe = function(props, directives, children) {
 	return [props, Directives.withAnnotationPlus(directives, "$"), children];
 };
 
-const Br: Lux.Component = (_, lux) => $("br", ...forward(lux, brPipe));
+export const Br: Lux.Component = (_, lux) => $("br", ...forward(lux, brPipe));
 
 const Example: Lux.Component = () => {
 	return (

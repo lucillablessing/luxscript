@@ -16,6 +16,7 @@
 	"katex":                "https://katex.org",
 	"node":                 "https://nodejs.org",
 	"nodeModules":          "https://www.reddit.com/r/ProgrammerHumor/comments/6s0wov/heaviest_objects_in_the_universe",
+	"nodeTypeStripping":    "https://nodejs.org/api/typescript.html#type-stripping",
 	"noUniversalTypes":     "https://github.com/microsoft/TypeScript/issues/17574",
 	"npm":                  "https://www.npmjs.com",
 	"reactChildren":        "https://react.dev/learn/passing-props-to-a-component#passing-jsx-as-children",
