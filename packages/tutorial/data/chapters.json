@@ -56,6 +56,10 @@
 		"filename": "12-using-luxscript-without-jsx",
 		"title":    "using luxscript without JSX"
 	},
+	"13": {
+		"filename": "13-using-luxscript-without-typescript",
+		"title":    "using luxscript without TypeScript"
+	},
 	"14": {
 		"filename": "14-builtin-components",
 		"title":    "built-in components"

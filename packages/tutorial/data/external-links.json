@@ -1,5 +1,6 @@
 {
 	"astro":                "https://astro.build",
+	"babel":                "https://babeljs.io",
 	"bem":                  "https://bem.info/en/methodology/naming-convention/",
 	"characterReferences":  "https://developer.mozilla.org/en-US/docs/Glossary/Character_reference",
 	"classnames":           "https://www.npmjs.com/package/classnames",
