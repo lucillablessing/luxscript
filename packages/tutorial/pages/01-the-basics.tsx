@@ -135,7 +135,7 @@ const Chapter01: Lux.Page = () => {
 			<ul>
 				<li>
 					raw and escapable raw text elements can't contain other elements as children, and luxscript will
-					report an error in such a case (they still can contain text, though); the former will additionally
+					report an error in such a case (they still can contain text, though), the former will additionally
 					not HTML-escape their contents;
 				</li>
 				<li>

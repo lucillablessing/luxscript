@@ -154,7 +154,7 @@ export default Picture;
 	finally, luxscript knows about the <i>raw text elements</i> (<code>&lt;script&gt;</code> and <code>&lt;style&gt;</code>), <i>escapable raw text elements</i> (<code>&lt;title&gt;</code> and <code>&lt;textarea&gt;</code>), and a <em>little</em> about <i>foreign elements</i>. specifically, it knows that the <code>&lt;svg&gt;</code> and <code>&lt;math&gt;</code> elements contain foreign elements inside of themselves, and in fact assumes that elements are foreign if and only if they are one of those two elements or a descendant of them. as with void elements, special rendering rules apply to all these element classes:
 </p>
 <ul>
-	<li>raw and escapable raw text elements can't contain other elements as children, and luxscript will report an error in such a case (they still can contain text, though); the former will additionally not HTML-escape their contents;</li>
+	<li>raw and escapable raw text elements can't contain other elements as children, and luxscript will report an error in such a case (they still can contain text, though), the former will additionally not HTML-escape their contents;</li>
 	<li>foreign elements will render as self-closing by default if and only if they're empty.</li>
 </ul>
 

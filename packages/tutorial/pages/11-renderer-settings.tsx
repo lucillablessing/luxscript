@@ -192,7 +192,8 @@ const Chapter11: Lux.Page = () => {
 					<code>"compact"</code> – write trailing slashes without a space before;
 				</li>
 				<li _="~">
-					<code>"comfortable"</code> – write trailing slashes, and a space if attributes are present;
+					<code>"comfortable"</code> – write trailing slashes, and a space if and only if attributes are
+					present;
 				</li>
 				<li _="~">
 					<code>"spacious"</code> – write trailing slashes and a space.

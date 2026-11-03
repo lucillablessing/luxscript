@@ -54,7 +54,7 @@ const Chapter10: Lux.Page = () => {
 			<DualCodeBlock
 				file="../examples/build/render-multiple.ts"
 				first="ts"
-				then="html"
+				then="json5"
 				showPath
 				evaluateRawly
 			/>

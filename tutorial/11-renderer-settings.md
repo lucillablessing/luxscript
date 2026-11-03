@@ -336,7 +336,7 @@ export default NewlineString;
 </p>
 <ul>
 	<li><code>"compact"</code> – write trailing slashes without a space before;</li>
-	<li><code>"comfortable"</code> – write trailing slashes, and a space if attributes are present;</li>
+	<li><code>"comfortable"</code> – write trailing slashes, and a space if and only if attributes are present;</li>
 	<li><code>"spacious"</code> – write trailing slashes and a space.</li>
 </ul>
 <p>
@@ -399,8 +399,8 @@ import SettingDiff from "../../components/setting-diff.tsx";
 const XmlEmptyElementsVoid: Lux.Component = () => {
 	return (
 		<SettingDiff settings={[
-			{ xmlEmptyElementsVoid: true },
-			{ xmlEmptyElementsVoid: false },
+			{ indentationString: "    ", xmlEmptyElementsVoid: true },
+			{ indentationString: "    ", xmlEmptyElementsVoid: false },
 		]}>
 			<svg>
 				<rect x="0" y="0" width="10" height="10" />
@@ -412,15 +412,15 @@ const XmlEmptyElementsVoid: Lux.Component = () => {
 export default XmlEmptyElementsVoid;
 ```
 ```
-╭───────────────────────────────────────────────────╮
-│ <svg>                                             │
-│ 	<rect width="10" height="10" x="0" y="0" />      │
-│ </svg>                                            │
-│                                                   │
-├───────────────────────────────────────────────────┤
-│ <svg>                                             │
-│ 	<rect width="10" height="10" x="0" y="0"></rect> │
-│ </svg>                                            │
-│                                                   │
-╰───────────────────────────────────────────────────╯
+╭──────────────────────────────────────────────────────╮
+│ <svg>                                                │
+│     <rect width="10" height="10" x="0" y="0" />      │
+│ </svg>                                               │
+│                                                      │
+├──────────────────────────────────────────────────────┤
+│ <svg>                                                │
+│     <rect width="10" height="10" x="0" y="0"></rect> │
+│ </svg>                                               │
+│                                                      │
+╰──────────────────────────────────────────────────────╯
 ```
