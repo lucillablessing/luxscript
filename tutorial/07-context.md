@@ -18,7 +18,7 @@ type FormIdContext = {
 export const {
 	use:   useFormIdContext,
 	layer: FormIdContextLayer,
-} = createContext<FormIdContext>();
+} = createContext<FormIdContext>("formId");
 
 export default FormIdContextLayer;
 ```
@@ -122,7 +122,7 @@ export function next(level: Level): Level {
 export const {
 	use:   useHeadingLevelContext,
 	layer: HeadingLevelContextLayer,
-} = createContext<HeadingLevelContext>();
+} = createContext<HeadingLevelContext>("headingLevel");
 
 export default HeadingLevelContextLayer;
 ```

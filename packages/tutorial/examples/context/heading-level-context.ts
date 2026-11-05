@@ -22,6 +22,6 @@ export function next(level: Level): Level {
 export const {
 	use:   useHeadingLevelContext,
 	layer: HeadingLevelContextLayer,
-} = createContext<HeadingLevelContext>();
+} = createContext<HeadingLevelContext>("headingLevel");
 
 export default HeadingLevelContextLayer;
