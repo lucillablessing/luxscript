@@ -33,9 +33,9 @@ export type Lux$TraverserCallbackFrame = (
 	// sending via `it` an interface which exposes the directives and children
 	// (see below for details)
 	| {
-		"at":    "comment";
-		"when"?: "before" | "amidst" | "after";
-		"it":    Lux.NodeType<"comment">;
+		"at":   "comment";
+		"when": "before" | "amidst" | "after";
+		"it":   Lux.NodeType<"comment">;
 	}
 	// at a fragment node (`<>…</>`),
 	// before the first child ("before"),

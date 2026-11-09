@@ -68,6 +68,10 @@
 		"filename": "15-the-traverser-class",
 		"title":    "the <code>Traverser</code> class"
 	},
+	"16": {
+		"filename": "16-adding-html-element-typings",
+		"title":    "adding HTML element typings"
+	},
 	"17": {
 		"filename": "17-recipes",
 		"title":    "recipes"

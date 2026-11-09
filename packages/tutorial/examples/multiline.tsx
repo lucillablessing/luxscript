@@ -7,7 +7,7 @@ const Multiline: Lux.Component = () => {
 		do not do this.
 		(even the ending tag got screwed)
 	`;
-	const goodParagraphContents = [
+	const goodParagraphContents: string[] = [
 		"do this instead",
 		"(or just write inline JSX if you can)",
 	] as const;

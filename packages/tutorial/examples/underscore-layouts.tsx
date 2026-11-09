@@ -1,6 +1,6 @@
 import Lux, { Comment } from "luxscript";
 
-const items = [
+const items: Lux.ComponentOut[] = [
 	<li>nought</li>,
 	<li>one</li>,
 	<li>two</li>,

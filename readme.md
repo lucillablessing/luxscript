@@ -102,5 +102,6 @@ await Renderer.runSite(
 	<li><a href="tutorial/13-using-luxscript-without-typescript.md">using luxscript without TypeScript</a></li>
 	<li><a href="tutorial/14-builtin-components.md">built-in components</a></li>
 	<li><a href="tutorial/15-the-traverser-class.md">the <code>Traverser</code> class</a></li>
+	<li><a href="tutorial/16-adding-html-element-typings.md">adding HTML element typings</a></li>
 	<li><a href="tutorial/17-recipes.md">recipes</a></li>
 </ol>

@@ -124,7 +124,7 @@ export default UnderscoreFragment;
 
 import Lux, { Comment } from "luxscript";
 
-const items = [
+const items: Lux.ComponentOut[] = [
 	<li>nought</li>,
 	<li>one</li>,
 	<li>two</li>,
@@ -280,7 +280,7 @@ const Multiline: Lux.Component = () => {
 		do not do this.
 		(even the ending tag got screwed)
 	`;
-	const goodParagraphContents = [
+	const goodParagraphContents: string[] = [
 		"do this instead",
 		"(or just write inline JSX if you can)",
 	] as const;

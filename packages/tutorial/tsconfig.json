@@ -1,5 +1,6 @@
 {
 	"extends": "../../tsconfig.base.json",
+	"exclude": ["./files/dom-types.ts"],
 	"compilerOptions": {
 		"declaration": false,
 		"jsx": "react",
