@@ -2,10 +2,11 @@ import Lux,
        { _,
          Directives,
          Else,
-         If }        from "luxscript";
-import CodeBlockPath from "../components/code-block-path.tsx";
-import Eval          from "../components/eval.tsx";
-import FileContents  from "../components/file-contents.tsx";
+         If }         from "luxscript";
+import CodeBlockPath  from "../components/code-block-path.tsx";
+import Eval           from "../components/eval.tsx";
+import FileContents   from "../components/file-contents.tsx";
+import StringContents from "../components/string-contents.tsx";
 
 
 
@@ -15,9 +16,11 @@ namespace CodeBlock {
 		"evaluateRawly"?: boolean;
 		"showPath"?:      boolean;
 	}>;
+
+	export type Children = string | undefined;
 }
 
-const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
+const CodeBlock: Lux.Component<CodeBlock.Props, CodeBlock.Children> = async ({
 	evaluate = false,
 	evaluateRawly = false,
 	file,
@@ -44,7 +47,7 @@ const CodeBlock: Lux.Component<CodeBlock.Props> = async ({
 					</Else>
 				</If>
 				<Else>
-					{lux.children}
+					<StringContents>{lux.children}</StringContents>
 				</Else>
 			</If>
 			{endingFence}

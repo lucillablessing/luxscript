@@ -1,4 +1,4 @@
-import Lux, { unsafe } from "luxscript";
+import Lux             from "luxscript";
 import Blank           from "../components/blank.tsx";
 import Cf              from "../components/cf.tsx";
 import CodeBlock       from "../components/code-block.tsx";
@@ -57,9 +57,7 @@ const Chapter08: Lux.Page = () => {
 			</p>
 			<Blank/>
 			<CodeBlock language="ts">
-				{unsafe(html => html(
-					'const a: Lux.Component = (_, lux) => $("a", ...forward(lux));',
-				))}
+				{'const a: Lux.Component = (_, lux) => $("a", ...forward(lux));'}
 			</CodeBlock>
 			<p _="=">
 				where <code>$</code> is the element factory (<Cf chapterN="12">more on it below</Cf>), imported by
@@ -68,9 +66,7 @@ const Chapter08: Lux.Page = () => {
 			</p>
 			<Blank/>
 			<CodeBlock language="tsx">
-				{unsafe(html => html(
-					'const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.children}</a>;',
-				))}
+				{'const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.children}</a>;'}
 			</CodeBlock>
 			<p _="=">
 				except with less boilerplate for if you do this tens of times.
