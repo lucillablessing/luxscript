@@ -2476,14 +2476,30 @@ const AfterVirtual = {
 } as const satisfies It;
 
 
+function getHtmlMode(node: LuxNodeInterface): LuxHtmlMode | undefined {
+	const tag = getTagName(node);
+	return (
+		node.type === "comment" ? "comment" :
+		node.type === "atomic"  ? (
+			Html.isVoidElement(tag)             ? "void" :
+			Html.isRawTextElement(tag)          ? "rawText" :
+			Html.isEscapableRawTextElement(tag) ? "escapableRawText" :
+			Html.isForeignElementBoundary(tag)  ? "foreign" :
+			undefined
+		) :
+		undefined
+	);
+}
+
+
 export abstract class LuxTraverser<T> {
 	readonly #id:  symbol                  = Symbol();
 	#parentList:   LuxParentList           = List.empty();
 	#htmlModeList: List.List<LuxHtmlMode>;
 	state:         T;
 
-	constructor(initialState: T, mode: LuxHtmlMode) {
-		this.#htmlModeList = List.of(mode);
+	constructor(initialState: T, mode?: LuxHtmlMode) {
+		this.#htmlModeList = List.of(mode ?? "normal");
 		this.state         = initialState;
 	}
 
@@ -2505,7 +2521,7 @@ export abstract class LuxTraverser<T> {
 
 	#setHtmlModeListToPush(node: LuxNodeInterface): void {
 		if (this.htmlMode !== "text") {
-			const modeToPush = LuxTraverser.#getHtmlMode(node);
+			const modeToPush = getHtmlMode(node);
 			if (modeToPush != null) {
 				this.#htmlModeList = List.cons(
 					modeToPush,
@@ -2518,7 +2534,7 @@ export abstract class LuxTraverser<T> {
 
 	#setHtmlModeListToPop(node: LuxNodeInterface): void {
 		if (this.htmlMode !== "text") {
-			const modeToPop = LuxTraverser.#getHtmlMode(node);
+			const modeToPop = getHtmlMode(node);
 			if (modeToPop != null) {
 				const [modeListHead, modeListTail] = this.#htmlModeList;
 				if (modeListHead !== modeToPop || modeListTail == null) {
@@ -2767,24 +2783,6 @@ export abstract class LuxTraverser<T> {
 	static readonly #cachedFlatten: (
 		parentList: LuxParentList,
 	) => LuxParentChain = cached(List.toArray);
-
-
-	static #getHtmlMode(
-		node: LuxNodeInterface,
-	): LuxHtmlMode | undefined {
-		const tag = getTagName(node);
-		return (
-			node.type === "comment" ? "comment" :
-			node.type === "atomic"  ? (
-				Html.isVoidElement(tag)             ? "void" :
-				Html.isRawTextElement(tag)          ? "rawText" :
-				Html.isEscapableRawTextElement(tag) ? "escapableRawText" :
-				Html.isForeignElementBoundary(tag)  ? "foreign" :
-				undefined
-			) :
-			undefined
-		);
-	}
 }
 
 
@@ -4346,7 +4344,7 @@ class LuxError extends LuxErrorOrParadox {
 	}> = luxErrorOf(
 		"an HTML-specific element (HTML element, comment node, or " +
 		"doctype node) was found in the node tree, but luxscript is " +
-		"running in text mode, which disallows HTML-specific elements." +
+		"running in text mode, which disallows HTML-specific elements. " +
 		"the following node would have been rendered:\n" +
 		"{{shallowNode|s}}",
 	);
