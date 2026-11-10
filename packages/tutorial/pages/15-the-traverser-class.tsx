@@ -41,7 +41,8 @@ const Chapter15: Lux.Page = () => {
 				<li _="~">
 					<code>
 						htmlMode: "normal" | "void" | "rawText" | "escapableRawText" | "comment" | "foreign" | "text"
-					</code> – the “HTML mode” the <code>Traverser</code> is currently in. it represents the type of HTML element whose subtree we're currently in. <code>"text"</code> is a special mode which is
+					</code> – the “HTML mode” the <code>Traverser</code> is currently in. it represents the type of
+					HTML element whose subtree we're currently in. <code>"text"</code> is a special mode which is
 					always active under the <code>&lbrace; documentMode: "text" &rbrace;</code> setting and otherwise
 					never active;
 				</li>
