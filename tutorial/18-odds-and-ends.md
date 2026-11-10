@@ -35,7 +35,7 @@
 </p>
 <h3>how to run the tests</h3>
 <p>
-	to run the tests, you'll need TypeScript, a Node.js package manager, and also<a href="https://nodejs.org">Node.js</a> itself.
+	to run the tests, you'll need TypeScript, a Node.js package manager, and also <a href="https://nodejs.org">Node.js</a> itself.
 </p>
 <ol start="0">
 	<li>run <code>npm --prefix ./tests install</code> to install the dependencies for the tests. (you only need to do this once.)</li>

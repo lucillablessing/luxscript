@@ -91,7 +91,7 @@ const Chapter18: Lux.Page = () => {
 			<h3>how to run the tests</h3>
 			<p _="=">
 				to run the tests, you'll need TypeScript, a Node.js package manager, and also
-				<Cf at="node">Node.js</Cf> itself.
+				<Cf _="<" at="node">Node.js</Cf> itself.
 			</p>
 			<ol start={0}>
 				<li _="~">
