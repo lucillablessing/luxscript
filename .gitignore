@@ -4,3 +4,7 @@ node_modules
 
 *.js
 *.d.ts
+
+# temporary, until they're removed
+/docs
+/examples

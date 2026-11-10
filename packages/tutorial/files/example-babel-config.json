@@ -1,0 +1,12 @@
+{
+	"plugins": [
+		[
+			"@babel/plugin-transform-react-jsx",
+			{
+				"runtime": "classic",
+				"pragma": "Lux.createElement",
+				"pragmaFrag": "Lux.Fragment"
+			}
+		]
+	]
+}

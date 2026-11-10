@@ -1,20 +1,19 @@
-# luxscript
-
-<img src="./lux.svg" alt="LuX, the minimal SSG" />
-
-
-## introduction
-
-**luxscript** is a minimal static site generator.
-
-it doesn't parse Markdown or any templating language, doesn't walk your site directory with a glob, doesn't optimize your images, and doesn't add predefined bloat to your HTML. it simply defines components, layouts, and pages as plain JavaScript functions, and seamlessly integrates with [JSX](https://jasonformat.com/wtf-is-jsx/), [TypeScript](https://www.typescriptlang.org/), and [even both at once](https://www.typescriptlang.org/docs/handbook/jsx.html).
-
-
-## quick start
-
-below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be using JSX and TypeScript, and additionally assumes you have [npm](https://www.npmjs.com/) and [Node.js](https://nodejs.org/) installed.
-
-to start, add luxscript as a dev dependency: `npm install --save-dev luxscript`. then, set up TypeScript with a `tsconfig.json` that includes at least the following:
+<h1>luxscript</h1>
+<img alt="LuX, the minimal SSG" src="./lux.svg" />
+<h2>introduction</h2>
+<p>
+	<b>luxscript</b> is a minimal static site generator.
+</p>
+<p>
+	it doesn't parse Markdown or any templating language, doesn't walk your site directory with a glob, doesn't optimize your images, and doesn't add predefined bloat to your HTML. it simply defines components, layouts, and pages as plain JavaScript functions, and seamlessly integrates with <a href="https://jasonformat.com/wtf-is-jsx">JSX</a>, <a href="https://www.typescriptlang.org">TypeScript</a>, and <a href="https://www.typescriptlang.org/docs/handbook/jsx.html">even both at once</a>.
+</p>
+<h2>quick start</h2>
+<p>
+	below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be using JSX and TypeScript, and additionally assumes you have <a href="https://www.npmjs.com">npm</a> and <a href="https://nodejs.org">Node.js</a> installed.
+</p>
+<p>
+	to start, add luxscript as a dev dependency: <code>npm install --save-dev luxscript</code>. then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
+</p>
 
 ```json5
 {
@@ -25,11 +24,12 @@ to start, add luxscript as a dev dependency: `npm install --save-dev luxscript`.
 	}
 }
 ```
-
-then, you can start writing luxscript components! here's an example:
+<p>
+	then, you can start writing luxscript components! here's an example:
+</p>
 
 ```tsx
-// tsc/components/hello.tsx
+// ../examples/hello.tsx
 
 import Lux from "luxscript";
 
@@ -38,62 +38,71 @@ const Hello: Lux.Component = () => {
 };
 
 export default Hello;
-export { Hello as Example };
 ```
+<p>
+	to run luxscript in your project, we'll be using Node.js. since we're working with TypeScript, add the Node.js typings to your project by running <code>npm install --save-dev @types/node</code> and register them in your <code>tsconfig.json</code>, since they don't come with TypeScript built-in:
+</p>
 
-to run luxscript in your project, add a build script like the below:
+```json5
+{
+	"compilerOptions": {
+		"types": ["node"]
+	}
+}
+```
+<p>
+	now we're ready to run luxscript! add a build script like the below, anywhere in your project:
+</p>
 
 ```ts
-// tsc/build/my-build-script.ts
+// ../examples/build/my-build-script.ts
 
 import files        from "node:fs/promises";
-import path         from "node:path";
+import path         from "node:path/posix";
 import { Renderer } from "luxscript";
-import Hello        from "../components/hello.tsx";
+import Hello        from "../hello.tsx";
 
-await Renderer.runSite({
-	"hello-my-dear": Hello,
-}, {
-	/* settings */
-}, (name, contents) => {
-	return files.writeFile(path.join(
-		import.meta.dirname,
-		`../../generated/${name}.html`,
-	), contents);
-});
+await Renderer.runSite(
+	{ "hello": Hello },
+	{ /* render settings */ },
+	(name, contents) => files.writeFile(
+		path.resolve(import.meta.dirname, "..", `${name}.html`),
+		contents,
+	),
+);
 ```
-
-compile it with `tsc` and run the script with `node path/to/your/script.js`. it should output the following:
+<p>
+	compile your project with <code>tsc</code> and run the script with <code>node path/to/your/script.js</code>. it should write a file with the following contents:
+</p>
 
 ```html
-<!-- generated/hello-my-dear.html -->
-
 <samp>Hello World!</samp>
 ```
-
-if this worked for you, yay! you have working luxscript!
-
-for more details and other possible setups, see the [recipes](./docs/18-recipes.md) section.
-
-
-## contents
-
-00. [why?](./docs/00-why.md)
-01. [the basics](./docs/01-the-basics.md)
-02. [adding props](./docs/02-adding-props.md)
-03. [passing children](./docs/03-passing-children.md)
-04. [directives](./docs/04-directives.md)
-05. [the underscore directive](./docs/05-the-underscore-directive.md)
-06. [the colon directives](./docs/06-the-colon-directives.md)
-07. [context](./docs/07-context.md)
-08. [Picoparser](./docs/08-picoparser.md)
-09. [injecting raw HTML](./docs/09-injecting-raw-html.md)
-10. [render functions](./docs/10-render-functions.md)
-11. [renderer settings](./docs/11-renderer-settings.md)
-12. [using luxscript without JSX](./docs/12-using-luxscript-without-jsx.md)
-13. [using luxscript without TypeScript](./docs/13-using-luxscript-without-typescript.md)
-14. [built-in components](./docs/14-builtin-components.md)
-15. [the `Traverser` class](./docs/15-the-traverser-class.md)
-16. [adding HTML element typings](./docs/16-adding-html-element-typings.md)
-17. [recipes](./docs/17-recipes.md)
-18. [odds and ends](./docs/18-odds-and-ends.md)
+<p>
+	if this worked for you, yay! you have working luxscript!
+</p>
+<p>
+	for more details and other possible setups, see the <a href="tutorial/17-recipes.md">recipes</a> section.
+</p>
+<h2>contents</h2>
+<ol start="0">
+	<li><a href="tutorial/00-why.md">why?</a></li>
+	<li><a href="tutorial/01-the-basics.md">the basics</a></li>
+	<li><a href="tutorial/02-adding-props.md">adding props</a></li>
+	<li><a href="tutorial/03-passing-children.md">passing children</a></li>
+	<li><a href="tutorial/04-directives.md">directives</a></li>
+	<li><a href="tutorial/05-the-underscore-directive.md">the <code>_</code> directive</a></li>
+	<li><a href="tutorial/06-the-colon-directives.md">the colon directives</a></li>
+	<li><a href="tutorial/07-context.md">context</a></li>
+	<li><a href="tutorial/08-picoparser.md">Picoparser</a></li>
+	<li><a href="tutorial/09-injecting-raw-html.md">injecting raw HTML</a></li>
+	<li><a href="tutorial/10-render-functions.md">render functions</a></li>
+	<li><a href="tutorial/11-renderer-settings.md">renderer settings</a></li>
+	<li><a href="tutorial/12-using-luxscript-without-jsx.md">using luxscript without JSX</a></li>
+	<li><a href="tutorial/13-using-luxscript-without-typescript.md">using luxscript without TypeScript</a></li>
+	<li><a href="tutorial/14-builtin-components.md">built-in components</a></li>
+	<li><a href="tutorial/15-the-traverser-class.md">the <code>Traverser</code> class</a></li>
+	<li><a href="tutorial/16-adding-html-element-typings.md">adding HTML element typings</a></li>
+	<li><a href="tutorial/17-recipes.md">recipes</a></li>
+	<li><a href="tutorial/18-odds-and-ends.md">odds and ends</a></li>
+</ol>

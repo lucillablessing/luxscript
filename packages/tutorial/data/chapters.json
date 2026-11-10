@@ -1,0 +1,83 @@
+{
+	"readme": {
+		"filename": "readme",
+		"isInRoot": true,
+		"title":    "luxscript"
+	},
+	"00": {
+		"filename": "00-why",
+		"title":    "why?"
+	},
+	"01": {
+		"filename": "01-the-basics",
+		"title":    "the basics"
+	},
+	"02": {
+		"filename": "02-adding-props",
+		"title":    "adding props"
+	},
+	"03": {
+		"filename": "03-passing-children",
+		"title":    "passing children"
+	},
+	"04": {
+		"filename": "04-directives",
+		"title":    "directives"
+	},
+	"05": {
+		"filename": "05-the-underscore-directive",
+		"title":    "the <code>_</code> directive"
+	},
+	"06": {
+		"filename": "06-the-colon-directives",
+		"title":    "the colon directives"
+	},
+	"07": {
+		"filename": "07-context",
+		"title":    "context"
+	},
+	"08": {
+		"filename": "08-picoparser",
+		"title":    "Picoparser"
+	},
+	"09": {
+		"filename": "09-injecting-raw-html",
+		"title":    "injecting raw HTML"
+	},
+	"10": {
+		"filename": "10-render-functions",
+		"title":    "render functions"
+	},
+	"11": {
+		"filename": "11-renderer-settings",
+		"title":    "renderer settings"
+	},
+	"12": {
+		"filename": "12-using-luxscript-without-jsx",
+		"title":    "using luxscript without JSX"
+	},
+	"13": {
+		"filename": "13-using-luxscript-without-typescript",
+		"title":    "using luxscript without TypeScript"
+	},
+	"14": {
+		"filename": "14-builtin-components",
+		"title":    "built-in components"
+	},
+	"15": {
+		"filename": "15-the-traverser-class",
+		"title":    "the <code>Traverser</code> class"
+	},
+	"16": {
+		"filename": "16-adding-html-element-typings",
+		"title":    "adding HTML element typings"
+	},
+	"17": {
+		"filename": "17-recipes",
+		"title":    "recipes"
+	},
+	"18": {
+		"filename": "18-odds-and-ends",
+		"title":    "odds and ends"
+	}
+}
