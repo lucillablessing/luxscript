@@ -75,5 +75,9 @@
 	"17": {
 		"filename": "17-recipes",
 		"title":    "recipes"
+	},
+	"18": {
+		"filename": "18-odds-and-ends",
+		"title":    "odds and ends"
 	}
 }

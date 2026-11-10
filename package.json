@@ -27,6 +27,8 @@
 		"build": "tsc",
 		"examples": "task examples",
 		"test": "task test",
+		"test-coverage": "task test-coverage",
+		"tutorial": "task tutorial",
 		"whatwg": "task whatwg",
 		"whatwg-update": "task whatwg-update"
 	}

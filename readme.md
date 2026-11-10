@@ -104,4 +104,5 @@ await Renderer.runSite(
 	<li><a href="tutorial/15-the-traverser-class.md">the <code>Traverser</code> class</a></li>
 	<li><a href="tutorial/16-adding-html-element-typings.md">adding HTML element typings</a></li>
 	<li><a href="tutorial/17-recipes.md">recipes</a></li>
+	<li><a href="tutorial/18-odds-and-ends.md">odds and ends</a></li>
 </ol>
