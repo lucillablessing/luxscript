@@ -134,12 +134,12 @@ const Chapter18: Lux.Page = () => {
 				it can be quite a few other things:
 			</p>
 			<ul>
-				<li>
+				<li _="=">
 					a macro system. luxscript components are just macros, and in text mode you can just arbitrarily
 					compose these macros. with luxscript, you could make a macro expansion language without needing to
 					implement a parser first; just delegate the parsing to JSX.
 				</li>
-				<li>
+				<li _="=">
 					an ANSI style processor. imagine components like <code>&lt;Blue/&gt;</code> that just surround a
 					string with the correct ANSI escape codes, maybe even surrounded by an all-encompassing
 					<code _="<">&lt;Ansi/&gt;</code> component that goes over them one more time and collapses
@@ -147,7 +147,7 @@ const Chapter18: Lux.Page = () => {
 					cascading styles, styling things in the terminal is still so low-level and toggle-based rather
 					than stack-based.
 				</li>
-				<li>
+				<li _="=">
 					a domain-specific language for HTML modifications in browser code. as I mention in passing at the
 					end of <Cf chapterN="10">chapter 10</Cf>, with a custom traverser that 	assembles real
 					<code _="<">HTMLElement</code> nodes from a luxscript node tree, you can write browser code for
@@ -157,7 +157,7 @@ const Chapter18: Lux.Page = () => {
 					<Cf _="<" at="appendChildNotFluent">don't even compose very well as methods</Cf>. “porting”
 					luxscript to browsers wouldn't be a trivial undertaking, though.
 				</li>
-				<li>
+				<li _="=">
 					a literate programming tool. when writing <Cf chapterN="15">chapter 15</Cf> of this
 					documentation, I noticed that the last sequence of code snippets one after another was kind of
 					empty and hard to follow without any explanations in between, so I added some, only to realize
