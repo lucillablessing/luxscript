@@ -234,8 +234,7 @@ const Chapter18: Lux.Page = () => {
 			</p>
 			<p _="=">
 				about that! if you'd like to contribute, you are most welcome! submitting an issue or a bug report is
-				highly appreciated even if you don't know how to implement the feature or fix the bug yourself. I'd be
-				especially glad to accept contributions from real people; not so much ones from AI.
+				highly appreciated even if you don't know how to implement the feature or fix the bug yourself.
 			</p>
 			<p _="=">
 				if you <em>do</em> can and want to write code, that's grand too!

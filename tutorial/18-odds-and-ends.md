@@ -104,7 +104,7 @@
 	luxscript is <a href="https://unlicense.org">Unlicensed</a>, meaning its code is in the public domain. do keep that in mind if you'd like to contribute and this kind of extreme freedom deters you.
 </p>
 <p>
-	about that! if you'd like to contribute, you are most welcome! submitting an issue or a bug report is highly appreciated even if you don't know how to implement the feature or fix the bug yourself. I'd be especially glad to accept contributions from real people; not so much ones from AI.
+	about that! if you'd like to contribute, you are most welcome! submitting an issue or a bug report is highly appreciated even if you don't know how to implement the feature or fix the bug yourself.
 </p>
 <p>
 	if you <em>do</em> can and want to write code, that's grand too!
