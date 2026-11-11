@@ -1,4 +1,6 @@
 <h1>injecting raw HTML</h1>
+<a href="08-picoparser.md">❮ previous: Picoparser</a> · <a href="../readme.md">home</a> · <a href="10-render-functions.md">next: render functions ❯</a>
+<hr/>
 <p>
 	like almost every static site generator, templating engine, or what have you, luxscript provides a mechanism to include unescaped HTML. <strong>this is almost always a bad idea</strong>, as it obviously completely bypasses luxscript's “smartness” about how to emit HTML that is most likely to be pretty and valid, and you should do it only if there really is no other way to achieve what you want.
 </p>
@@ -41,3 +43,5 @@ export default UglyHtml;
 				>but not of this</p>
 			
 ```
+<hr/>
+<a href="08-picoparser.md">❮ previous: Picoparser</a> · <a href="../readme.md">home</a> · <a href="10-render-functions.md">next: render functions ❯</a>

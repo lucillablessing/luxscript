@@ -1,4 +1,6 @@
 <h1>using luxscript without TypeScript</h1>
+<a href="12-using-luxscript-without-jsx.md">❮ previous: using luxscript without JSX</a> · <a href="../readme.md">home</a> · <a href="14-builtin-components.md">next: built-in components ❯</a>
+<hr/>
 <p>
 	luxscript is written entirely in TypeScript restricted to be as sound as possible, and is designed to integrate seamlessly with TypeScript in your own projects. but it's also possible to use it without TypeScript, if you want to shield your mind from the brainrot of some of TypeScript's design decisions, or simply want to skip a compilation step and you don't have the Node.js type stripping feature at your disposal either.
 </p>
@@ -40,3 +42,5 @@
 <p>
 	if you really don't like TypeScript (program), there's still other ways to transpile JSX. one example of an alternative JSX transpiler is <a href="https://babeljs.io">Babel</a>. the <a href="17-recipes.md">recipes</a> chapter contains an example setup. Babel has some strange quirks, though, so really do consider using TypeScript (program) instead.
 </p>
+<hr/>
+<a href="12-using-luxscript-without-jsx.md">❮ previous: using luxscript without JSX</a> · <a href="../readme.md">home</a> · <a href="14-builtin-components.md">next: built-in components ❯</a>

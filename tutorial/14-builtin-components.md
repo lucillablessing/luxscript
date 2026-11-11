@@ -1,4 +1,6 @@
 <h1>built-in components</h1>
+<a href="13-using-luxscript-without-typescript.md">❮ previous: using luxscript without TypeScript</a> · <a href="../readme.md">home</a> · <a href="15-the-traverser-class.md">next: the &lt;code&gt;Traverser&lt;/code&gt; class ❯</a>
+<hr/>
 <p>
 	luxscript comes with a handful of built-in function components. you've encountered one of them before, <code>&lt;Doctype/&gt;</code>. another interface to special HTML constructs is <code>&lt;Comment/&gt;</code>, allowing you to add HTML comments, and <code>&lt;Fragment/&gt;</code> (aka <code>&lt;_/&gt;</code>), which is the way to add directives to a JSX fragment.
 </p>
@@ -151,3 +153,5 @@ export default Example;
 	</tbody>
 </table>
 ```
+<hr/>
+<a href="13-using-luxscript-without-typescript.md">❮ previous: using luxscript without TypeScript</a> · <a href="../readme.md">home</a> · <a href="15-the-traverser-class.md">next: the &lt;code&gt;Traverser&lt;/code&gt; class ❯</a>

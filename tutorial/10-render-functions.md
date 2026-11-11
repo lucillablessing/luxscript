@@ -1,4 +1,6 @@
 <h1>render functions</h1>
+<a href="09-injecting-raw-html.md">❮ previous: injecting raw HTML</a> · <a href="../readme.md">home</a> · <a href="11-renderer-settings.md">next: renderer settings ❯</a>
+<hr/>
 <p>
 	once you have some luxscript components, you probably want to render them to HTML. luxscript provides a few functions to do so, all in the <code>Renderer</code> module.
 </p>
@@ -66,3 +68,5 @@ await Renderer.runSite(
 <p>
 	luxscript doesn't currently provide any higher-level mechanisms than <code>runSite</code> for generating HTML files. the idea is to keep it simple and to hand the power over what's happening with your project files to <em>you</em>. also, this way luxscript itself can be independent of Node.js or any other one specific JavaScript runtime. you can in theory even use luxscript in browsers, if you're a true mad scientist! (though if you do take that route, be aware that luxscript's source code contains JavaScript features that might still be considered “newly available”. consider downleveling, bundling, and minifying luxscript if you <em>really</em> want to do this, though in that territory you're on your own.)
 </p>
+<hr/>
+<a href="09-injecting-raw-html.md">❮ previous: injecting raw HTML</a> · <a href="../readme.md">home</a> · <a href="11-renderer-settings.md">next: renderer settings ❯</a>

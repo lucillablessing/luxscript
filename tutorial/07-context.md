@@ -1,4 +1,6 @@
 <h1>context</h1>
+<a href="06-the-colon-directives.md">❮ previous: the colon directives</a> · <a href="../readme.md">home</a> · <a href="08-picoparser.md">next: Picoparser ❯</a>
+<hr/>
 <p>
 	luxscript supports a simple flavor of <a href="https://react.dev/learn/passing-data-deeply-with-context">React-style context</a>, for passing data deeply down an element subtree without the need to pass it through every component on the way. context works a little like CSS styles: once applied to a node in the tree, it's available in the entire subtree except in sub-sub-trees where it's overridden by a different value for the same context.
 </p>
@@ -197,3 +199,5 @@ export default Example;
 </section>
 <h2>Warning: Outside of context! This heading component will break</h2>
 ```
+<hr/>
+<a href="06-the-colon-directives.md">❮ previous: the colon directives</a> · <a href="../readme.md">home</a> · <a href="08-picoparser.md">next: Picoparser ❯</a>

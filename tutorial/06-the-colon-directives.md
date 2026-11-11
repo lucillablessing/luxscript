@@ -1,4 +1,6 @@
 <h1>the colon directives</h1>
+<a href="05-the-underscore-directive.md">❮ previous: the &lt;code&gt;_&lt;/code&gt; directive</a> · <a href="../readme.md">home</a> · <a href="07-context.md">next: context ❯</a>
+<hr/>
 <h2><code>class:list</code></h2>
 <p>
 	the <code>class:list</code> directive allows you to specify a group of classes in a similar way to how <a href="https://www.npmjs.com/package/clsx">clsx</a>/<a href="https://www.npmjs.com/package/classnames">classnames</a>-style libraries let you do it: <code>undefined</code>, <code>null</code>, and booleans are ignored, strings are whitespace-cleansed and deduplicated and sorted, iterables are iterated through (and flattened, and deduplicated, and sorted), and plain JavaScript objects have their own string keys added if and only if the corresponding value is truthy. the result is written to the <code>class</code> attribute, if one is not already present. (this directive is quite performant since all the work of converting it to a pretty class string is only done once, namely when an HTML element is actually being rendered.)
@@ -115,3 +117,5 @@ export default Example;
 ```html
 <span style="clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px">Only non-visual browsers can see this</span>
 ```
+<hr/>
+<a href="05-the-underscore-directive.md">❮ previous: the &lt;code&gt;_&lt;/code&gt; directive</a> · <a href="../readme.md">home</a> · <a href="07-context.md">next: context ❯</a>

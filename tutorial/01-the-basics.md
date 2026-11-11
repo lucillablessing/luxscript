@@ -1,4 +1,6 @@
 <h1>the basics</h1>
+<a href="00-why.md">❮ previous: why?</a> · <a href="../readme.md">home</a> · <a href="02-adding-props.md">next: adding props ❯</a>
+<hr/>
 <p>
 	luxscript lets you define and string together arbitrary snippets of HTML (called <a href="https://react.dev/learn#components">components</a>, following the nomenclature popularized by React) via ordinary JavaScript functions or <code>async</code> functions. the function's return value is the HTML markup that will be created.
 </p>
@@ -190,3 +192,5 @@ export default ElementTypes;
 	</g>
 </svg>
 ```
+<hr/>
+<a href="00-why.md">❮ previous: why?</a> · <a href="../readme.md">home</a> · <a href="02-adding-props.md">next: adding props ❯</a>

@@ -1,4 +1,6 @@
 <h1>passing children</h1>
+<a href="02-adding-props.md">❮ previous: adding props</a> · <a href="../readme.md">home</a> · <a href="04-directives.md">next: directives ❯</a>
+<hr/>
 <p>
 	so far, we've only ever defined custom components that are themselves void JSX elements. but we can also pass <em>children</em> to custom components, in the same way as we can to HTML elements. this allows us to define things like wrappers and page layouts.
 </p>
@@ -221,3 +223,5 @@ export default Example;
 <p>
 	luckily, components that truly need to be generic are very rare. but if you ever find yourself in the situation to define one, now you know how.
 </p>
+<hr/>
+<a href="02-adding-props.md">❮ previous: adding props</a> · <a href="../readme.md">home</a> · <a href="04-directives.md">next: directives ❯</a>

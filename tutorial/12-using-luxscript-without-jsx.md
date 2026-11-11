@@ -1,4 +1,6 @@
 <h1>using luxscript without JSX</h1>
+<a href="11-renderer-settings.md">❮ previous: renderer settings</a> · <a href="../readme.md">home</a> · <a href="13-using-luxscript-without-typescript.md">next: using luxscript without TypeScript ❯</a>
+<hr/>
 <p>
 	up to this point, almost all luxscript examples in this documentation were written in JSX. but JSX is just a syntax extension that transpiles to plain JavaScript, so it's possible to use luxscript without JSX. this is useful if you want to avoid needing a transpilation step – for instance, <a href="https://nodejs.org/api/typescript.html#type-stripping">Node.js supports executing <code>.ts</code> files</a>, but not <code>.tsx</code> files.
 </p>
@@ -159,3 +161,5 @@ export default Example;
 <p>
 	hopefully, as TypeScript evolves, this section of the docs will no longer be necessary. but as long as TypeScript continues to be a source of headaches and confusion, may this be one extra tool in your toolbox.
 </p>
+<hr/>
+<a href="11-renderer-settings.md">❮ previous: renderer settings</a> · <a href="../readme.md">home</a> · <a href="13-using-luxscript-without-typescript.md">next: using luxscript without TypeScript ❯</a>

@@ -1,4 +1,6 @@
 <h1>odds and ends</h1>
+<a href="17-recipes.md">❮ previous: recipes</a> · <a href="../readme.md">home</a>
+<hr/>
 <h2>examples of luxscript in practice</h2>
 <p>
 	this tutorial is written in luxscript! don't believe me? just peek at the actual markdown files you're reading; they're all <a href="https://github.github.com/gfm">GitHub Flavored Markdown</a> consisting of mostly HTML. you can find the source code in the <code>packages/tutorial</code> subdirectory of this repository; enjoy looking around to your heart's content. it's also an integration test at the same time, as a sanity check that luxscript doesn't break when I refactor something or add a new feature. sadly it isn't perfect as an integration test, since the limitations of GitHub Flavored Markdown as a sublanguage of HTML make it so there's only so many features of luxscript I can use; for instance, you won't find any <code>id</code>, <code>class</code>, or <code>style</code> attributes, <code>&lt;Doctype/&gt;</code> or <code>&lt;Comment/&gt;</code> components, or <code>&lt;style&gt;</code> or <code>&lt;script&gt;</code> elements.
@@ -116,3 +118,5 @@
 <p>
 	luxscript is a tiny project, and we don't even have a linter or formatter, so code style is sort of an informal thing; don't fret about it too much. just stick to what you know is good practice. if you make a new feature, add tests for it, and update the documentation to mention it. if you fix a bug, add tests that confirm the bug is fixed.
 </p>
+<hr/>
+<a href="17-recipes.md">❮ previous: recipes</a> · <a href="../readme.md">home</a>

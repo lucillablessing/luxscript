@@ -1,4 +1,6 @@
 <h1>renderer settings</h1>
+<a href="10-render-functions.md">❮ previous: render functions</a> · <a href="../readme.md">home</a> · <a href="12-using-luxscript-without-jsx.md">next: using luxscript without JSX ❯</a>
+<hr/>
 <p>
 	the second argument of every function in the <code>Renderer</code> module is a <em>renderer settings</em> object. it allows you to globally control the visual output of your HTML. skipping any options will set those options to their default values, and not specifying this argument at all or passing <code>undefined</code> will set all options to their defaults. the valid keys of this settings object are described below.
 </p>
@@ -424,3 +426,5 @@ export default XmlEmptyElementsVoid;
 │                                                      │
 ╰──────────────────────────────────────────────────────╯
 ```
+<hr/>
+<a href="10-render-functions.md">❮ previous: render functions</a> · <a href="../readme.md">home</a> · <a href="12-using-luxscript-without-jsx.md">next: using luxscript without JSX ❯</a>

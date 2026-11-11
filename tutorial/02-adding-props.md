@@ -1,4 +1,6 @@
 <h1>adding props</h1>
+<a href="01-the-basics.md">❮ previous: the basics</a> · <a href="../readme.md">home</a> · <a href="03-passing-children.md">next: passing children ❯</a>
+<hr/>
 <p>
 	you've seen how you can add attributes to HTML elements to include them in the generated HTML. you can also specify attributes on <em>custom components</em> (in this context they're more commonly known as “<a href="https://react.dev/learn/passing-props-to-a-component">props</a>”). much like attributes on HTML custom elements, you can name them pretty much anything you like, although there are a few caveats:
 </p>
@@ -124,3 +126,5 @@ export default Example;
 <p>
 	in fact, as you saw in the example just above, even HTML elements aren't limited to only strings and <code>true</code> as attributes! they can actually take any <i>primitive</i>, which luxscript defines as the type <code>undefined | null | boolean | string | number | bigint</code>. of these, <code>undefined</code>, <code>null</code>, and <code>false</code> will be ignored, <code>true</code> will be output as a boolean attribute, and strings, numbers, and bigints (the <i>string-like</i> primitives) will be converted to strings. if HTML elements are found having attributes of any other type, luxscript will error.
 </p>
+<hr/>
+<a href="01-the-basics.md">❮ previous: the basics</a> · <a href="../readme.md">home</a> · <a href="03-passing-children.md">next: passing children ❯</a>

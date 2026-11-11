@@ -1,4 +1,6 @@
 <h1>recipes</h1>
+<a href="16-adding-html-element-typings.md">❮ previous: adding HTML element typings</a> · <a href="../readme.md">home</a> · <a href="18-odds-and-ends.md">next: odds and ends ❯</a>
+<hr/>
 <p>
 	this section houses a collection of simple guides to get you started with the basic scaffolding of a luxscript project.
 </p>
@@ -65,3 +67,5 @@
 	<li>it's much harder to configure, and has fewer configuration options.</li>
 	<li>it can randomly lock you out of being able to compile if you move or rename your files, insisting their old locations must still exist and early erroring if they don't, even though it doesn't even read their contents if they do. this happened to me when testing luxscript with Babel, and I haven't been able to find a fix.</li>
 </ul>
+<hr/>
+<a href="16-adding-html-element-typings.md">❮ previous: adding HTML element typings</a> · <a href="../readme.md">home</a> · <a href="18-odds-and-ends.md">next: odds and ends ❯</a>

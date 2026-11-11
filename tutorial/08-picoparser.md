@@ -1,4 +1,6 @@
 <h1>Picoparser</h1>
+<a href="07-context.md">❮ previous: context</a> · <a href="../readme.md">home</a> · <a href="09-injecting-raw-html.md">next: injecting raw HTML ❯</a>
+<hr/>
 <p>
 	the Picoparser is a feature of luxscript that allows you to inject <em>string</em> snippets of X(HT)ML into the luxscript node tree in a <em>safe</em> way. this is useful, for instance, if you're building something like a dictionary site and taking the data from a JSON or TOML file, and you want to be able to include safe luxscript markup in such files. this is <em>not</em> the injection of raw HTML; it supports XML tags with arbitrary names, not just HTML element names, and it will properly error on invalid markup and everything. <a href="09-injecting-raw-html.md">luxscript also lets you, separately, inject raw HTML</a>.
 </p>
@@ -131,3 +133,5 @@ I made an <b>amazing</b> minimal SSG.
 <h2>Some Other Project</h2>
 I did something <em>else</em> for once!
 ```
+<hr/>
+<a href="07-context.md">❮ previous: context</a> · <a href="../readme.md">home</a> · <a href="09-injecting-raw-html.md">next: injecting raw HTML ❯</a>

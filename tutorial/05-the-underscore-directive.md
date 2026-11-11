@@ -1,4 +1,6 @@
 <h1>the <code>_</code> directive</h1>
+<a href="04-directives.md">❮ previous: directives</a> · <a href="../readme.md">home</a> · <a href="06-the-colon-directives.md">next: the colon directives ❯</a>
+<hr/>
 <p>
 	the directive <code>_</code>, the so-called <i>annotation</i>, probably has more functionality than any other single feature of luxscript. it's inspired by HTML shorthand languages that let you write things like <code>main#main-content.mobile</code> for <code>main id="main-content" class="mobile"</code>. it's best explained with an example:
 </p>
@@ -351,3 +353,5 @@ export default PlaceholderDemo;
 </p>
 <p id="text" class="classy text">empty segments are also &amp;!</p>
 ```
+<hr/>
+<a href="04-directives.md">❮ previous: directives</a> · <a href="../readme.md">home</a> · <a href="06-the-colon-directives.md">next: the colon directives ❯</a>

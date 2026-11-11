@@ -1,4 +1,6 @@
 <h1>the <code>Traverser</code> class</h1>
+<a href="14-builtin-components.md">❮ previous: built-in components</a> · <a href="../readme.md">home</a> · <a href="16-adding-html-element-typings.md">next: adding HTML element typings ❯</a>
+<hr/>
 <p>
 	<code>Traverser</code> is an abstract class provided by luxscript, which is meant to allow you to build custom “reducers” over a luxscript node tree. a class is provided for this purpose rather than a function because the callback for such a function and the associated state management would need too much complexity. as an example, the built-in internal <code>Treehugger</code> class, which generates a sequence of tokens corresponding to a node tree, extends <code>Traverser</code>.
 </p>
@@ -532,3 +534,5 @@ export default RenderBlogPost;
 	</body>
 </html>
 ```
+<hr/>
+<a href="14-builtin-components.md">❮ previous: built-in components</a> · <a href="../readme.md">home</a> · <a href="16-adding-html-element-typings.md">next: adding HTML element typings ❯</a>

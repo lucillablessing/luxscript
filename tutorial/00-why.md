@@ -1,4 +1,6 @@
 <h1>why?</h1>
+<a href="../readme.md">home</a> · <a href="01-the-basics.md">next: the basics ❯</a>
+<hr/>
 <p>
 	I made luxscript because I found that existing static site generators:
 </p>
@@ -59,3 +61,5 @@
 <p>
 	if you like those things, maybe give luxscript a try. worst case, you won't lose anything.
 </p>
+<hr/>
+<a href="../readme.md">home</a> · <a href="01-the-basics.md">next: the basics ❯</a>
