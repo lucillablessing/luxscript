@@ -1,5 +1,5 @@
 <h1>adding HTML element typings</h1>
-<a href="15-the-traverser-class.md">❮ previous: the &lt;code&gt;Traverser&lt;/code&gt; class</a> · <a href="../readme.md">home</a> · <a href="17-recipes.md">next: recipes ❯</a>
+<a href="15-the-traverser-class.md">❮ previous: the <code>Traverser</code> class</a> · <a href="../readme.md">home</a> · <a href="17-recipes.md">next: recipes ❯</a>
 <hr/>
 <p>
 	some frontend frameworks ship with type definitions with HTML elements themselves: they specify, in the form of TypeScript types, what attributes can go on what HTML tags and what values they can take if so. this can go a long way towards ensuring the HTML validity of your project.
@@ -319,4 +319,4 @@ const CustomAttributeExampleJsxless: Lux.Component = () => {
 export default CustomAttributeExampleJsxless;
 ```
 <hr/>
-<a href="15-the-traverser-class.md">❮ previous: the &lt;code&gt;Traverser&lt;/code&gt; class</a> · <a href="../readme.md">home</a> · <a href="17-recipes.md">next: recipes ❯</a>
+<a href="15-the-traverser-class.md">❮ previous: the <code>Traverser</code> class</a> · <a href="../readme.md">home</a> · <a href="17-recipes.md">next: recipes ❯</a>

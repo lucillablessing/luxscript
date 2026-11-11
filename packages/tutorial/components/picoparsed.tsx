@@ -1,4 +1,4 @@
-import Lux, { $, Fragment, Picoparser, forward } from "luxscript";
+import Lux, { $, Directives, Fragment, Picoparser, forward } from "luxscript";
 
 
 
@@ -13,7 +13,7 @@ const Picoparsed: Lux.Component<{}, Picoparsed.Children> = async (_, lux) => {
 	const children       = lux.children;
 	const stringChildren = children.join("");
 	return (
-		<Fragment _="~">
+		<Fragment {...Directives.withAnnotationPlus(lux.directives, "~")}>
 			{await parse(stringChildren)}
 		</Fragment>
 	);

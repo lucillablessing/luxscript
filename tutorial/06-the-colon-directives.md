@@ -1,5 +1,5 @@
 <h1>the colon directives</h1>
-<a href="05-the-underscore-directive.md">❮ previous: the &lt;code&gt;_&lt;/code&gt; directive</a> · <a href="../readme.md">home</a> · <a href="07-context.md">next: context ❯</a>
+<a href="05-the-underscore-directive.md">❮ previous: the <code>_</code> directive</a> · <a href="../readme.md">home</a> · <a href="07-context.md">next: context ❯</a>
 <hr/>
 <h2><code>class:list</code></h2>
 <p>
@@ -118,4 +118,4 @@ export default Example;
 <span style="clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px">Only non-visual browsers can see this</span>
 ```
 <hr/>
-<a href="05-the-underscore-directive.md">❮ previous: the &lt;code&gt;_&lt;/code&gt; directive</a> · <a href="../readme.md">home</a> · <a href="07-context.md">next: context ❯</a>
+<a href="05-the-underscore-directive.md">❮ previous: the <code>_</code> directive</a> · <a href="../readme.md">home</a> · <a href="07-context.md">next: context ❯</a>

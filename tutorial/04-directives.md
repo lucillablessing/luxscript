@@ -1,5 +1,5 @@
 <h1>directives</h1>
-<a href="03-passing-children.md">❮ previous: passing children</a> · <a href="../readme.md">home</a> · <a href="05-the-underscore-directive.md">next: the &lt;code&gt;_&lt;/code&gt; directive ❯</a>
+<a href="03-passing-children.md">❮ previous: passing children</a> · <a href="../readme.md">home</a> · <a href="05-the-underscore-directive.md">next: the <code>_</code> directive ❯</a>
 <hr/>
 <p>
 	luxscript provides a system of <i>directives</i>, which are pseudo-attributes or pseudo-props you can always attach to any JSX node, but which won't be printed as attributes or accessible as props. instead, on HTML elements, they're consumed by luxscript itself to write other attributes on the element or to influence its visual output, whereas on custom components, they're accessible under the property <code>directives</code> of the <code>lux</code> object to allow passing them down to child nodes. they're much like an opposite of <code>$$</code>, which is automatically <em>added</em> by luxscript to your props object even though you don't specify it yourself.
@@ -59,4 +59,4 @@ export default Example;
 	<li><code>withStyles(Plus)?</code>: replaces or “appends” to the value of the <code>style:set</code> directive.</li>
 </ul>
 <hr/>
-<a href="03-passing-children.md">❮ previous: passing children</a> · <a href="../readme.md">home</a> · <a href="05-the-underscore-directive.md">next: the &lt;code&gt;_&lt;/code&gt; directive ❯</a>
+<a href="03-passing-children.md">❮ previous: passing children</a> · <a href="../readme.md">home</a> · <a href="05-the-underscore-directive.md">next: the <code>_</code> directive ❯</a>

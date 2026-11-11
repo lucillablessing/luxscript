@@ -1,5 +1,6 @@
 import Lux, { _, If }      from "luxscript";
 import Cf                  from "../components/cf.tsx";
+import Picoparsed          from "../components/picoparsed.tsx";
 import { usePagesContext } from "../contexts/pages-context.ts";
 import { nextChapter,
          previousChapter } from "../helpers/chapter.ts";
@@ -24,16 +25,19 @@ const ChapterNavigation: Lux.Component<ChapterNavigation.Props> = async ({
 	return (
 		<_ _="~">
 			<If _="~}" true={previous != null}>
-				<Cf _=">" chapterN={previous ?? "readme"}>
-					{`\u276e previous: ${previousTitle}`}
+				<Cf _="~>" chapterN={previous ?? "readme"}>
+					{"\u276e previous:"}
+					<Picoparsed _="<">{previousTitle}</Picoparsed>
 				</Cf>
 				{"\u00b7"}
 			</If>
 			<Cf chapterN="readme">home</Cf>
 			<If _="{~" true={next != null}>
 				{"\u00b7"}
-				<Cf _="<" chapterN={next ?? "readme"}>
-					{`next: ${nextTitle} \u276f`}
+				<Cf _="<~" chapterN={next ?? "readme"}>
+					{"next:"}
+					<Picoparsed _="<>">{nextTitle}</Picoparsed>
+					{"\u276f"}
 				</Cf>
 			</If>
 		</_>
