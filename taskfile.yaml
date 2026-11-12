@@ -2,72 +2,97 @@ version: "3"
 
 tasks:
   "build":
+    desc:     "(re)compile luxscript from source"
     failfast: true
     label:    "Compiling luxscript..."
     cmds:
     - "tsc"
 
-  "examples":
+  "build-test":
     deps:
     - "build"
     failfast: true
-    label:    "Refreshing examples..."
+    internal: true
     cmds:
-    - "tsc --project examples"
-    - "tsc --project examples/tsc"
-    - "tsc --project examples/tsc-dom-types"
-    - "tsc --project examples/tsc-dom-types-extended"
-    - "node examples/main.js"
-    - "node examples/refresh-docs.js"
+    - "tsc --project tests"
 
-  "test":
+  "build-tutorial":
     deps:
     - "build"
+    failfast: true
+    internal: true
+    cmds:
+    - "tsc --project packages/tutorial"
+
+  "build-whatwg":
+    deps:
+    - "build"
+    failfast: true
+    internal: true
+    cmds:
+    - "tsc --project packages/whatwg"
+
+  "test":
+    desc: "run the unit tests and integration test"
+    deps:
+    - "build-test"
+    - "build-tutorial"
     failfast: true
     label:    "Running tests..."
     cmds:
-    - "tsc --project tests"
     - "node \
       --no-strip-types \
       --test-randomize \
-      --test \"./tests/**/*.test.js\""
+      --test \"./tests/**/*.test.js\" \"./packages/tutorial/**/*.test.js\""
 
   "test-coverage":
+    desc: "run the unit tests with a coverage report"
     deps:
-    - "build"
+    - "build-test"
     failfast: true
-    label:    "Running tests..."
+    label:    "Running tests with coverage report..."
     cmds:
-    - "tsc --project tests"
     - "node \
       --no-strip-types \
       --test-randomize \
       --experimental-test-coverage \
       --test \"./tests/**/*.test.js\""
 
-  "tutorial":
+  "test-snapshot":
+    desc: "regenerate the snapshots for the integration test"
     deps:
-    - "build"
+    - "build-tutorial"
+    failfast: true
+    label:    "Regenerating snapshots..."
+    cmds:
+    - "node \
+      --no-strip-types \
+      --test-update-snapshots \
+      --test \"./packages/tutorial/**/*.test.js\""
+
+  "tutorial":
+    desc: "rebuild the tutorial from source"
+    deps:
+    - "build-tutorial"
     failfast: true
     label:    "Rebuilding tutorial..."
     cmds:
-    - "tsc --project packages/tutorial"
     - "node packages/tutorial/main.js"
 
   "whatwg":
+    desc: "fetch HTML data from WHATWG and check if it's up to date"
     deps:
-    - "build"
+    - "build-whatwg"
     failfast: true
-    label:    "Refreshing HTML data from WHATWG..."
+    label:    "Checking HTML data from WHATWG..."
     cmds:
-    - "tsc --project packages/whatwg"
     - "node packages/whatwg/main.js"
 
   "whatwg-update":
+    desc: "fetch HTML data from WHATWG and update ours if out of date"
     deps:
-    - "build"
+    - "build-whatwg"
     failfast: true
-    label:    "Refreshing HTML data from WHATWG..."
+    label:    "Updating HTML data from WHATWG..."
     cmds:
-    - "tsc --project packages/whatwg"
     - "node packages/whatwg/main-write.js"

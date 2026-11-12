@@ -25,9 +25,9 @@
 	"repository": "github:lucillablessing/luxscript",
 	"scripts": {
 		"build": "tsc",
-		"examples": "task examples",
 		"test": "task test",
 		"test-coverage": "task test-coverage",
+		"test-snapshot": "task test-snapshot",
 		"tutorial": "task tutorial",
 		"whatwg": "task whatwg",
 		"whatwg-update": "task whatwg-update"
