@@ -10,16 +10,16 @@ import { Chapter,
 
 namespace Cf {
 	export type Props = {
-		"at"?:       ExternalLinkKey;
-		"chapter"?:  Chapter;
-		"chapterN"?: ChapterKey;
+		"at"?:         ExternalLinkKey;
+		"chapter"?:    ChapterKey;
+		"rawChapter"?: Chapter;
 	};
 }
 
 const Cf: Lux.Component<Cf.Props> = async ({
 	at,
 	chapter,
-	chapterN,
+	rawChapter,
 }, lux) => {
 	const {
 		chapters,
@@ -34,13 +34,13 @@ const Cf: Lux.Component<Cf.Props> = async ({
 		chapterRelativePath({
 			"places":   places,
 			"basePath": outDirectory,
-			"chapter":  chapter,
+			"chapter":  chapters[chapter],
 		}) :
-		chapterN != null ?
+		rawChapter != null ?
 		chapterRelativePath({
 			"places":   places,
 			"basePath": outDirectory,
-			"chapter":  chapters[chapterN],
+			"chapter":  rawChapter,
 		}) :
 		undefined
 	);

@@ -1,8 +1,8 @@
 import Lux,
        { createContext } from "luxscript";
-import chapters          from "../data/chapters.json"       with { "type": "json" };
-import externalLinks     from "../data/external-links.json" with { "type": "json" };
-import pathPatterns      from "../data/path-patterns.json"  with { "type": "json" };
+import { chapters,
+         externalLinks,
+         pathPatterns }  from "../data/all.ts";
 import places            from "../helpers/places.ts";
 import { Chapters,
          ExternalLinks,

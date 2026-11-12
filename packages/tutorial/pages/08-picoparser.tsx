@@ -16,7 +16,7 @@ const Chapter08: Lux.Page = () => {
 				building something like a dictionary site and taking the data from a JSON or TOML file, and you want
 				to be able to include safe luxscript markup in such files. this is <em>not</em> the injection of raw
 				HTML; it supports XML tags with arbitrary names, not just HTML element names, and it will properly
-				error on invalid markup and everything. <Cf chapterN="09">luxscript also lets you, separately,
+				error on invalid markup and everything. <Cf chapter="09">luxscript also lets you, separately,
 				inject raw HTML</Cf>.
 			</p>
 			<p _="=">
@@ -60,7 +60,7 @@ const Chapter08: Lux.Page = () => {
 				{'const a: Lux.Component = (_, lux) => $("a", ...forward(lux));'}
 			</CodeBlock>
 			<p _="=">
-				where <code>$</code> is the element factory (<Cf chapterN="12">more on it below</Cf>), imported by
+				where <code>$</code> is the element factory (<Cf chapter="12">more on it below</Cf>), imported by
 				name from the luxscript module, that is, via
 				<code _="<">import &lbrace; $ &rbrace; from "luxscsript"</code>. the above basically means the same as
 			</p>
@@ -88,7 +88,7 @@ const Chapter08: Lux.Page = () => {
 				string entries should be allowed to contain markup that you want to inject safely.
 			</p>
 			<Blank/>
-			<CodeBlock file="../files/example-projects.json" language="json5" />
+			<CodeBlock file="../files/example-projects.json" language="json" />
 			<Blank/>
 			<CodeBlock file="../examples/picoparsed.tsx" language="tsx" showPath />
 			<Blank/>

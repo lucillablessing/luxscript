@@ -12,8 +12,8 @@
 import Lux from "luxscript";
 
 export const FancyQuote: Lux.Component<{
-	bold?:   boolean;
-	italic?: boolean;
+	"bold"?:   boolean;
+	"italic"?: boolean;
 }> = ({ bold, italic }, lux) => {
 	return (
 		<blockquote class:list={[
@@ -26,8 +26,8 @@ export const FancyQuote: Lux.Component<{
 };
 
 export const FancyQuoteWithObject: Lux.Component<{
-	bold?:   boolean;
-	italic?: boolean;
+	"bold"?:   boolean;
+	"italic"?: boolean;
 }> = ({ bold, italic }, lux) => {
 	return (
 		<blockquote class:list={{

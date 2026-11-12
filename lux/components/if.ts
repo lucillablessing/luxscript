@@ -15,7 +15,8 @@ const If: Lux.Component<If.Props> = (props, lux) => {
 		(!("true"  in props) ||  props["true"]) &&
 		(!("false" in props) || !props["false"]),
 	);
-	const filteredChildren = lux.children.filter(child => (
+	const children         = lux.children;
+	const filteredChildren = children.filter(child => (
 		checkPassed !== (
 			child != null &&
 			typeof child === "object" &&

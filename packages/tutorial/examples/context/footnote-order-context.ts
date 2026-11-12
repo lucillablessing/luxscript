@@ -1,7 +1,7 @@
 import { createContext } from "luxscript";
 
 type FootnoteOrderContext = {
-	order: string[];
+	"order": string[];
 }
 
 export const {

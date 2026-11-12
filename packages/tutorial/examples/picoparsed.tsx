@@ -8,7 +8,8 @@ const parse = Picoparser.from({
 });
 
 const Picoparsed: Lux.Component<{}, string> = async (_, lux) => {
-	const contents = lux.children.join(" ");
+	const children = lux.children;
+	const contents = children.join(" ");
 	return <Fragment _="~">{await parse(contents)}</Fragment>;
 };
 

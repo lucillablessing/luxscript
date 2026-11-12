@@ -14,7 +14,7 @@
 import { createContext } from "luxscript";
 
 type FormIdContext = {
-	id: string;
+	"id": string;
 };
 
 export const {
@@ -41,7 +41,9 @@ import Lux                  from "luxscript";
 import FormIdContextLayer,
        { useFormIdContext } from "./context/form-id-context.ts";
 
-export const FormWithId: Lux.Component<{ id: string }> = async ({ id }, lux) => {
+export const FormWithId: Lux.Component<{ "id": string }> = async ({
+	id,
+}, lux) => {
 	return (
 		<FormIdContextLayer value={{ id }}>
 			<form {...lux.props} {...lux.directives} id={id}>
@@ -105,7 +107,7 @@ import { createContext } from "luxscript";
 type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
 type HeadingLevelContext = {
-	level: Level;
+	"level": Level;
 };
 
 export function next(level: Level): Level {

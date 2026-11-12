@@ -22,7 +22,7 @@ const Chapter10: Lux.Page = () => {
 				components as functions; they are evaluated lazily, only once a tree is <em>traversed</em> in some
 				form, e.g. during rendering.) <code>render</code>can optionally take a second argument, which is a
 				“renderer settings” object. this is not explained here, but rather in
-				<Cf _="<" chapterN="11">the next chapter</Cf>.
+				<Cf _="<" chapter="11">the next chapter</Cf>.
 			</p>
 			<Blank/>
 			<DualCodeBlock
@@ -35,7 +35,7 @@ const Chapter10: Lux.Page = () => {
 			<p _="=">
 				(<code>$(Hello, null)</code> is the JSX-less way to write <code>&lt;Hello/&gt;</code>; the
 				<code _="<">null</code> means no props. see more about JSX-less luxscript in
-				<Cf _="<" chapterN="12">the corresponding chapter</Cf>.)
+				<Cf _="<" chapter="12">the corresponding chapter</Cf>.)
 			</p>
 			<p _="=">
 				if you want to render many luxscript components, as will often be the case if you're generating a
@@ -54,7 +54,7 @@ const Chapter10: Lux.Page = () => {
 			<DualCodeBlock
 				file="../examples/build/render-multiple.ts"
 				first="ts"
-				then="json5"
+				then="json"
 				showPath
 				evaluateRawly
 			/>

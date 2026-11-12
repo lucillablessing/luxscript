@@ -19,7 +19,7 @@ const Toc: Lux.Component = async (_, lux) => {
 			<ol start={0}>
 				<Each in={chaptersInOrder}>{({ it }) => (
 					<li _="~">
-						<Cf _="~" chapter={it}>
+						<Cf _="~" rawChapter={it}>
 							<Picoparsed>{it["title"]}</Picoparsed>
 						</Cf>
 					</li>

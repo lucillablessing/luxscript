@@ -33,7 +33,7 @@ const Readme: Lux.Page = () => {
 				then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
 			</p>
 			<Blank/>
-			<CodeBlock file="../files/example-tsconfig.json" language="json5" />
+			<CodeBlock file="../files/example-tsconfig.json" language="json" />
 			<p _="=">
 				then, you can start writing luxscript components! here's an example:
 			</p>
@@ -45,7 +45,7 @@ const Readme: Lux.Page = () => {
 				register them in your <code>tsconfig.json</code>, since they don't come with TypeScript built-in:
 			</p>
 			<Blank/>
-			<CodeBlock file="../files/example-tsconfig-with-node.json" language="json5" />
+			<CodeBlock file="../files/example-tsconfig-with-node.json" language="json" />
 			<p _="=">
 				now we're ready to run luxscript! add a build script like the below, anywhere in your project:
 			</p>
@@ -61,7 +61,7 @@ const Readme: Lux.Page = () => {
 				if this worked for you, yay! you have working luxscript!
 			</p>
 			<p _="=">
-				for more details and other possible setups, see the <Cf chapterN="17">recipes</Cf> section.
+				for more details and other possible setups, see the <Cf chapter="17">recipes</Cf> section.
 			</p>
 			<Toc/>
 		</ReadmeLayout>

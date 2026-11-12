@@ -1,5 +1,5 @@
 import Lux                    from "luxscript";
-import chapters               from "../data/chapters.json" with { "type": "json" };
+import { chapters }           from "../data/all.ts";
 import places                 from "../helpers/places.ts";
 import { chapterAbsolutePath,
          chapterSourcePath }  from "../helpers/path.ts";

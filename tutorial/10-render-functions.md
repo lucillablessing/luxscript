@@ -38,7 +38,7 @@ export default JSON.stringify(await Renderer.renderSite({
 	"three-hellos": ThreeHellos,
 }), null, "\t");
 ```
-```json5
+```json
 {
 	"hello": "<samp>Hello World!</samp>\n",
 	"three-hellos": "<div>\n\t<samp>Hello World!</samp>\n\t<samp>Hello World!</samp>\n\t<samp>Hello World!</samp>\n</div>\n"

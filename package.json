@@ -6,6 +6,8 @@
 	"keywords": [
 		"ssg",
 		"static site generator",
+		"macros",
+		"macro system",
 		"jsx",
 		"tsx",
 		"html",

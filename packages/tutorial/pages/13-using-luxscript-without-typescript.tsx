@@ -41,7 +41,7 @@ const Chapter13: Lux.Page = () => {
 					</ul>
 				</li>
 				<li _="=">
-					<Cf _="~" chapterN="15">the <code>Traverser</code> class</Cf> (and any class extending it) will
+					<Cf _="~" chapter="15">the <code>Traverser</code> class</Cf> (and any class extending it) will
 					check the type of each traversed item that it touches, ensuring it is a valid
 					<code _="<">Lux.Renderable</code>.
 				</li>
@@ -56,7 +56,7 @@ const Chapter13: Lux.Page = () => {
 					the render functions will check the validity of the settings object, which includes type checking.
 				</li>
 				<li _="=">
-					<Cf _="~" chapterN="03">
+					<Cf _="~" chapter="03">
 						as mentioned before, function components will check that they didn't return
 						<code _="<">undefined</code> nor <code>Promise&lt;undefined&gt;</code>.
 					</Cf>
@@ -66,12 +66,12 @@ const Chapter13: Lux.Page = () => {
 			<p _="=">
 				you can actually still use TypeScript (program) to transpile JSX, even if you don't want to write it
 				in TypeScript (language)! TypeScript can be configured to allow JavaScript (<code>.js</code> and
-				<code _="<">.jsx</code>) files in a compilation. see the <Cf chapterN="17">recipes</Cf>.
+				<code _="<">.jsx</code>) files in a compilation. see the <Cf chapter="17">recipes</Cf>.
 			</p>
 			<p _="=">
 				if you really don't like TypeScript (program), there's still other ways to transpile JSX. one example
 				of an alternative JSX transpiler is <Cf at="babel">Babel</Cf>. the
-				<Cf _="<" chapterN="17">recipes</Cf> chapter contains an example setup. Babel has some strange quirks,
+				<Cf _="<" chapter="17">recipes</Cf> chapter contains an example setup. Babel has some strange quirks,
 				though, so really do consider using TypeScript (program) instead.
 			</p>
 		</ChapterLayout>

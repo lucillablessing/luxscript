@@ -149,7 +149,7 @@ const Chapter18: Lux.Page = () => {
 				</li>
 				<li _="=">
 					a domain-specific language for HTML modifications in browser code. as I mention in passing at the
-					end of <Cf chapterN="10">chapter 10</Cf>, with a custom traverser that 	assembles real
+					end of <Cf chapter="10">chapter 10</Cf>, with a custom traverser that 	assembles real
 					<code _="<">HTMLElement</code> nodes from a luxscript node tree, you can write browser code for
 					updating HTML by specifying the desired HTML declaratively, rather than with manual
 					<code _="<">document.createElement()</code>, <code>.append()</code>, and
@@ -158,7 +158,7 @@ const Chapter18: Lux.Page = () => {
 					luxscript to browsers wouldn't be a trivial undertaking, though.
 				</li>
 				<li _="=">
-					a literate programming tool. when writing <Cf chapterN="15">chapter 15</Cf> of this
+					a literate programming tool. when writing <Cf chapter="15">chapter 15</Cf> of this
 					documentation, I noticed that the last sequence of code snippets one after another was kind of
 					empty and hard to follow without any explanations in between, so I added some, only to realize
 					that I'd just written literate code. feel free to peek around the source code of that chapter,
@@ -183,7 +183,7 @@ const Chapter18: Lux.Page = () => {
 				<li _="~">
 					a way to register well-typed custom node types. this would be way easier than manually “peeking”
 					into the tag name and props of virtual nodes similar to how the
-					<Cf _="<" chapterN="15">footnote-ordering example from chapter 15</Cf> did, while also not
+					<Cf _="<" chapter="15">footnote-ordering example from chapter 15</Cf> did, while also not
 					requiring a completely custom traverser that copies most of the logic of the built-in one. it
 					would make several potential use-cases a lot easier to implement, but the feature idea came a bit
 					late in development for me to add it now, and I haven't figured out any details either.

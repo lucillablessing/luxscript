@@ -4,7 +4,7 @@ import projects   from "../files/example-projects.json" with { type: "json" };
 
 type Project = typeof projects[keyof typeof projects];
 
-const Projects: Lux.Component = () => {
+const Projects: Lux.Page = () => {
 	const renderedProjects = (
 		Object.entries<Project>(projects)
 		.toSorted(([a, ], [b, ]) => a < b ? -1 : a > b ? 1 : 0)

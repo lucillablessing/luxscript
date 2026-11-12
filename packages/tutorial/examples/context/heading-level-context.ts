@@ -3,7 +3,7 @@ import { createContext } from "luxscript";
 type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
 type HeadingLevelContext = {
-	level: Level;
+	"level": Level;
 };
 
 export function next(level: Level): Level {

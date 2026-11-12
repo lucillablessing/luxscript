@@ -29,7 +29,7 @@ const Chapter01: Lux.Page = () => {
 				components to reduce the entire component tree to compute some property of it</strong>. that would be
 				like calculating the length of an array of <code>MyCustomClass</code> objects by making a global
 				counter and incrementing it in the class's constructor. if you have the need to reduce a component
-				tree, extend <Cf _="~" chapterN="15">the <code>Traverser</code> class</Cf> instead.
+				tree, extend <Cf _="~" chapter="15">the <code>Traverser</code> class</Cf> instead.
 			</p>
 			<p _="=">
 				once you define a component, you can reuse it in other luxscript components. a component defined by a
@@ -61,7 +61,7 @@ const Chapter01: Lux.Page = () => {
 				ones that start with an uppercase letter. this is not a luxscript convention; it's a JSX convention.
 				JSX treats names starting with a lowercase letter as HTML tags (and transpiles them to plain strings),
 				but names starting with an uppercase letter as custom components. you can ignore this convention only
-				if you're <Cf chapterN="12">not using JSX in your own project</Cf> and your project isn't a library
+				if you're <Cf chapter="12">not using JSX in your own project</Cf> and your project isn't a library
 				you expect others to use.
 			</p>
 			<p _="=">
@@ -84,7 +84,7 @@ const Chapter01: Lux.Page = () => {
 				consequence of “delegating” the parsing to TypeScript's JSX parser, which
 				<Cf _="<" at="jsxIgnoresSpace">throws away such information</Cf>. but it's also intentional: it allows
 				you to format your code independently of your output, while still allowing you to control your
-				output's formatting. <Cf chapterN="05">more on that later</Cf>. (also note that luxscript can
+				output's formatting. <Cf chapter="05">more on that later</Cf>. (also note that luxscript can
 				distinguish between boolean attributes like <code>disabled</code> and value attributes like
 				<code _="<">type</code>: attributes without a value are transpiled in JSX to a property with value
 				<code _="<">true</code>, and luxscript's renderer correctly recognizes that case and writes a boolean
@@ -97,7 +97,7 @@ const Chapter01: Lux.Page = () => {
 				escape <code _="<">&quot;</code> to <code>{"&amp;quot;"}</code> and <code>&amp;</code> to
 				<code _="<">{"&amp;amp;"}</code>), but you can also set up additional escaping if you want, such as
 				<code _="<">&gt;</code> to <code>{"&amp;gt;"}</code> if you seek balance. see
-				<Cf _="<" chapterN="11">the chapter on renderer settings</Cf> for an explanation of how.
+				<Cf _="<" chapter="11">the chapter on renderer settings</Cf> for an explanation of how.
 			</p>
 			<Blank/>
 			<DualCodeBlock file="../examples/html-escaping.tsx" first="tsx" then="html" showPath />

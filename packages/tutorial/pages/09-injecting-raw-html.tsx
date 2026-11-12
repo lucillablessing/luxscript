@@ -25,7 +25,7 @@ const Chapter09: Lux.Page = () => {
 				</li>
 				<li _="~">
 					if not (because it's given as a string), consider if you can use the
-					<Cf _="<" chapterN="08">Picoparser</Cf> instead.
+					<Cf _="<" chapter="08">Picoparser</Cf> instead.
 				</li>
 			</ul>
 			<p _="=">

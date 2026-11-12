@@ -3,7 +3,7 @@ import { useFootnoteOrderContext } from "./context/footnote-order-context.ts";
 
 namespace Footnote {
 	export type Props = {
-		name: string;
+		"name": string;
 	};
 }
 

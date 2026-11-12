@@ -1,6 +1,6 @@
 import Lux, { If, Else } from "luxscript";
 
-export const EvenOrOdd: Lux.Component<{ it: number }> = ({ it }) => {
+export const EvenOrOdd: Lux.Component<{ "it": number }> = ({ it }) => {
 	return (
 		<If true={it % 2 === 0} _="~">
 			{it} is even

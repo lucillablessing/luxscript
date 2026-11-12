@@ -15,7 +15,7 @@
 	to start, add luxscript as a dev dependency: <code>npm install --save-dev luxscript</code>. then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
 </p>
 
-```json5
+```json
 {
 	"compilerOptions": {
 		"jsx": "react",
@@ -43,7 +43,7 @@ export default Hello;
 	to run luxscript in your project, we'll be using Node.js. since we're working with TypeScript, add the Node.js typings to your project by running <code>npm install --save-dev @types/node</code> and register them in your <code>tsconfig.json</code>, since they don't come with TypeScript built-in:
 </p>
 
-```json5
+```json
 {
 	"compilerOptions": {
 		"types": ["node"]

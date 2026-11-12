@@ -69,7 +69,7 @@ export default Example;
 	here's a minimal worked example of using the Picoparser in a real project. let's say you have a personal website where you want to generate a project portfolio based on a JSON file, where some string entries should be allowed to contain markup that you want to inject safely.
 </p>
 
-```json5
+```json
 {
 	"luxscript": {
 		"title": "luxscript",
@@ -95,7 +95,8 @@ const parse = Picoparser.from({
 });
 
 const Picoparsed: Lux.Component<{}, string> = async (_, lux) => {
-	const contents = lux.children.join(" ");
+	const children = lux.children;
+	const contents = children.join(" ");
 	return <Fragment _="~">{await parse(contents)}</Fragment>;
 };
 
@@ -111,7 +112,7 @@ import projects   from "../files/example-projects.json" with { type: "json" };
 
 type Project = typeof projects[keyof typeof projects];
 
-const Projects: Lux.Component = () => {
+const Projects: Lux.Page = () => {
 	const renderedProjects = (
 		Object.entries<Project>(projects)
 		.toSorted(([a, ], [b, ]) => a < b ? -1 : a > b ? 1 : 0)

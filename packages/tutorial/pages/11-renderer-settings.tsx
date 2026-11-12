@@ -39,7 +39,7 @@ const Chapter11: Lux.Page = () => {
 				<code _="<">{"&amp;nbsp;"}</code>, and if you'd rather include the references verbatim in your output
 				HTML instead of the literal characters, you'd need to doubly escape them, which is ugly. since this
 				setting was added to solve a JSX-specific problem, you likely won't need it if
-				<Cf _="<" chapterN="12">you're not using JSX</Cf>.
+				<Cf _="<" chapter="12">you're not using JSX</Cf>.
 			</p>
 			<p _="=">
 				the entries of <code>additionalEscapes</code> apply to the escaping of both text and attributes.

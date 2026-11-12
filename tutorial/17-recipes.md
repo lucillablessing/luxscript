@@ -9,7 +9,7 @@
 	if you want to have TypeScript transpile JSX in <code>*.tsx</code> files for you, then, as mentioned in the introductory chapter, your <code>tsconfig.json</code> needs to contain at least the following:
 </p>
 
-```json5
+```json
 {
 	"compilerOptions": {
 		"jsx": "react",
@@ -42,7 +42,7 @@
 	as an alternative to TypeScript, you can also use Babel to compile JSX. in that case you'll need at least the <code>@babel/core</code>, <code>@babel/cli</code>, and <a href="https://babeljs.io/docs/babel-plugin-transform-react-jsx"><code>@babel/plugin-transform-react-jsx</code></a> packages fron npm (install them with <code>--save-dev</code>), as well as a <code>babel.config.json</code> with at least the following:
 </p>
 
-```json5
+```json
 {
 	"plugins": [
 		[

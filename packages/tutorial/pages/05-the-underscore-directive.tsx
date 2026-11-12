@@ -101,7 +101,7 @@ const Chapter05: Lux.Page = () => {
 				<code _="<">&lt;</code> and <code>&gt;</code> respectively, but for adding spaces <em>inside</em> an
 				element, and are intended mainly for adding spaces around HTML comment delimiters. (as in the example
 				above, you can write HTML comments with the
-				<Cf _="<~" chapterN="14">built-in <code>&lt;Comment/&gt;</code> component</Cf>.)
+				<Cf _="<~" chapter="14">built-in <code>&lt;Comment/&gt;</code> component</Cf>.)
 			</p>
 			<p _="=">
 				the <code>$</code> sigil is mostly useful to add line breaks in HTML source code after a

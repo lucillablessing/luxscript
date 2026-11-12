@@ -1,8 +1,8 @@
 import Lux, { If, Else, Each } from "luxscript";
 
 export const FancyTable: Lux.Component<{
-	caption: string;
-	data:    (string | number)[][];
+	"caption": string;
+	"data":    (string | number)[][];
 }> = ({ caption, data }) => {
 	return (
 		<table>

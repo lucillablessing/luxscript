@@ -1,9 +1,10 @@
 import Lux from "luxscript";
 
 export const Suspend: Lux.Component<{}, () => Lux.ComponentOut> = (_, lux) => {
+	const children = lux.children;
 	return (
 		<>
-			{lux.children.map(template => template())}
+			{children.map(template => template())}
 		</>
 	);
 };

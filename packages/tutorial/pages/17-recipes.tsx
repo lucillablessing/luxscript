@@ -19,7 +19,7 @@ const Chapter17: Lux.Page = () => {
 				in the introductory chapter, your <code>tsconfig.json</code> needs to contain at least the following:
 			</p>
 			<Blank/>
-			<CodeBlock file="../files/example-tsconfig.json" language="json5" />
+			<CodeBlock file="../files/example-tsconfig.json" language="json" />
 			<p _="=">
 				and then <code>import Lux</code> (or <code>* as Lux</code>) <code>from "luxscript"</code> in every
 				file containing JSX. (TypeScript will warn you if you forget, so don't worry.)
@@ -80,7 +80,7 @@ const Chapter17: Lux.Page = () => {
 				the following:
 			</p>
 			<Blank/>
-			<CodeBlock file="../files/example-babel-config.json" language="json5" />
+			<CodeBlock file="../files/example-babel-config.json" language="json" />
 			<p _="=">
 				the <code>"runtime": "classic"</code> option is the equivalent of TypeScript's
 				<code _="<">"jsx": "react"</code> and <strong>must be enabled</strong>, as the default setting

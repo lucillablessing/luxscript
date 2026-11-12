@@ -76,7 +76,7 @@ const Chapter14: Lux.Page = () => {
 			</p>
 			<p _="=">
 				<code>&lt;Each/&gt;</code> uses the render pattern mentioned in the
-				<Cf _="<" chapterN="03">children chapter</Cf>: its children are <em>functions</em> that will be
+				<Cf _="<" chapter="03">children chapter</Cf>: its children are <em>functions</em> that will be
 				invoked with a special input generated from each item of the iterable passed into the
 				<code _="<">in</code> prop of <code>&lt;Each/&gt;</code>. this input is a plain JavaScript object with
 				the current item itself under <code>it</code>, the current index under <code>index</code>, and a few

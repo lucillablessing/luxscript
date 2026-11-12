@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import files  from "node:fs";
-import path   from "node:path";
+import path   from "node:path/posix";
 
 
 

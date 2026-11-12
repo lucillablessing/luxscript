@@ -81,14 +81,14 @@ const Chapter12: Lux.Page = () => {
 				</li>
 				<li _="=">
 					any arguments after those two are variadic: those are the children of the node. they can be other
-					nodes, or strings, or anything else that <Cf chapterN="03">can be passed as children to JSX</Cf>.
+					nodes, or strings, or anything else that <Cf chapter="03">can be passed as children to JSX</Cf>.
 				</li>
 			</ol>
 			<p _="=">
 				this is all you need to know to use luxscript without JSX!
 			</p>
 			<p _="=">
-				as you've seen in the <Cf chapterN="08">Picoparser section on forwarded components</Cf>, the element
+				as you've seen in the <Cf chapter="08">Picoparser section on forwarded components</Cf>, the element
 				factory is also available under the named import <code>$</code>. this name is recommended over
 				<code _="<">Lux.createElement</code> for “handwritten” non-JSX luxscript code.
 			</p>

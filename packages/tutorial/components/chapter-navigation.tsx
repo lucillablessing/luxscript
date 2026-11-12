@@ -17,24 +17,28 @@ namespace ChapterNavigation {
 const ChapterNavigation: Lux.Component<ChapterNavigation.Props> = async ({
 	chapter,
 }, lux) => {
-	const { chapters }  = await usePagesContext(lux);
-	const next          = nextChapter(chapter);
-	const previous      = previousChapter(chapter);
-	const nextTitle     = next     == null ? undefined : chapters[next]["title"];
-	const previousTitle = previous == null ? undefined : chapters[previous]["title"];
+	const { chapters } = await usePagesContext(lux);
+	const next         = nextChapter(chapter);
+	const previous     = previousChapter(chapter);
+	const nextTitle    = (
+		next == null ? undefined : chapters[next]["title"]
+	);
+	const previousTitle = (
+		previous == null ? undefined : chapters[previous]["title"]
+	);
 	return (
 		<_ _="~">
 			<If _="~}" true={previous != null}>
-				<Cf _="~>" chapterN={previous ?? "readme"}>
+				<Cf _="~>" chapter={previous ?? "readme"}>
 					{"\u276e previous:"}
 					<Picoparsed _="<">{previousTitle}</Picoparsed>
 				</Cf>
 				{"\u00b7"}
 			</If>
-			<Cf chapterN="readme">home</Cf>
+			<Cf chapter="readme">home</Cf>
 			<If _="{~" true={next != null}>
 				{"\u00b7"}
-				<Cf _="<~" chapterN={next ?? "readme"}>
+				<Cf _="<~" chapter={next ?? "readme"}>
 					{"next:"}
 					<Picoparsed _="<>">{nextTitle}</Picoparsed>
 					{"\u276f"}

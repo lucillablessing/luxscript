@@ -294,7 +294,7 @@ export default traverser.state;
 import { createContext } from "luxscript";
 
 type FootnoteOrderContext = {
-	order: string[];
+	"order": string[];
 }
 
 export const {
@@ -316,7 +316,7 @@ import { useFootnoteOrderContext } from "./context/footnote-order-context.ts";
 
 namespace Footnote {
 	export type Props = {
-		name: string;
+		"name": string;
 	};
 }
 
@@ -356,12 +356,12 @@ import { useFootnoteOrderContext } from "./context/footnote-order-context.ts";
 
 namespace Footnotes {
 	export type Props = {
-		namely: Record<string, string>;
+		"namely": Record<string, string>;
 	};
 }
 
 const Footnotes: Lux.Component<Footnotes.Props> = async ({
-	namely: footnotes,
+	"namely": footnotes,
 }, lux) => {
 	try {
 		const { order } = await useFootnoteOrderContext(lux);

@@ -29,7 +29,7 @@ const Chapter16: Lux.Page = () => {
 				type could look like this:
 			</p>
 			<Blank/>
-			<CodeBlock file="../files/intrinsic-attributes.ts" language="ts" />
+			<CodeBlock file="../files/attributes.ts" language="ts" />
 			<p _="=">
 				for instance, in dom-types as of version 1.1.5, such a type is the <code>DOMAttributesBy</code> type.
 			</p>
@@ -79,7 +79,7 @@ const Chapter16: Lux.Page = () => {
 				your typing library, by passing them as the second type parameter to
 				<code _="<">Lux.DeclareIntrinsicElements</code>. this is for if you want to use nonstandard attributes
 				such as the <code>_</code> attribute of <Cf at="hyperscript">hyperscript</Cf>
-				<Cf _="<~" chapterN="14">which you'd need to write as <code>__</code>, remember?</Cf> or the
+				<Cf _="<~" chapter="14">which you'd need to write as <code>__</code>, remember?</Cf> or the
 				<code _="<">hx-*</code> attributes of <Cf at="htmx">htmx</Cf>.
 			</p>
 			<p _="=">

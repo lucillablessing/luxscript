@@ -30,7 +30,7 @@ const Chapter03: Lux.Page = () => {
 				your cup of tea! they both mean the same as <code>Lux.Component</code>. also, note the built-in
 				<code _="<">Doctype</code> component provided by luxscript itself, used to create
 				<code _="<">&lt;!doctype&gt;</code> declarations.
-				<Cf _="<" chapterN="14">there are a few more of these.</Cf>)
+				<Cf _="<" chapter="14">there are a few more of these.</Cf>)
 			</p>
 			<h2>children types</h2>
 			<p _="=">
@@ -126,7 +126,7 @@ const Chapter03: Lux.Page = () => {
 				<Cf _="<~" at="reactChildren"><code>children</code> prop</Cf>. (the reason this extra prop is called
 				<code _="<">$$</code>, rather than something more normal like <code>children</code>, is to avoid
 				reserving normal-looking prop names for special luxscript things – and the reason for
-				<code _="<">$$</code> in particular is because in <Cf chapterN="12">JSX-less mode</Cf>, the element
+				<code _="<">$$</code> in particular is because in <Cf chapter="12">JSX-less mode</Cf>, the element
 				factory is usually called <code>$</code>, so <code>$$</code> means something like
 				“<Cf _="~" at="reduplication">the inner <code>$</code>s go here</Cf>”.)
 			</p>
@@ -173,7 +173,7 @@ const Chapter03: Lux.Page = () => {
 			</p>
 			<p _="=">
 				here's an example of a component that requires such a type declaration, a simplified version of
-				<Cf _="<~" chapterN="14">luxscript's own <code>&lt;Each/&gt;</code> component</Cf>:
+				<Cf _="<~" chapter="14">luxscript's own <code>&lt;Each/&gt;</code> component</Cf>:
 			</p>
 			<Blank/>
 			<DualCodeBlock file="../examples/simple-each.tsx" first="tsx" then="html" showPath />

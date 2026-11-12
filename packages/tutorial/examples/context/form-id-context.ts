@@ -1,7 +1,7 @@
 import { createContext } from "luxscript";
 
 type FormIdContext = {
-	id: string;
+	"id": string;
 };
 
 export const {
