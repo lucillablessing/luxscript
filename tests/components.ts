@@ -1,14 +1,8 @@
-import Lux, { $, Directives }      from "luxscript";
-import { type FormIdContext,
-         AnotherContextLayer,
-         FormIdContextLayer,
-         HeadingLevelContextLayer,
+import Lux, { $, Directives } from "luxscript";
+import { AnotherContextLayer,
          TestContextLayer,
          useAnotherContext,
-         useFormIdContext,
-         useHeadingLevelContext,
-         useTextContext }          from "./contexts.ts";
-import { type Level, next }        from "./misc.ts";
+         useTextContext }     from "./contexts.ts";
 
 
 
@@ -44,42 +38,6 @@ export const AnotherTextComponent: Lux.Component = (_, lux) => {
 };
 
 
-export const FormIdFieldset: Lux.Component<Lux.AnyProps> = async (_, lux) => {
-	const { id } = await useFormIdContext(lux);
-	return $("fieldset", { ...lux.props, "form": id, ...lux.directives },
-		lux.children,
-	);
-}
-
-
-export const FormIdInput: Lux.Component<Lux.AnyProps> = async (_, lux) => {
-	const { id } = await useFormIdContext(lux);
-	return $("input", { ...lux.props, "form": id, ...lux.directives });
-};
-
-
-export const FormWithId: Lux.Component<FormIdContext> = ({
-	id,
-}, lux) => {
-	return $(FormIdContextLayer, { "value": { "id": id } },
-		$("form", { ...lux.props, "id": id, ...lux.directives },
-			lux.children,
-		),
-	);
-};
-
-
-export const Heading: Lux.Component = async (_, lux) => {
-	try {
-		const { level } = await useHeadingLevelContext(lux);
-		const headingTag: `h${Level}` = `h${level}`;
-		return $(headingTag, lux.directives, lux.children);
-	} catch {
-		return $("h2", lux.directives, lux.children);
-	}
-};
-
-
 export const NestedComponent: Lux.Component<{
 	"prop"?:       number;
 	"secretProp"?: string;
@@ -89,21 +47,6 @@ export const NestedComponent: Lux.Component<{
 		$(TestComponent, null, secretProp),
 		lux.children,
 	);
-};
-
-
-export const Section: Lux.Component = async (_, lux) => {
-	try {
-		const { level } = await useHeadingLevelContext(lux);
-		const nextLevel = next(level);
-		return $(HeadingLevelContextLayer, { "value": { "level": nextLevel } },
-			$("section", lux.directives, lux.children),
-		);
-	} catch {
-		return $(HeadingLevelContextLayer, { "value": { "level": 2 } },
-			$("section", lux.directives, lux.children),
-		);
-	}
 };
 
 

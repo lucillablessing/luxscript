@@ -17,16 +17,6 @@ export const {
 } = createContext<string>("AnotherContext");
 
 export const {
-	"layer": FormIdContextLayer,
-	"use":   useFormIdContext,
-} = createContext<FormIdContext>("FormIdContext");
-
-export const {
-	"layer": HeadingLevelContextLayer,
-	"use":   useHeadingLevelContext,
-} = createContext<HeadingLevelContext>("HeadingLevelContext");
-
-export const {
 	"layer": TestContextLayer,
 	"use":   useTextContext,
 } = createContext<number>("TestContext");
