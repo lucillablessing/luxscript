@@ -7,7 +7,7 @@ import { assertAllRender,
 import { AnotherContextConsumer,
          AnotherContextPropagator,
          TestContextConsumer,
-         TestContextPropagator }   from "../components.ts";
+         TestContextPropagator }   from "../components.tsx";
 import { AnotherContextLayer,
          TestContextLayer }        from "../contexts.ts";
 

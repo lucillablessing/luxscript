@@ -6,7 +6,7 @@ import { assertAllFailToRender,
          assertRenders }         from "../asserts.ts";
 import { TestComponent,
          TestErrorComponent,
-         TestThrowingComponent } from "../components.ts";
+         TestThrowingComponent } from "../components.tsx";
 
 
 

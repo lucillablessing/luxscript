@@ -3,7 +3,7 @@ import Lux, { _ }              from "luxscript";
 import { assertAllRender,
          assertAllRenderOneOf,
          assertRenders }       from "../asserts.ts";
-import { TestForm }            from "../components.ts";
+import { TestForm }            from "../components.tsx";
 
 
 

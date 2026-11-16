@@ -8,7 +8,7 @@ import { assertAllRender,
          assertAllFailToRender,
          assertRenders }        from "../asserts.ts";
 import { AnotherTextComponent,
-         TextComponent }        from "../components.ts";
+         TextComponent }        from "../components.tsx";
 
 
 

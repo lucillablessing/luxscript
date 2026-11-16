@@ -5,7 +5,7 @@ import { AnotherComponent,
          NestedComponent,
          TestBlockComponent,
          TestComponent,
-         TestPeekComponent } from "../components.ts";
+         TestPeekComponent } from "../components.tsx";
 
 
 

@@ -3,7 +3,7 @@ import Lux, { unsafe }          from "luxscript";
 import { assertAllFailToRender,
          assertAllRender,
          assertRenders }        from "../asserts.ts";
-import { TestComponent }        from "../components.ts";
+import { TestComponent }        from "../components.tsx";
 
 
 
