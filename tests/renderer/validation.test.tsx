@@ -88,6 +88,8 @@ describe("the luxscript settings object", () => {
 		{ ">": "&#62;", "'": "&#x27;" },
 		{ "💩": "&poopemoji;" },
 		{ "💩": "&#x1f4a9;" },
+		{ "<⃒": "&nvlt;" },
+		{ "🏳️‍🌈": "&thisemojihasmultiplecodepoints;" },
 	] as const;
 	const invalidAdditionalEscapes = [
 		{ ">": "" },
@@ -117,9 +119,6 @@ describe("the luxscript settings object", () => {
 		{ "\"": "&quot;" },
 		{ "&": "&amp;" },
 		{ "": "&emptystring;" },
-		{ ">>": "&gtgt;" },
-		{ "\r\n": "&crlf;" },
-		{ "\uDC00\uD800": "&falsesurrogates;" },
 	] as const;
 
 	it("validates `additionalEscapes`", async t => {

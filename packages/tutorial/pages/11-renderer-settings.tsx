@@ -22,13 +22,15 @@ const Chapter11: Lux.Page = () => {
 				<li _="~">default: <code>&lbrace;&rbrace;</code></li>
 			</ul>
 			<p _="=">
-				<code>additionalEscapes</code> is a plain JavaScript object whose keys must be single Unicode
-				characters and whose values are
+				<code>additionalEscapes</code> is a plain JavaScript object whose keys must be nonempty strings and
+				whose values are
 				<Cf _="<" at="characterReferences">well-formed HTML character references</Cf>, which, if they're
-				decimal or hexadecimal character references, must really encode the corresponding Unicode characters.
-				if any key-value pair doesn't satisfy these restrictions, luxscript will point it out and error.
-				beware that, if a character reference is <em>named</em> (like <code>{"&amp;lt;"}</code>; not decimal
-				like <code>{"&amp;#60;"}</code> nor hexadecimal like <code>{"&amp;#x3c;"}</code>), then
+				decimal or hexadecimal character references, must really encode the corresponding strings. (note that
+				the keys <em>aren't</em> required to be single Unicode characters, as some character references do in
+				fact encode graphemes consisting of multiple Unicode code points.) if any key-value pair doesn't
+				satisfy these restrictions, luxscript will point it out and error. beware that, if a character
+				reference is <em>named</em> (like <code>{"&amp;lt;"}</code>; not decimal like
+				<code _="<">{"&amp;#60;"}</code> nor hexadecimal like <code>{"&amp;#x3c;"}</code>), then
 				<strong _="<">luxscript doesn't check if it really encodes the replaced Unicode character</strong>.
 				this is because the list of HTML5 named character references is too big for luxscript to depend on.
 			</p>

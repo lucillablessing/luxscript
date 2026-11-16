@@ -2857,7 +2857,7 @@ function validateCharacterReference(pair: unknown): boolean {
 		const [escapand, escape]: unknown[] = pair;
 		if (typeof escapand !== "string" || typeof escape !== "string") {
 			return false;
-		} else if ([...escapand].length !== 1) {
+		} else if ([...escapand].length === 0) {
 			return false;
 		} else if (AlwaysEscapedCharacters.includes(escapand)) {
 			return false;
