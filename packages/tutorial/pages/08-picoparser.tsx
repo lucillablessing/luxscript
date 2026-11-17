@@ -68,8 +68,10 @@ const Chapter08: Lux.Page = () => {
 						</li>
 						<li _="=">
 							<code>&lt;</code> <em>is</em> allowed if followed by anything that doesn't make it look
-							like a starting or ending tag (specifically, anything that isn't one of: an ASCII letter,
-							underscore, <code>/</code>, or <code>&gt;</code>). in those cases, it represents itself.
+							like a starting or ending tag (specifically, anything that isn't one of: an ASCII letter
+							or underscore, <code>/</code> followed by an ASCII letter or underscore, or
+							<code _="<">&gt;</code>). in those cases, it represents itself, and needn't be escaped
+							as <code>{"&amp;lt;"}</code>.
 						</li>
 						<li _="=">
 							<code>&lt;</code> is <em>not</em> allowed as the final character. escape it as
