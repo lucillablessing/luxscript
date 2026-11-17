@@ -13,6 +13,57 @@
 <p>
 	if you're working with a Picoparser from multiple sources, consider creating a helper component that handles the binding to the Picoparser, especially if the list of available components is constant throughout your whole project. that way, you can declare only the glue component as async, since components don't suffer from the function-coloring problem. see the last section of this chapter for an example.
 </p>
+<h2>Picoparser syntax</h2>
+<p>
+	the Picoparser supports a very small subset of XML syntax, with a few convenience extensions. Picoparser grammar is rather strict, and the Picoparser will error on any parse failure rather than attempting to correct the error.
+</p>
+<p>
+	the following is permitted inside Picoparser input:
+</p>
+<ul>
+	<li>
+		<i>raw text</i>, which can contain any character except <code>&lt;</code>, and only recognizes the character references <code>&amp;lt;</code> and <code>&amp;amp;</code>.
+		<ul>
+			<li>
+				unlike XML, the Picoparser allows raw text on the top level: a snippet like <code>this &lt;em&gt;is&lt;/em&gt; valid</code> is valid.
+			</li>
+		</ul>
+	</li>
+	<li>
+		<i>elements</i>, which always consist either of a start tag, optional contents, and an end tag, or else only of a void tag. a start tag consists of <code>&lt;</code>, then a <i>tag name</i>, then <code>&gt;</code>; an end tag starts with <code>&lt;/</code> instead of <code>&gt;</code>; a void tag ends with <code>/&gt;</code> instead of <code>&gt;</code>.
+		<ul>
+			<li>
+				unlike in XML, an empty tag name is permitted. the empty start tag is <code>&lt;&gt;</code>; the empty end tag is <code>&lt;/&gt;</code>. there is no empty void tag.
+			</li>
+			<li>
+				non-empty tag names must start with an ASCII letter or underscore, and must continue with ASCII letters, ASCII digits, underscores, or hyphens.
+			</li>
+			<li>
+				like HTML, a space between the starting <code>&lt;</code> or <code>&lt;/</code> and the (non-empty) tag name is not allowed. however, a space <em>after</em> the tag name <em>is</em> allowed.
+			</li>
+			<li>
+				the tag names of the start tag and end tag must either match exactly, or at least one of them must be the empty tag. if both are the empty tag, a <code>Fragment</code> node will be created; if exactly one is the empty tag, it's considered to be an elision of the matching tag name. for instance, <code>&lt;em&gt;hi!&lt;/em&gt;</code> can be written <code>&lt;em&gt;hi!&lt;/&gt;</code>.
+			</li>
+		</ul>
+	</li>
+	<li>
+		<i>attributes</i> on starting or void tags of elements, which are always either boolean, consisting of just the attribute name, or “full”, consisting of an attribute name, an <code>=</code> character, and a double-quoted string, in that order.
+		<ul>
+			<li>
+				attribute names must be non-empty, and must start with an ASCII letter or underscore and continue with ASCII letters, ASCII digits, underscores, or hyphens.
+			</li>
+			<li>
+				no space is permitted before or after the <code>=</code> sign. a space <em>is</em> permitted after both boolean and “full” attributes, and is in fact necessary <em>between</em> attributes.
+			</li>
+			<li>
+				attribute values must be enclosed in double quotes, and may consist of any character other than <code>"</code>. they only recognize the character references <code>&amp;quot;</code> and <code>&amp;amp;</code>.
+			</li>
+			<li>
+				boolean attributes become empty-string-valued attributes in the host component. full attributes, of course, become string-valued. since directive resolution happens when luxscript “runs” components, it's possible to set directives (at least ones that support string values) in Picoparser input.
+			</li>
+		</ul>
+	</li>
+</ul>
 <h2>the <code>forward</code> function</h2>
 <p>
 	because of a limitation of TypeScript, only function components are allowed in the argument to <code>Picoparser.from</code>; the values cannot be simple strings (tag names like <code>"a"</code> or <code>"ul"</code>). however, an easy workaround is to use a function called <code>forward</code>, which is designed to help build simple wrappers around basic HTML elements, which optionally do some transformations on the attributes, without all the typical ceremony. a simple wrapper is constructed like so:
@@ -22,7 +73,7 @@
 const a: Lux.Component = (_, lux) => $("a", ...forward(lux));
 ```
 <p>
-	where <code>$</code> is the element factory (<a href="12-using-luxscript-without-jsx.md">more on it below</a>), imported by name from the luxscript module, that is, via <code>import &lbrace; $ &rbrace; from "luxscsript"</code>. the above basically means the same as
+	where <code>$</code> is the element factory (<a href="12-using-luxscript-without-jsx.md">more on it below</a>), imported by name from the luxscript module, that is, via <code>import &lbrace; $ &rbrace; from "luxscript"</code>. the above basically means the same as
 </p>
 
 ```tsx
@@ -68,63 +119,82 @@ export default Example;
 <p>
 	here's a minimal worked example of using the Picoparser in a real project. let's say you have a personal website where you want to generate a project portfolio based on a JSON file, where some string entries should be allowed to contain markup that you want to inject safely.
 </p>
-
-```json
-{
-	"luxscript": {
-		"title": "luxscript",
-		"blurb": "I made an <Bold>amazing</Bold> minimal SSG."
-	},
-	"some-other-project": {
-		"title": "Some Other Project",
-		"blurb": "I did something <Emphasis>else</Emphasis> for once!"
-	}
-}
-```
+<p>
+	first, here's how you could implement a reusable <code>&lt;Picoparsed/&gt;</code> component. (the implementation may vary greatly depending on your needs, but this is a sensible starting point.)
+</p>
 
 ```tsx
-// ../examples/picoparsed.tsx
+// ../components/picoparsed.tsx
 
-import Lux, { $, Fragment, Picoparser, forward } from "luxscript";
+import Lux, { $, Directives, Fragment, Picoparser, forward } from "luxscript";
+
+
+
+namespace Picoparsed {
+	export type Children = string;
+}
+
+const Picoparsed: Lux.Component<{}, Picoparsed.Children> = async (_, lux) => {
+	const children = lux.children;
+	return (
+		<Fragment {...Directives.withAnnotationPlus(lux.directives, "~")}>
+			{children.map(parse)}
+		</Fragment>
+	);
+};
 
 const parse = Picoparser.from({
-	"Link":     (_, lux) => $("a",  ...forward(lux)),
-	"Bold":     (_, lux) => $("b",  ...forward(lux)),
-	"Emphasis": (_, lux) => $("em", ...forward(lux)),
-	"Italic":   (_, lux) => $("i",  ...forward(lux)),
+	// add more tag names here to your heart's content.
+	// Picoparser will refuse to parse any string with a
+	// tag name outside of this list, so this is a safe
+	// allowlist.
+	"a":        (_, lux) => $("a",    ...forward(lux)),
+	"code":     (_, lux) => $("code", ...forward(lux)),
+	"i":        (_, lux) => $("i",    ...forward(lux)),
+	"Bold":     (_, lux) => $("b",    ...forward(lux)),
+	"Emphasis": (_, lux) => $("em",   ...forward(lux)),
 });
-
-const Picoparsed: Lux.Component<{}, string> = async (_, lux) => {
-	const children = lux.children;
-	const contents = children.join(" ");
-	return <Fragment _="~">{await parse(contents)}</Fragment>;
-};
 
 export default Picoparsed;
 ```
+<p>
+	now, you can use it in your project portfolio as follows:
+</p>
 
 ```tsx
 // ../examples/projects-page.tsx
 
-import Lux        from "luxscript";
-import Picoparsed from "./picoparsed.tsx";
-import projects   from "../files/example-projects.json" with { type: "json" };
+import Lux, { Each } from "luxscript";
+import Picoparsed    from "../components/picoparsed.tsx";
 
-type Project = typeof projects[keyof typeof projects];
+type Project = { "title": string, "blurb": string };
 
 const Projects: Lux.Page = () => {
-	const renderedProjects = (
+	const projectsList = (
 		Object.entries<Project>(projects)
 		.toSorted(([a, ], [b, ]) => a < b ? -1 : a > b ? 1 : 0)
-		.map(([, project]) => (
-			<>
-				<h2>{project.title}</h2>
-				<Picoparsed>{project.blurb}</Picoparsed>
-			</>
-		))
+		.map(([, value]) => value)
 	);
-	return <>{renderedProjects}</>;
+	return (
+		<Each in={projectsList}>{({ it: project }) => (
+			<>
+				<h2>{project["title"]}</h2>
+				<Picoparsed>{project["blurb"]}</Picoparsed>
+			</>
+		)}</Each>
+	);
 };
+
+const projects: Record<string, Project> = {
+	"luxscript": {
+		"title": "luxscript",
+		"blurb": "I made an <Bold>amazing</Bold> minimal SSG.",
+	},
+	"some-other-project": {
+		"title": "Some Other Project",
+		"blurb": "I did something <Emphasis>else</Emphasis> for once!",
+	},
+} as const;
 
 export default Projects;
 ```

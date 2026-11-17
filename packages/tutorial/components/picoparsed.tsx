@@ -7,16 +7,24 @@ namespace Picoparsed {
 }
 
 const Picoparsed: Lux.Component<{}, Picoparsed.Children> = async (_, lux) => {
-	const parse = Picoparser.from({
-		"code": (_, lux) => $("code", ...forward(lux)),
-	});
-	const children       = lux.children;
-	const stringChildren = children.join("");
+	const children = lux.children;
 	return (
 		<Fragment {...Directives.withAnnotationPlus(lux.directives, "~")}>
-			{await parse(stringChildren)}
+			{children.map(parse)}
 		</Fragment>
 	);
 };
+
+const parse = Picoparser.from({
+	// add more tag names here to your heart's content.
+	// Picoparser will refuse to parse any string with a
+	// tag name outside of this list, so this is a safe
+	// allowlist.
+	"a":        (_, lux) => $("a",    ...forward(lux)),
+	"code":     (_, lux) => $("code", ...forward(lux)),
+	"i":        (_, lux) => $("i",    ...forward(lux)),
+	"Bold":     (_, lux) => $("b",    ...forward(lux)),
+	"Emphasis": (_, lux) => $("em",   ...forward(lux)),
+});
 
 export default Picoparsed;

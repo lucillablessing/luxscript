@@ -7,15 +7,12 @@ import { Chapter }             from "../helpers/types.ts";
 
 
 
-type SinglePageContextPayload = Lux.Types.Spread<
-	Chapter,
-	{
-		"baseDirectory": string;
-		"basePath":      string;
-		"outDirectory":  string;
-		"outPath":       string;
-	}
->;
+type SinglePageContextPayload = Chapter & {
+	"baseDirectory": string;
+	"basePath":      string;
+	"outDirectory":  string;
+	"outPath":       string;
+};
 
 namespace SinglePageContext {
 	export type Payload = SinglePageContextPayload;

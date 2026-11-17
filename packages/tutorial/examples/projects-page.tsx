@@ -1,21 +1,33 @@
-import Lux        from "luxscript";
-import Picoparsed from "./picoparsed.tsx";
-import projects   from "../files/example-projects.json" with { type: "json" };
+import Lux, { Each } from "luxscript";
+import Picoparsed    from "../components/picoparsed.tsx";
 
-type Project = typeof projects[keyof typeof projects];
+type Project = { "title": string, "blurb": string };
 
 const Projects: Lux.Page = () => {
-	const renderedProjects = (
+	const projectsList = (
 		Object.entries<Project>(projects)
 		.toSorted(([a, ], [b, ]) => a < b ? -1 : a > b ? 1 : 0)
-		.map(([, project]) => (
-			<>
-				<h2>{project.title}</h2>
-				<Picoparsed>{project.blurb}</Picoparsed>
-			</>
-		))
+		.map(([, value]) => value)
 	);
-	return <>{renderedProjects}</>;
+	return (
+		<Each in={projectsList}>{({ it: project }) => (
+			<>
+				<h2>{project["title"]}</h2>
+				<Picoparsed>{project["blurb"]}</Picoparsed>
+			</>
+		)}</Each>
+	);
 };
+
+const projects: Record<string, Project> = {
+	"luxscript": {
+		"title": "luxscript",
+		"blurb": "I made an <Bold>amazing</Bold> minimal SSG.",
+	},
+	"some-other-project": {
+		"title": "Some Other Project",
+		"blurb": "I did something <Emphasis>else</Emphasis> for once!",
+	},
+} as const;
 
 export default Projects;
