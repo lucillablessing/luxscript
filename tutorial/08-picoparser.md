@@ -36,7 +36,7 @@
 		</ul>
 	</li>
 	<li>
-		<i>elements</i>, which always consist either of a start tag, optional contents, and an end tag, or else only of a void tag. a start tag consists of <code>&lt;</code>, then a <i>tag name</i>, then <code>&gt;</code>; an end tag starts with <code>&lt;/</code> instead of <code>&gt;</code>; a void tag ends with <code>/&gt;</code> instead of <code>&gt;</code>.
+		<i>elements</i>, which always consist either of a start tag, optional contents, and an end tag, or else only of a void tag. a start tag consists of <code>&lt;</code>, then a <i>tag name</i>, then <code>&gt;</code>; an end tag starts with <code>&lt;/</code> instead of <code>&lt;</code>; a void tag ends with <code>/&gt;</code> instead of <code>&gt;</code>.
 		<ul>
 			<li>
 				unlike in XML, an empty tag name is permitted. the empty start tag is <code>&lt;&gt;</code>; the empty end tag is <code>&lt;/&gt;</code>. there is no empty void tag.
