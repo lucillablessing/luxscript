@@ -22,10 +22,16 @@
 </p>
 <ul>
 	<li>
-		<i>raw text</i>, which can contain any character except <code>&lt;</code>, and only recognizes the character references <code>&amp;lt;</code> and <code>&amp;amp;</code>.
+		<i>raw text</i>, which can contain any character except <code>&lt;</code> followed by what looks like a starting or ending tag, and only recognizes the character references <code>&amp;lt;</code> and <code>&amp;amp;</code>.
 		<ul>
 			<li>
 				unlike XML, the Picoparser allows raw text on the top level: a snippet like <code>this &lt;em&gt;is&lt;/em&gt; valid</code> is valid.
+			</li>
+			<li>
+				<code>&lt;</code> <em>is</em> allowed if followed by anything that doesn't make it look like a starting or ending tag (specifically, anything that isn't one of: an ASCII letter, underscore, <code>/</code>, or <code>&gt;</code>). in those cases, it represents itself.
+			</li>
+			<li>
+				<code>&lt;</code> is <em>not</em> allowed as the final character. escape it as <code>&amp;lt;</code> in that case.
 			</li>
 		</ul>
 	</li>
