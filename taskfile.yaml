@@ -58,6 +58,19 @@ tasks:
       --experimental-test-coverage \
       --test \"./tests/**/*.test.js\""
 
+  "test-fast":
+    desc: "run the unit tests"
+    deps:
+    - "build-test"
+    - "build-tutorial"
+    failfast: true
+    label:    "Running unit tests..."
+    cmds:
+    - "node \
+      --no-strip-types \
+      --test-randomize \
+      --test \"./tests/**/*.test.js\""
+
   "test-snapshot":
     desc: "regenerate the snapshots for the integration test"
     deps:

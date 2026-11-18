@@ -29,6 +29,7 @@
 		"build": "tsc",
 		"test": "task test",
 		"test-coverage": "task test-coverage",
+		"test-fast": "task test-fast",
 		"test-snapshot": "task test-snapshot",
 		"tutorial": "task tutorial",
 		"whatwg": "task whatwg",
