@@ -2069,6 +2069,7 @@ export class LuxPicoparser {
 				this.#state = "nonClosingStart";
 			} break;
 			case c === ">": {
+				this.#setTokensToPushText();
 				this.#setTokensToPushTag("opening");
 				this.#state = "default";
 			} break;
@@ -2087,6 +2088,7 @@ export class LuxPicoparser {
 		const c = this.#currentCharacter;
 		switch (true) {
 			case c === ">": {
+				this.#setTokensToPushText();
 				this.#setTokensToPushTag("closing");
 				this.#state = "default";
 			} break;
