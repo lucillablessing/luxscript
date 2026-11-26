@@ -30,6 +30,9 @@ export type Lux$TraverserCallbackFrame = (
 		"it":    { type: "doctype", inner: { doctype?: string | undefined } };
 	}
 	// at an HTML comment node (`<!-- comment -->`),
+	// before the first child ("before"),
+	// between every pair of consecutive children ("amidst"),
+	// and after the last child ("after"),
 	// sending via `it` an interface which exposes the directives and children
 	// (see below for details)
 	| {
