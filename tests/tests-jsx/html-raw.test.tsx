@@ -1,6 +1,6 @@
 import { describe, it }         from "node:test";
 import Lux, { unsafe }          from "luxscript";
-import { TestComponent }        from "../components/simple-components.tsx";
+import { TestComponent }        from "../components/components.tsx";
 import { assertAllFailToRender,
          assertAllRender,
          assertRenders }        from "../helpers/asserts.ts";

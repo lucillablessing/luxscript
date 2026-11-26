@@ -1,6 +1,6 @@
 import { describe, it }   from "node:test";
 import Lux                from "luxscript";
-import { Picoparsed }     from "../components/picoparsed.tsx";
+import { Picoparsed }     from "../components/picoparser.tsx";
 import { assertAllRender,
          assertRenders }  from "../helpers/asserts.ts";
 import { input }          from "../helpers/forwards.ts";

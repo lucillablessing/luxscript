@@ -5,7 +5,7 @@ import Lux,
          Doctype,
          unsafe }               from "luxscript";
 import { AnotherTextComponent,
-         TextComponent }        from "../components/simple-components.tsx";
+         TextComponent }        from "../components/components.tsx";
 import { assertAllRender,
          assertAllFailToRender,
          assertRenders }        from "../helpers/asserts.ts";

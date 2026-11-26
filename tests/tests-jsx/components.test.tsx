@@ -4,7 +4,7 @@ import { AnotherComponent,
          NestedComponent,
          TestBlockComponent,
          TestComponent,
-         TestPeekComponent } from "../components/simple-components.tsx";
+         TestPeekComponent } from "../components/components.tsx";
 import { assertRenders }     from "../helpers/asserts.ts";
 
 

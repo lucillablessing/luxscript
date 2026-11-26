@@ -1,6 +1,6 @@
 import { describe, it }        from "node:test";
 import Lux, { _ }              from "luxscript";
-import { TestForm }            from "../components/simple-components.tsx";
+import { TestForm }            from "../components/components.tsx";
 import { assertAllRender,
          assertAllRenderOneOf,
          assertRenders }       from "../helpers/asserts.ts";

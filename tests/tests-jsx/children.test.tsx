@@ -2,7 +2,7 @@ import { describe, it }          from "node:test";
 import Lux, { _ }                from "luxscript";
 import { TestComponent,
          TestErrorComponent,
-         TestThrowingComponent } from "../components/simple-components.tsx";
+         TestThrowingComponent } from "../components/components.tsx";
 import { assertAllFailToRender,
          assertAllRender,
          assertFailsToRender,
