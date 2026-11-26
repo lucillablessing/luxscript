@@ -1,6 +1,6 @@
 import { describe, it }        from "node:test";
 import { assertInvalidSetting,
-         assertValidSetting }  from "../asserts.ts";
+         assertValidSetting }  from "../helpers/asserts.ts";
 
 
 

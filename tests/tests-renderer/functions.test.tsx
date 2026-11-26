@@ -4,7 +4,7 @@ import Lux, { Renderer }         from "luxscript";
 import { AnotherComponent,
          TestComponent,
          TestErrorComponent,
-         TestThrowingComponent } from "../components.tsx";
+         TestThrowingComponent } from "../components/simple-components.tsx";
 
 
 
