@@ -1,11 +1,14 @@
-import Lux, { Directives, Fragment } from "luxscript";
+import Lux,
+       { Directives,
+         Fragment,
+         Picoparser }            from "luxscript";
 import { AnotherContextLayer,
          FakeStylesContextLayer,
          TestContextLayer,
          useAnotherContext,
          useFakeL10nContext,
          useFakeStylesContext,
-         useTextContext }            from "./contexts.ts";
+         useTextContext }        from "./contexts.ts";
 
 
 
@@ -105,6 +108,19 @@ export const NestedComponent: Lux.Component<{
 			<TestComponent>{secretProp}</TestComponent>
 			{lux.children}
 		</section>
+	);
+};
+
+
+export const Picoparsed: Lux.Component<{
+	"from"?: Parameters<typeof Picoparser.from>[0];
+}, string> = ({ from }, lux) => {
+	const children = lux.children;
+	const parsed   = children.map(Picoparser.from(from ?? {}));
+	return (
+		<Fragment {...Directives.withAnnotationPlus(lux.directives, "~")}>
+			{parsed}
+		</Fragment>
 	);
 };
 
