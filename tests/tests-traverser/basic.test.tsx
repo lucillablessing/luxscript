@@ -1,13 +1,19 @@
-import { describe, it }     from "node:test";
+import assert                 from "node:assert/strict";
+import { describe, it, mock } from "node:test";
 import Lux,
-       { Comment,
+       { _,
+         Comment,
          Doctype,
-         unsafe }           from "luxscript";
-import { TestComponent }    from "../components/components.tsx";
-import { Traversed }        from "../components/traverser.tsx";
-import { assertRenders }    from "../helpers/asserts.ts";
-import { TestContextLayer } from "../helpers/contexts.ts";
-import { LoggerTraverser }  from "../helpers/traversers.ts";
+         Fragment,
+         Node,
+         unsafe }             from "luxscript";
+import { NestedComponent,
+         TestComponent }      from "../components/components.tsx";
+import { Traversed }          from "../components/traverser.tsx";
+import { assertRenders }      from "../helpers/asserts.ts";
+import { TestContextLayer }   from "../helpers/contexts.ts";
+import { LoggerTraverser,
+         SpyTraverser }       from "../helpers/traversers.ts";
 
 
 
@@ -144,6 +150,251 @@ describe("Traverser", () => {
 				'event fired after virtual\n' +
 				'event fired at end\n',
 			);
+		});
+	});
+
+	it("can read the `it` property", async t => {
+		let result: unknown[] = [];
+		const textCallback = (it: string) => {
+			result.push(it);
+		};
+		const rawHtmlCallback = (it: { inner: { content?: unknown } }) => {
+			result.push(it.inner.content);
+		};
+		const doctypeCallback = (it: { inner: { doctype?: unknown } }) => {
+			result.push(it.inner.doctype);
+		}
+		const semiFullNodeCallback = (it: Lux.NodeType) => {
+			result.push(Node.directives(it));
+			result.push(Node.children(it)?.length ?? 0);
+		};
+		const fullNodeCallback = (it: Lux.NodeType) => {
+			result.push(typeof Node.tag(it));
+			result.push(Node.tagName(it));
+			result.push(Node.props(it));
+			result.push(Node.directives(it));
+			result.push(Node.children(it)?.length ?? 0);
+		};
+		const testCases = {
+			"text": (
+				<>
+					<>this is some text!</>
+					<i><b>even more text!</b></i>
+				</>
+			),
+			"html": (
+				unsafe(html => (
+					<html>
+						<body>
+							<div>
+								{html("<dangerous html></dangerous>")}
+							</div>
+						</body>
+					</html>
+				))
+			),
+			"doctype": (
+				<Doctype is="HTML" />
+			),
+			"comment": (
+				<Comment _="{}">
+					{"this is an HTML comment"}
+					{"with three children nodes, behold:"}
+					{3}
+				</Comment>
+			),
+			"fragment": (
+				<Fragment _="|">
+					<>
+						what have we here?
+						<_ _="~">looks like a nested fragment to me!</_>
+					</>
+				</Fragment>
+			),
+			"context": (
+				<TestContextLayer _="$" value={5}>
+					{"there's nothing here"}
+					{"this context ain't bein' consumed"}
+				</TestContextLayer>
+			),
+			"atomic": (
+				<body _="|">
+					<a href="/index.html">
+						Back to home
+					</a>
+				</body>
+			),
+			"virtual": (
+				<NestedComponent class:list="a b c" prop={5}>
+					{"I call two more TestComponents inside me!"}
+					{"I also have two children!"}
+				</NestedComponent>
+			),
+		} as const;
+		const expected = {
+			"text":     [2, ["this is some text!", "even more text!"]],
+			"html":     [1, ["<dangerous html></dangerous>"]],
+			"doctype":  [1, ["HTML"]],
+			"comment":  [1, [{ "_": "{}" }, 3]],
+			"fragment": [3, [{ "_": "|" }, 1, undefined, 2, { "_": "~" }, 1]],
+			"context":  [1, [{ "_": "$" }, 2]],
+			"atomic":   [2, [
+				"string",
+				"body",
+				{},
+				{ "_": "|" },
+				1,
+				"string",
+				"a",
+				{ "href": "/index.html" },
+				undefined,
+				1,
+			]],
+			"virtual": [3, [
+				"function",
+				"NestedComponent",
+				{ "prop": 5 },
+				{ "class:list": "a b c" },
+				2,
+				"function",
+				"TestComponent",
+				{},
+				undefined,
+				1,
+				"function",
+				"TestComponent",
+				{},
+				undefined,
+				0,
+			]],
+		} as const;
+
+		await t.test("in text nodes", async () => {
+			result = [];
+			const textCallbackMock = mock.fn(textCallback);
+			const traverser = new SpyTraverser({
+				"text": textCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["text"];
+			await traverser.traverse(testCases["text"]);
+			assert.equal(
+				textCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in raw HTML nodes", async () => {
+			result = [];
+			const rawHtmlCallbackMock = mock.fn(rawHtmlCallback);
+			const traverser = new SpyTraverser({
+				"html": rawHtmlCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["html"];
+			await traverser.traverse(testCases["html"]);
+			assert.equal(
+				rawHtmlCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in doctype nodes", async () => {
+			result = [];
+			const doctypeCallbackMock = mock.fn(doctypeCallback);
+			const traverser = new SpyTraverser({
+				"doctype": doctypeCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["doctype"];
+			await traverser.traverse(testCases["doctype"]);
+			assert.equal(
+				doctypeCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in comment nodes", async () => {
+			result = [];
+			const semiFullNodeCallbackMock = mock.fn(semiFullNodeCallback);
+			const traverser = new SpyTraverser({
+				"comment": semiFullNodeCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["comment"];
+			await traverser.traverse(testCases["comment"]);
+			assert.equal(
+				semiFullNodeCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in fragment nodes", async () => {
+			result = [];
+			const semiFullNodeCallbackMock = mock.fn(semiFullNodeCallback);
+			const traverser = new SpyTraverser({
+				"fragment": semiFullNodeCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["fragment"];
+			await traverser.traverse(testCases["fragment"]);
+			assert.equal(
+				semiFullNodeCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in context nodes", async () => {
+			result = [];
+			const semiFullNodeCallbackMock = mock.fn(semiFullNodeCallback);
+			const traverser = new SpyTraverser({
+				"context": semiFullNodeCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["context"];
+			await traverser.traverse(testCases["context"]);
+			assert.equal(
+				semiFullNodeCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in atomic nodes", async () => {
+			result = [];
+			const fullNodeCallbackMock = mock.fn(fullNodeCallback);
+			const traverser = new SpyTraverser({
+				"atomic": fullNodeCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["atomic"];
+			await traverser.traverse(testCases["atomic"]);
+			assert.equal(
+				fullNodeCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
+		});
+
+		await t.test("in virtual nodes", async () => {
+			result = [];
+			const fullNodeCallbackMock = mock.fn(fullNodeCallback);
+			const traverser = new SpyTraverser({
+				"virtual": fullNodeCallbackMock,
+			});
+			const [expectedCallCount, expectedResult] = expected["virtual"];
+			await traverser.traverse(testCases["virtual"]);
+			assert.equal(
+				fullNodeCallbackMock.mock.callCount(),
+				expectedCallCount,
+			);
+			assert.deepEqual(result, expectedResult);
+			mock.reset();
 		});
 	});
 });
