@@ -2216,7 +2216,7 @@ export class LuxPicoparser {
 			case c === "=": {
 				this.#state = "attributeValueStart";
 			} break;
-			case /^[A-Za-z0-9_-]$/.test(c): {
+			case /^[A-Za-z0-9_:-]$/.test(c): {
 				this.#attributeName += c;
 			} break;
 			case /^\s$/.test(c): {
@@ -2225,7 +2225,7 @@ export class LuxPicoparser {
 			} break;
 			default: {
 				this.#error = this.#parseError(
-					'"=" | [A-Za-z0-9_-] | \\s',
+					'"=" | [A-Za-z0-9_:-] | \\s',
 				);
 			}
 		}

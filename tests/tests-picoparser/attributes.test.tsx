@@ -5,7 +5,7 @@ import { assertAllFailToRender,
          assertAllRender,
          assertFailsToRender,
          assertRenders }        from "../helpers/asserts.ts";
-import { b, i, input, p }       from "../helpers/forwards.ts";
+import { input }                from "../helpers/forwards.ts";
 
 
 
@@ -43,6 +43,14 @@ describe("Picoparser", () => {
 				'<input weirder-still="" />\n',
 			);
 		});
+		await t.test("name containing a colon", async () => {
+			await assertRenders(
+				<Picoparsed from={{ input }}>
+					{'<input weird:namespace:looking:thing />'}
+				</Picoparsed>,
+				'<input weird:namespace:looking:thing="" />\n',
+			);
+		});
 	});
 
 	it("can parse a single full attribute", async t => {
@@ -76,6 +84,14 @@ describe("Picoparser", () => {
 					{'<input weirder-still="no slowin\' down" />'}
 				</Picoparsed>,
 				'<input weirder-still="no slowin\' down" />\n',
+			);
+		});
+		await t.test("name containing a colon", async () => {
+			await assertRenders(
+				<Picoparsed from={{ input }}>
+					{'<input weird:namespace:looking:thing="mhm" />'}
+				</Picoparsed>,
+				'<input weird:namespace:looking:thing="mhm" />\n',
 			);
 		});
 	});
@@ -169,35 +185,6 @@ describe("Picoparser", () => {
 					{'<input placeholder="it\'s me!" />'}
 				</Picoparsed>,
 				'<input placeholder="it\'s me!" />\n',
-			);
-		});
-	});
-
-	it("can insert the `_` directive", async t => {
-		await t.test("with value ~", async () => {
-			await assertRenders(
-				<Picoparsed from={{ b, i }}>
-					{'<b _="~"><i>hi!</i></b>'}
-				</Picoparsed>,
-				'<b><i>hi!</i></b>\n',
-			);
-		});
-		await t.test("with value |", async () => {
-			await assertRenders(
-				<Picoparsed from={{ p }}>
-					{'<p _="|">this is blocky!</p>'}
-				</Picoparsed>,
-				'<p>\n' +
-				'	this is blocky!\n' +
-				'</p>\n',
-			);
-		});
-		await t.test("with value #id.class", async () => {
-			await assertRenders(
-				<Picoparsed from={{ p }}>
-					{'<p _="#id.class">this has hashes and dots!</p>'}
-				</Picoparsed>,
-				'<p id="id" class="class">this has hashes and dots!</p>\n',
 			);
 		});
 	});

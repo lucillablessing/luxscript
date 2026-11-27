@@ -56,7 +56,7 @@
 		<i>attributes</i> on starting or void tags of elements, which are always either boolean, consisting of just the attribute name, or “full”, consisting of an attribute name, an <code>=</code> character, and a double-quoted string, in that order.
 		<ul>
 			<li>
-				attribute names must be non-empty, and must start with an ASCII letter or underscore and continue with ASCII letters, ASCII digits, underscores, or hyphens.
+				attribute names must be non-empty, and must start with an ASCII letter or underscore and continue with ASCII letters, ASCII digits, underscores, colons, or hyphens.
 			</li>
 			<li>
 				no space is permitted before or after the <code>=</code> sign. a space <em>is</em> permitted after both boolean and “full” attributes, and is in fact necessary <em>between</em> attributes.
@@ -65,7 +65,7 @@
 				attribute values must be enclosed in double quotes, and may consist of any character other than <code>"</code>. they only recognize the character references <code>&amp;quot;</code> and <code>&amp;amp;</code>.
 			</li>
 			<li>
-				boolean attributes become empty-string-valued attributes in the host component. full attributes, of course, become string-valued. since directive resolution happens when luxscript “runs” components, it's possible to set directives (at least ones that support string values) in Picoparser input.
+				boolean attributes become empty-string-valued attributes in the host component. full attributes, of course, become string-valued. since directive resolution happens when luxscript “runs” components, it's possible to set (string values of) directives in Picoparser input.
 			</li>
 		</ul>
 	</li>

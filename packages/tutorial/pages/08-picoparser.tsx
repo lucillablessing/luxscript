@@ -117,7 +117,7 @@ const Chapter08: Lux.Page = () => {
 					<ul>
 						<li _="=">
 							attribute names must be non-empty, and must start with an ASCII letter or underscore and
-							continue with ASCII letters, ASCII digits, underscores, or hyphens.
+							continue with ASCII letters, ASCII digits, underscores, colons, or hyphens.
 						</li>
 						<li _="=">
 							no space is permitted before or after the <code>=</code> sign. a space <em _=">">is</em>
@@ -132,8 +132,8 @@ const Chapter08: Lux.Page = () => {
 						<li _="=">
 							boolean attributes become empty-string-valued attributes in the host component. full
 							attributes, of course, become string-valued. since directive resolution happens when
-							luxscript “runs” components, it's possible to set directives (at least ones that support
-							string values) in Picoparser input.
+							luxscript “runs” components, it's possible to set (string values of) directives in
+							Picoparser input.
 						</li>
 					</ul>
 				</li>
