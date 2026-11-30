@@ -36,6 +36,34 @@ import * as Text                           from "./helpers/text.ts";
 
 
 
+/**
+ * This interface, empty by default, can be extended to provide custom typings
+ * for HTML elements, by providing HTML tag names as string keys of the
+ * interface and matching types that their attribute objects must always
+ * extend. This will then be enforced by the TypeScript type checker in your
+ * project.
+ *
+ * To provide custom element typings, take the interface with tag names and
+ * corresponding attribute object types, wrap it in
+ * {@link LuxDeclareIntrinsicElements|Lux.DeclareIntrinsicElements}, and
+ * declare that this interface `extends` that, as follows:
+ * ```ts
+ * declare module "luxscript" {
+ *   interface IntrinsicElements extends Lux.DeclareIntrinsicElements<YourInterfaceHere> {}
+ * }
+ * ```
+ *
+ * {@link LuxDeclareIntrinsicElements|Lux.DeclareIntrinsicElements} also
+ * accepts a second argument for custom global attributes, and you can extend
+ * the interface even more by adding custom HTML tag names with corresponding
+ * attribute objects between the curly braces after the `extends` declaration.
+ * For more details, see the corresponding chapter in the tutorial.
+ *
+ * When empty, this interface indicates that all tag names are valid and all
+ * attributes are valid regardless of type.
+ *
+ * @see {@link tutorial/16-adding-html-element-typings.md}
+ */
 export interface LuxIntrinsicElements {}
 
 type LuxIntrinsicElementsDefault = Record<string, AnyObject>;
@@ -52,16 +80,44 @@ type LuxIntrinsicElementsInternal = (
 	LuxIntrinsicElementsDefault
 );
 
+/**
+ * Type of valid tag names, i.e. strings accepted as the first argument
+ * to {@link createElement}.
+ *
+ * If no custom HTML typings are defined, this type is equal to `string`.
+ */
 export type TagName = Extract<keyof LuxIntrinsicElementsInternal, string>;
 
-export type Props    = object;
+/**
+ * Base type of every ‘prop object’/‘attribute object’-like type.
+ * Every type in such a role must extend this.
+ */
+export type Props = object;
+
+/**
+ * Most general type of props or attributes.
+ * The default type of attributes for every HTML element, if custom HTML
+ * element typings aren't provided.
+ */
 export type AnyProps = AnyObject;
 
+/**
+ * Retrieve the attributes of the (string) tag name `T` and optionally add
+ * additional attributes from the optional second type argument `P`.
+ *
+ * If no custom HTML typings are defined, the attributes of any (string)
+ * tag are {@link AnyProps}.
+ *
+ * This type doesn't work to retrieve the props of a function component.
+ */
 export type PropsOf<
 	T extends TagName,
 	P extends Props = Props,
 > = LuxIntrinsicElementsInternal[T] & LuxPureProps<P>;
 
+/**
+ * Remove directives and the special `$$` prop from the prop object, `P`.
+ */
 export type LuxPureProps<
 	P extends Props = Props,
 > = LuxDirectivesRemovedFrom<LuxChildrenRemovedFrom<P>>;
@@ -70,6 +126,16 @@ type LuxEnrichedProps<
 	P extends Props = Props,
 > = P & LuxDirectivesAndChildren;
 
+/**
+ * Wrap a custom interface of HTML element typings in this type, and
+ * optionally supply a second argument of custom global attributes, to
+ * define custom HTML element typings. For details, see the
+ * {@link LuxIntrinsicElements|Lux.IntrinsicElements} interface and the
+ * relevant chapter in the tutorial.
+ *
+ * @see {@link LuxIntrinsicElements|Lux.IntrinsicElements}
+ * @see {@link tutorial/16-adding-html-element-typings.md}
+ */
 export type LuxDeclareIntrinsicElements<
 	E extends Record<string, AnyObject>,
 	G extends Record<string, unknown> = {},
@@ -77,6 +143,14 @@ export type LuxDeclareIntrinsicElements<
 	[T in keyof E]: LuxEnrichedProps<Undepartial<E[T] & G>>;
 };
 
+/**
+ * Retrieve the type of the attribute `K` on the (string) tag name `T`.
+ *
+ * If no custom HTML typings are defined, this type is always equal to
+ * `unknown`.
+ *
+ * This type doesn't work to retrieve a prop of a function component.
+ */
 export type Prop<
 	T extends TagName,
 	K extends keyof LuxIntrinsicElementsInternal[T] | undefined,
@@ -93,6 +167,24 @@ type LuxComponentIntrinsicProps<
 	C extends LuxRenderable = LuxRenderable,
 > = LuxChildrenAddedTo<PropsOf<T, P>, C> & LuxIntrinsicElementsInternal[T];
 
+/**
+ * Tuple type of the arguments to a {@link LuxComponent|Lux.Component}.
+ * This consists of a props object in the first position and a
+ * {@link LuxComponentKernelInterface|Lux.Kernel} (“`lux` argument”) in the
+ * second.
+ *
+ * This type takes two type arguments: one for the type of props (`P`), and
+ * one for the type of children (`C`).
+ *
+ * Prefer to use the {@link LuxComponent|Lux.Component} type directly to
+ * type-annotate components, as follows:
+ * ```ts
+ * const MyComponent: Lux.Component = () => { return null; };
+ * ```
+ * Use this type in conjunction with {@link LuxComponentIn|Lux.ComponentIn}
+ * only if the component is generic in a way that can't be expressed with the
+ * {@link LuxComponent|Lux.Component} type alone.
+ */
 export type LuxComponentIn<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
@@ -110,16 +202,57 @@ type LuxComponentIntrinsicIn<
 	LuxComponentKernelIntrinsicInterface<T, P, C>,
 ];
 
+/**
+ * Type of things a {@link LuxComponent|Lux.Component} may return.
+ *
+ * This includes all {@link LuxRenderable|Lux.Renderable}s and Promises that
+ * resolve to them (which covers JSX expressions, strings, and `null`, among
+ * other things), but excluding `undefined` and `Promise<undefined>`. This is
+ * to prevent the mistake of defining a function component with an arrow
+ * function with curly braces and trying to implicitly return something from
+ * it. If you really want to return nothing, return `null` instead of
+ * `undefined`.
+ *
+ * Prefer to use the {@link LuxComponent|Lux.Component} type directly to
+ * type-annotate components, as follows:
+ * ```ts
+ * const MyComponent: Lux.Component = () => { return null; };
+ * ```
+ * Use this type in conjunction with {@link LuxComponentIn|Lux.ComponentIn}
+ * only if the component is generic in a way that can't be expressed with the
+ * {@link LuxComponent|Lux.Component} type alone.
+ */
 export type LuxComponentOut = Exclude<
 	LuxRenderable | Promise<LuxRenderable>,
 	undefined | Promise<undefined>
 >;
 
+/**
+ * A luxscript function component: a function that accepts props of type `P`
+ * as its first argument and a {@link LuxComponentKernelInterface|Lux.Kernel}
+ * (“the `lux` argument”) as its second argument, and returns something to
+ * render (specifically, a {@link LuxComponentOut|Lux.ComponentOut}).
+ *
+ * This type takes two type arguments: one for the type of props (`P`), and
+ * one for the type of children (`C`).
+ *
+ * @alias Lux.Layout
+ * @alias Lux.Page
+ *
+ * @see {@link tutorial/01-the-basics.md}
+ */
 export type LuxComponent<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
 > = FunctionOf<LuxComponentIn<P, C>, LuxComponentOut>;
 
+/**
+ * Type that facilitates construction of “augmented HTML element” components
+ * that essentially just wrap an HTML element with some modifications. It
+ * inherits all existing attributes of the HTML element in addition to any
+ * new props it takes. Other than that, it's essentially just an ordinary
+ * {@link LuxComponent|Lux.Component}.
+ */
 export type LuxComponentOf<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
@@ -196,6 +329,13 @@ type LuxNodeInner<
 	"virtual":  LuxVirtualNodeInnerExistential;
 }>[K];
 
+/**
+ * Type of a (resolved) luxscript node. JSX expressions themselves are not of
+ * this type, but rather a Promise that resolves to it.
+ *
+ * Values of this type can be supplied to functions from the `Node` namespace
+ * ({@link getTag|Node.tag} and similar) to retrieve the node's properties.
+ */
 export type LuxNodeInterface<
 	K extends LuxNodeKind = LuxNodeKind,
 > = {
@@ -205,6 +345,11 @@ export type LuxNodeInterface<
 	};
 }[K];
 
+/**
+ * Base type for defining what can be passed as children to JSX nodes.
+ * This is not the type of *anything* that can go in the children slot;
+ * for that, see {@link LuxAsyncChildren|Lux.ChildrenType}.
+ */
 export type LuxRenderable = (
 	| undefined
 	| null
@@ -216,14 +361,58 @@ export type LuxRenderable = (
 	| LuxNodeInterface
 );
 
+/**
+ * The typing namespace that TypeScript uses to typecheck luxscript JSX.
+ */
 export namespace JSX {
+	/**
+	 * The return type of function components must be assignable to this.
+	 */
 	export type Element                     = LuxComponentOut;
+	/**
+	 * **Not used by luxscript**: the name of a property on class components
+	 * considered to be the props object. luxscript doesn't support
+	 * class components, only function components.
+	 */
 	export type ElementAttributesProperty   = {};
+	/**
+	 * The name and type of the special prop that contains children.
+	 * The preferred method of accessing the children in luxscript is via the
+	 * `children` property on the *second* argument to a component, the
+	 * {@link LuxComponentKernelInterface|Lux.Kernel} argument (“`lux`
+	 * argument”). This special prop is provided for compatibility with
+	 * TypeScript's assumptions.
+	 */
 	export type ElementChildrenAttribute    = LuxChildrenProp;
+	/**
+	 * **Not used by luxscript**: the type that instances of class components
+	 * must be assignable to. luxscript doesn't support class components, only
+	 * function components.
+	 */
 	export type ElementClass                = never;
+	/**
+	 * The first argument (“tag argument”) to the JSX element factory
+	 * ({@link createElement}) must be assignable to this.
+	 */
 	export type ElementType                 = LuxElementType;
+	/**
+	 * These key-value pairs are not available as props in function components,
+	 * and are instead processed by luxscript itself. In luxscript, these are
+	 * precisely the directives.
+	 */
 	export type IntrinsicAttributes         = LuxDirectivesLike;
+	/**
+	 * **Not used by luxscript**: the type of key-value pairs that aren't
+	 * available as props in class components. luxscript doesn't support class
+	 * components, only function components.
+	 */
 	export type IntrinsicClassAttributes<T> = Ignore<T, never>;
+	/**
+	 * The type of allowed HTML tag names and corresponding attribute types.
+	 * This is a catch-all interface by default, but a custom, more specific, one
+	 * can be provided if needed. See the
+	 * {@link LuxIntrinsicElements|Lux.IntrinsicElements} interface for details.
+	 */
 	export type IntrinsicElements           = LuxIntrinsicElementsInternal;
 }
 
@@ -434,6 +623,18 @@ async function createVirtualElement<
 }
 
 
+/**
+ * luxscript's JSX node factory.
+ * JSX expressions transpile to calls to this function.
+ * In non-JSX code, most commonly imported and used as `$`.
+ *
+ * @param tag String tag name or function component.
+ * @param props Props/attributes object or null.
+ * @param ...children Children of the node.
+ * @returns A Promise that resolves to a JSX node.
+ * @alias $
+ * @see {@link tutorial/12-using-luxscript-without-jsx.md}
+ */
 export function createElement<
 	P extends Props,
 	C extends LuxRenderable,
@@ -464,9 +665,6 @@ export function createElement<
 		)
 	);
 }
-
-
-export const $ = createElement;
 
 
 
@@ -535,6 +733,13 @@ export function getChildren(
 }
 
 
+/**
+ * Wrap an anonymous function in this function before assigning it to a
+ * variable to prevent it from being given a `.name` property.
+ *
+ * @param fn Function to prevent from becoming named.
+ * @returns The same function.
+ */
 export function anonymous<F extends Function>(fn: F): F {
 	return fn;
 }
@@ -545,6 +750,18 @@ function rawHtml(string: string): LuxRawHtmlNode {
 }
 
 
+/**
+ * Inject raw HTML into the luxscript node tree.
+ *
+ * This function accepts an anonymous function, which itself accepts one
+ * argument `html`, a function that accepts strings and returns a wrapped
+ * version of them that don't get HTML escaped. It returns whatever the
+ * inner anonymous function returned.
+ *
+ * @param block The anonymous function within which you can use raw HTML.
+ *
+ * @see {@link tutorial/09-injecting-raw-html.md}
+ */
 export function unsafe<T>(block: (html: typeof rawHtml) => T): T {
 	return block(rawHtml);
 }
@@ -694,6 +911,14 @@ const AnnotationBannedCharacters = [
 
 type LuxAnnotationSigils = (typeof AnnotationSigils)[number];
 
+/**
+ * Type of values that can be interpreted as an annotation (values for the
+ * `_` directive). They include nullish values, strings, and (possibly nested)
+ * iterables of the above.
+ *
+ * This type is known as `Lux.AnnotationType` for consistency with
+ * {@link LuxDirectivesLike|Lux.DirectivesType}.
+ */
 export type LuxAnnotationLike = (
 	| undefined
 	| null
@@ -919,7 +1144,17 @@ type LuxFullDirectives = AssertExtends<AllKeysFrom<LuxDirectivesKeys>, {
 	[$styleSet]:   LuxStyleSetLike;
 }>;
 
-type LuxDirectives            = Undepartial<LuxFullDirectives>;
+type LuxDirectives = Undepartial<LuxFullDirectives>;
+
+/**
+ * Type of values that can be passed into and out of functions from the
+ * `Directives` module ({@link withAnnotation|Directives.withAnnotation} and
+ * others). It includes `null`, `undefined`, and plain objects whose key-value
+ * pairs are directives as entered in JSX.
+ *
+ * This type is known as `Lux.DirectivesType` to avoid a name collision with
+ * `Lux.Directives`, the module that houses the transformation functions.
+ */
 export type LuxDirectivesLike = Nullish<LuxDirectives>;
 
 type LuxDirectivesAndChildren = Spread<LuxDirectives, LuxMaybeChildrenProp>;
@@ -1105,9 +1340,9 @@ async function styleObjectToString({
 	const styleEntries: [string, unknown][] = Object.entries(styles);
 	const verifiedStyles = await Promise.all(
 		styleEntries.map(([key, value]) => (
-			// same here - out of scope to validate the keys and
-			// values. we can, though - must, even - check that the
-			// value is a primitive. nullean values get filtered out,
+			// out of scope to validate the keys and values. we can,
+			// though - must, even - check that the value is a
+			// primitive. nullean values get filtered out,
 			// string-likes get preserved.
 			value == null ||
 			typeof value === "boolean" ?
@@ -1385,6 +1620,14 @@ export type LuxChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
 > = undefined | C | Array<LuxChildrenOfShape<C>>;
 
+/**
+ * This is a {@link LuxAsyncChildren|Lux.ChildrenType} specialized to a
+ * specific subtype of {@link LuxRenderable|Lux.Renderable}. A
+ * {@link LuxComponent|Lux.Component} that specifies its second type variable
+ * (the `C` variable) will be asserted and typechecked to only accept
+ * (possibly nested) children of that type, that is, children of the type
+ * {@link LuxAsyncChildrenOfShape|Lux.ChildrenOfShape}`<C>`.
+ */
 export type LuxAsyncChildrenOfShape<
 	C extends LuxRenderable = LuxRenderable,
 > = (
@@ -1396,10 +1639,26 @@ export type LuxAsyncChildrenOfShape<
 	| Promise<Array<LuxAsyncChildrenOfShape<C>>>
 );
 
-type LuxChildren             = LuxChildrenOfShape<LuxRenderable>;
+type LuxChildren = LuxChildrenOfShape<LuxRenderable>;
+
+/**
+ * The widest type of what can be passed as children to a luxscript node.
+ * It's an arbitrary nesting of arrays and promises that resolve to
+ * {@link LuxRenderable|Lux.Renderable}s.
+ */
 export type LuxAsyncChildren = LuxAsyncChildrenOfShape<LuxRenderable>;
 
-export type LuxEmptyChild     = undefined | null | boolean | "";
+/**
+ * What's considered to be an “empty” renderable. These are precisely the ones
+ * for which {@link childIsEmpty|Children.isEmpty} returns `true`.
+ */
+export type LuxEmptyChild = undefined | null | boolean | "";
+
+/**
+ * What's considered to be a “primitive” renderable. These are precisely the
+ * ones for which {@link childIsPrimitive|Children.isPrimitive} returns
+ * `true`.
+ */
 export type LuxPrimitiveChild = (
 	| LuxEmptyChild
 	| string
@@ -1520,6 +1779,10 @@ export async function demptyChildrenToAwaitedArray<C extends LuxRenderable>(
 
 
 
+/**
+ * Type of the second argument to a {@link LuxComponent|Lux.Component}
+ * (“the `lux` argument”).
+ */
 export type LuxComponentKernelInterface<
 	P extends Props         = Props,
 	C extends LuxRenderable = LuxRenderable,
@@ -1537,6 +1800,11 @@ type LuxComponentKernelIntrinsicInterface<
 	C extends LuxRenderable = LuxRenderable,
 > = LuxComponentKernelInterface<PropsOf<T, P>, C>;
 
+/**
+ * Input types of a {@link LuxForwardPipe|Lux.ForwardPipe} as a 3-element
+ * array: props, then directives, then children. A `ForwardPipe` receives
+ * those three arguments in that order.
+ */
 export type LuxForwardPipeIn<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
@@ -1547,11 +1815,24 @@ export type LuxForwardPipeIn<
 	LuxComponentKernelIntrinsicInterface<T, P, C>["children"],
 ];
 
+/**
+ * Output type of a {@link LuxForwardPipe|Lux.ForwardPipe}. It's the same as
+ * the input type ({@link LuxForwardPipeIn|Lux.ForwardPipeIn}), except it's
+ * not “spread”, since functions can't return multiple values.
+ */
 export type LuxForwardPipeOut<
 	T extends TagName       = TagName,
 	C extends LuxRenderable = LuxRenderable,
 > = LuxForwardPipeIn<T, {}, C>;
 
+/**
+ * The type of a ‘transformation pipe’: a function that can be optionally
+ * supplied as the second argument to {@link forward} to transform the props,
+ * directives, and children before passing them on to an HTML element.
+ *
+ * @see {@link LuxForwardPipeIn|Lux.ForwardPipeIn}
+ * @see {@link LuxForwardPipeOut|Lux.ForwardPipeOut}
+ */
 export type LuxForwardPipe<
 	T extends TagName       = TagName,
 	P extends Props         = Props,
@@ -1559,6 +1840,28 @@ export type LuxForwardPipe<
 > = FunctionOf<LuxForwardPipeIn<T, P, C>, LuxForwardPipeOut<T, C>>;
 
 
+/**
+ * Shorthand way to define function components that just wrap corresponding
+ * HTML nodes with minimal changes, namely possibly transformations to the
+ * props, directives, and children.
+ *
+ * Define wrapping components as follows:
+ * ```ts
+ * const a: Lux.Component = (_, lux) => $("a", ...forward(lux, pipe?));
+ * ```
+ * i.e. by passing the `lux` object from the second argument of the function
+ * component into `forward` and passing the result as spread arguments after
+ * the first argument to {@link createElement}. The optional `pipe` argument
+ * takes a {@link LuxForwardPipe|Lux.ForwardPipe}, a function that accepts the
+ * props, directives, and children, in that order, transforms them, and
+ * returns a 3-element array of them in the same order.
+ *
+ * @param lux The `lux` object from the defining component.
+ * @param [pipe] Optionally, a ‘transformation pipe’.
+ * @returns An array of the correct format to be given as rest arguments to
+ * {@link createElement} after its first argument.
+ * @see {@link tutorial/08-picoparser.md}
+ */
 export function forward<
 	T extends TagName,
 	P extends Props,
@@ -1568,10 +1871,10 @@ export function forward<
 		LuxComponentKernelIntrinsicInterface<T, P, C>,
 		"props" | "directives" | "children"
 	>,
-	f?: Nullish<LuxForwardPipe<T, P, C>>,
+	pipe?: Nullish<LuxForwardPipe<T, P, C>>,
 ): Tail<LuxFactoryAtomicInputs<T, C>> {
 	const preforwarded = [lux.props, lux.directives, lux.children] as const;
-	const forwarded = f?.(...preforwarded) ?? preforwarded;
+	const forwarded = pipe?.(...preforwarded) ?? preforwarded;
 	const [newProps, newDirectives, newChildren] = forwarded;
 	return [{ ...newDirectives, ...newProps }, newChildren];
 }
@@ -1634,10 +1937,23 @@ type LuxContextProp<V extends ContextValue> = {
 };
 
 
+/**
+ * Creates a context.
+ *
+ * Annotate this function with the type of the context payload and, optionally,
+ * supply it with a context name for debugging purposes. The function returns
+ * an object with properties `use` and `layer`, used respectively for accessing
+ * the current value of the context and for providing one in the JSX tree.
+ *
+ * @param [name] Name of the context.
+ * @returns `{ use, layer }` object for consuming and providing the context.
+ * @see {@link tutorial/07-context.md}
+ */
 export function createContext<V extends ContextValue>(name?: string): {
 	"use":   LuxContextAccessor<V>;
 	"layer": LuxComponent<LuxContextProp<V>>;
 } {
+	const $       = createElement;
 	const context = new LuxContext<V>(name);
 	return {
 		"use":   lux => context.peek(lux.__id),
@@ -1805,6 +2121,7 @@ async function assembleToken({
 	"children":   LuxPicoparserToken[];
 	"components": LuxPicoparserComponentRecord;
 }): Promise<LuxRenderable> {
+	const $           = createElement;
 	const openingName = opening["tag"];
 	const closingName = closing["tag"];
 	const name = (
@@ -2345,6 +2662,12 @@ export type LuxHtmlMode = (
 type LuxParentList  = List.List<LuxNodeInterface>;
 type LuxParentChain = LuxNodeInterface[];
 
+/**
+ * Type of the first and only argument to the abstract `run` method of the
+ * `Traverser` class, containing an easily switch-case-able description of
+ * what event is currently being processed and the payload of the associated
+ * node.
+ */
 export type LuxTraverserCallbackFrame = (
 	| {
 		"at":    "text";
@@ -2393,6 +2716,11 @@ export type LuxTraverserCallbackFrame = (
 	}
 );
 
+/**
+ * Type of the `run` abstract method of the `Traverser` class: a function
+ * that takes a {@link LuxTraverserCallbackFrame|Lux.TraverserCallbackFrame}
+ * and returns `void` or a `Promise<void>`.
+ */
 export type LuxTraverserCallback = Action<LuxTraverserCallbackFrame>;
 
 type OmitIt<
@@ -2494,28 +2822,51 @@ function getHtmlMode(node: LuxNodeInterface): LuxHtmlMode | undefined {
 }
 
 
+/**
+ * Abstract class to derive custom ‘traversers’ from:
+ * classes that can traverse a JSX node tree to compute some property of it,
+ * usually to use that information in a subsequent render.
+ *
+ * @property state The accumulated state.
+ * @see {@link tutorial/15-the-traverser-class.md}
+ */
 export abstract class LuxTraverser<T> {
 	readonly #id:  symbol                  = Symbol();
 	#parentList:   LuxParentList           = List.empty();
 	#htmlModeList: List.List<LuxHtmlMode>;
 	state:         T;
 
+	/**
+	 * @param initialState Starting value of the accumulated state.
+	 * @param [mode="normal"] Starting value of the “HTML mode”.
+	 */
 	constructor(initialState: T, mode?: LuxHtmlMode) {
 		this.#htmlModeList = List.of(mode ?? "normal");
 		this.state         = initialState;
 	}
 
 
+	/**
+	 * Get the currently traversed node.
+	 */
 	protected get currentNode(): LuxNodeInterface | undefined {
 		return this.#parentList[0];
 	}
 
 
+	/**
+	 * Get the current “HTML mode”.
+	 */
 	protected get htmlMode(): LuxHtmlMode {
 		return this.#htmlModeList[0] ?? "normal";
 	}
 
 
+	/**
+	 * Get the current full list of ancestors of the current node, starting
+	 * with the current node itself at index 0 and progressively higher
+	 * ancestors at higher indices.
+	 */
 	protected get parentChain(): LuxParentChain {
 		return LuxTraverser.#cachedFlatten(this.#parentList);
 	}
@@ -2767,6 +3118,15 @@ export abstract class LuxTraverser<T> {
 	}
 
 
+	/**
+	 * Traverse a nested promise-array structure of luxscript children (such
+	 * as JSX nodes) and return a Promise that resolves if the traversal was
+	 * successful. Mutates `this.state`; to read the result of the traversal,
+	 * read `this.state` after awaiting the Promise.
+	 *
+	 * @param children Children to be traversed.
+	 * @returns Promise that resolves with no value or rejects on error.
+	 */
 	async traverse(children: LuxAsyncChildrenOfShape): Promise<void> {
 		await this.#asyncDoRunCallback(AtStart);
 		for (const node of await childrenToAwaitedArray(children)) {
@@ -2779,6 +3139,16 @@ export abstract class LuxTraverser<T> {
 	}
 
 
+	/**
+	 * Abstract method that defines the custom Traverser's traversal logic.
+	 * Override it to create a custom Traverser.
+	 *
+	 * @param frame
+	 * @param frame.at String identifying the current node type.
+	 * @param frame.when String identifying the node event type, if applicable.
+	 * @param frame.it Payload for the current node.
+	 * @see {@link tutorial/15-the-traverser-class.md}
+	 */
 	protected abstract readonly run: LuxTraverserCallback;
 
 
@@ -2836,6 +3206,12 @@ type LuxSettingsInterface = {
 	xmlEmptyElementsVoid:  boolean;
 };
 
+/**
+ * Type of the settings object that can be passed to any of the Renderer
+ * functions to control their output.
+ *
+ * @see {@link tutorial/11-renderer-settings.md}
+ */
 export type LuxPartialSettingsInterface = Partial<LuxSettingsInterface>;
 
 const DefaultSettings: LuxSettingsInterface = {
@@ -3992,6 +4368,8 @@ export async function render(
 ): Promise<string> {
 	const awaitedChildren = await children;
 	if (typeof awaitedChildren === "function") {
+		// this would error anyway, but would produce a more cryptic
+		// error message than if we bail early
 		return Fail(LuxError.renderGotFunction({
 			"fn":   awaitedChildren,
 			"name": awaitedChildren.name,
@@ -4008,6 +4386,7 @@ export async function renderSite(
 	pages:     LuxRendererPageRecord,
 	settings?: Partial<LuxSettingsInterface> | undefined,
 ): Promise<LuxRendererCookedPageRecord> {
+	const $ = createElement;
 	return Object.fromEntries<string>(
 		await Promise.all(
 			Object.entries<LuxComponent<{}, undefined>>(pages)
