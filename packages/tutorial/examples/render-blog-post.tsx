@@ -8,7 +8,7 @@ const RenderBlogPost: Lux.Page = async () => {
 	await traverser.traverse(<BlogPost/>);
 	const footnoteOrder = traverser.state;
 	return (
-		<FootnoteOrderContextLayer value={{ order: footnoteOrder }}>
+		<FootnoteOrderContextLayer value={{ "order": footnoteOrder }}>
 			<BlogPost/>
 		</FootnoteOrderContextLayer>
 	);

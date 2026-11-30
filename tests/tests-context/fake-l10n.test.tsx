@@ -63,7 +63,7 @@ describe("FakeL10nContext", () => {
 				'</html>\n'
 			);
 		});
-		await t.test("value = en", async () => {
+		await t.test("value = de", async () => {
 			await assertRenders(
 				<FakeL10nContextLayer value={{ "l10n": de }}>
 					<html>

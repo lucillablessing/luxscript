@@ -17,7 +17,7 @@ const Footnotes: Lux.Component<Footnotes.Props> = async ({
 			<section>
 				<h2>footnotes</h2>
 				<ol>
-					<Each in={order}>{({ it: name }) => (
+					<Each in={order}>{({ "it": name }) => (
 						<li>
 							<p _=">">{footnotes[name]}</p>
 							<a

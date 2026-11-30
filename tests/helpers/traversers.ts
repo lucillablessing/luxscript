@@ -1,5 +1,61 @@
-import Lux from "luxscript";
+import Lux, { Node }   from "luxscript";
+import { AlignableH2 } from "../components/traverser.tsx";
 
+
+
+export class FakeHeadingAlignerTraverser extends Lux.Traverser<(
+	Map<string, "left" | "right">
+)> {
+	currentPosition: "left" | "right";
+
+	constructor() {
+		super(new Map(), "normal");
+		this.currentPosition = "left";
+	}
+
+	run: Lux.TraverserCallback = ({ at, when, it }) => {
+		if (
+			at   === "virtual" &&
+			when === "before"  &&
+			Node.tag(it) === AlignableH2
+		) {
+			const children = Node.children(it);
+			if (children != null) {
+				const key = children.map(String).join("");
+				this.state = new Map([
+					...this.state,
+					[key, this.currentPosition],
+				]);
+				this.currentPosition = (
+					this.currentPosition === "left" ?
+					"right" :
+					"left"
+				);
+			}
+		}
+	};
+}
+
+
+export class FakeTocTraverser extends Lux.Traverser<string[]> {
+	constructor() {
+		super([], "normal");
+	}
+
+	run: Lux.TraverserCallback = ({ at, when, it }) => {
+		if (
+			at   === "atomic" &&
+			when === "before" &&
+			Node.tag(it) === "h2"
+		) {
+			const children = Node.children(it);
+			if (children != null) {
+				const key = children.map(String).join("");
+				this.state = [...this.state, key];
+			}
+		}
+	};
+}
 
 
 export class LoggerTraverser extends Lux.Traverser<string[]> {
@@ -44,5 +100,5 @@ export class SpyTraverser extends Lux.Traverser<void> {
 				default:         return ((_: never) => {})(at);
 			}
 		}
-	}
+	};
 }

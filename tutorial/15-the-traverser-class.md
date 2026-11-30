@@ -373,7 +373,7 @@ const Footnotes: Lux.Component<Footnotes.Props> = async ({
 			<section>
 				<h2>footnotes</h2>
 				<ol>
-					<Each in={order}>{({ it: name }) => (
+					<Each in={order}>{({ "it": name }) => (
 						<li>
 							<p _=">">{footnotes[name]}</p>
 							<a
@@ -459,20 +459,22 @@ export default class FootnoteTraverser extends Lux.Traverser<string[]> {
 	}
 
 	override run: Lux.TraverserCallback = ({ at, when, it }) => {
-		if (at === "virtual" && when === "before") {
-			if (Node.tag(it) === Footnote) {
-				const props = Node.props(it);
-				if (
-					// necessary for TypeScript to be so thorough.
-					// if TypeScript was less of a pain, you could write this
-					// as simply `typeof props?.["name"] === "string"` to test
-					// for everything in one line
-					props != null &&
-					"name" in props &&
-					typeof props["name"] === "string"
-				) {
-					this.state = [...this.state, props["name"]];
-				}
+		if (
+			at   === "virtual" &&
+			when === "before"  &&
+			Node.tag(it) === Footnote
+		) {
+			const props = Node.props(it);
+			if (
+				// necessary for TypeScript to be so thorough.
+				// if TypeScript was less of a pain, you could write this
+				// as simply `typeof props?.["name"] === "string"` to test
+				// for everything in one line
+				props != null &&
+				"name" in props &&
+				typeof props["name"] === "string"
+			) {
+				this.state = [...this.state, props["name"]];
 			}
 		}
 	}
@@ -495,7 +497,7 @@ const RenderBlogPost: Lux.Page = async () => {
 	await traverser.traverse(<BlogPost/>);
 	const footnoteOrder = traverser.state;
 	return (
-		<FootnoteOrderContextLayer value={{ order: footnoteOrder }}>
+		<FootnoteOrderContextLayer value={{ "order": footnoteOrder }}>
 			<BlogPost/>
 		</FootnoteOrderContextLayer>
 	);
