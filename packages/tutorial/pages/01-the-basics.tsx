@@ -14,7 +14,8 @@ const Chapter01: Lux.Page = () => {
 				luxscript lets you define and string together arbitrary snippets of HTML (called
 				<Cf _="<" at="reactComponents">components</Cf>, following the nomenclature popularized by React) via
 				ordinary JavaScript functions or <code>async</code> functions. the function's return value is the
-				HTML markup that will be created.
+				HTML markup that will be created. if you're coming from React, note that luxscript only supports
+				components defined as functions; <strong>class components are not supported</strong>.
 			</p>
 			<p _="=">
 				the simplest possible component is a nullary function that returns some JSX. if you're using

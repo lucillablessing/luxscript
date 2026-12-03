@@ -2,7 +2,7 @@
 <a href="00-why.md">❮ previous: why?</a> · <a href="../readme.md">home</a> · <a href="02-adding-props.md">next: adding props ❯</a>
 <hr/>
 <p>
-	luxscript lets you define and string together arbitrary snippets of HTML (called <a href="https://react.dev/learn#components">components</a>, following the nomenclature popularized by React) via ordinary JavaScript functions or <code>async</code> functions. the function's return value is the HTML markup that will be created.
+	luxscript lets you define and string together arbitrary snippets of HTML (called <a href="https://react.dev/learn#components">components</a>, following the nomenclature popularized by React) via ordinary JavaScript functions or <code>async</code> functions. the function's return value is the HTML markup that will be created. if you're coming from React, note that luxscript only supports components defined as functions; <strong>class components are not supported</strong>.
 </p>
 <p>
 	the simplest possible component is a nullary function that returns some JSX. if you're using TypeScript, annotate such a function with the type <code>Lux.Component</code>. you can skip this type annotation if your function takes no arguments and you don't need the function's return type to be checked.
