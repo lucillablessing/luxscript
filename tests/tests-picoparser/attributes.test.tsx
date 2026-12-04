@@ -16,7 +16,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input disabled />'}
 				</Picoparsed>,
-				'<input disabled="" />\n',
+				'<input disabled />\n',
 			);
 		});
 		await t.test("name starting with an underscore", async () => {
@@ -24,7 +24,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input _cursedAttribute />'}
 				</Picoparsed>,
-				'<input _cursedAttribute="" />\n',
+				'<input _cursedAttribute />\n',
 			);
 		});
 		await t.test("name containing a digit", async () => {
@@ -32,7 +32,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input weird0 />'}
 				</Picoparsed>,
-				'<input weird0="" />\n',
+				'<input weird0 />\n',
 			);
 		});
 		await t.test("name containing a hyphen", async () => {
@@ -40,7 +40,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input weirder-still />'}
 				</Picoparsed>,
-				'<input weirder-still="" />\n',
+				'<input weirder-still />\n',
 			);
 		});
 		await t.test("name containing a colon", async () => {
@@ -48,7 +48,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input weird:namespace:looking:thing />'}
 				</Picoparsed>,
-				'<input weird:namespace:looking:thing="" />\n',
+				'<input weird:namespace:looking:thing />\n',
 			);
 		});
 	});
@@ -107,7 +107,7 @@ describe("Picoparser", () => {
 						{'<input required disabled />'}
 					</Picoparsed>,
 				],
-				'<input disabled="" required="" />\n',
+				'<input disabled required />\n',
 			);
 		});
 		await t.test("boolean and full", async () => {
@@ -120,7 +120,7 @@ describe("Picoparser", () => {
 						{'<input type="text" disabled />'}
 					</Picoparsed>,
 				],
-				'<input disabled="" type="text" />\n',
+				'<input disabled type="text" />\n',
 			);
 		});
 		await t.test("full and full", async () => {

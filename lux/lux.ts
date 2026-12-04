@@ -2294,7 +2294,7 @@ export class LuxPicoparser {
 		const expandedValue = (
 			type === "full" ?
 			value.replaceAll("&quot;", '"').replaceAll("&amp;", "&") :
-			""
+			"\x00"
 		);
 		this.#attributes = List.cons([name, expandedValue], this.#attributes);
 		this.#attributeName  = "";
@@ -3484,12 +3484,12 @@ function getPropType({
 	"value": unknown;
 }): Promise<LuxAttribute> {
 	return (
-		value == null             ||
-		value === false            ? Ok({ "type": "omit" }) :
-		value === true             ? Ok({ "type": "boolean" }) :
-		typeof value === "string" ||
-		typeof value === "number" ||
-		typeof value === "bigint"  ? Ok({
+		value == null                      ||
+		value === false                     ? Ok({ "type": "omit" }) :
+		value === true || value === "\x00"  ? Ok({ "type": "boolean" }) :
+		typeof value === "string"          ||
+		typeof value === "number"          ||
+		typeof value === "bigint"           ? Ok({
 			"type":  "string",
 			"value": String(value),
 		}) :
