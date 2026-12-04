@@ -1727,24 +1727,6 @@ function childrenAreAllPrimitive(
 }
 
 
-export function childrenToArray<C extends LuxRenderable>(
-	children: LuxChildrenOfShape<C>,
-): C[] {
-	return (
-		Array.isArray(children) ? children.flatMap(childrenToArray) :
-		children != null        ? [children] :
-		[]
-	);
-}
-
-
-export function demptyChildrenToArray<C extends LuxRenderable>(
-	children: LuxChildrenOfShape<C>,
-): C[] {
-	return childrenToArray(children).filter(childIsDempty);
-}
-
-
 export async function childrenToAwaitedArray<C extends LuxRenderable>(
 	children: LuxAsyncChildrenOfShape<C>,
 ): Promise<C[]> {

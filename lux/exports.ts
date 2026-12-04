@@ -120,27 +120,6 @@ export const Children = {
 	 */
 	isNotPrimitive:       Lux.childIsNotPrimitive,
 	/**
-	 * Converts a nested array structure of children to a single-depth array.
-	 * Only works if all children are ‘resolved’ (not Promises); you probably
-	 * want {@link Children.toAwaitedArray} instead, which works with a nested
-	 * array-promise structure.
-	 *
-	 * @param children The nested array structure to be flattened.
-	 * @returns A single-depth array of children.
-	 */
-	toArray:              Lux.childrenToArray,
-	/**
-	 * Converts a nested array structure of children to a single-depth array
-	 * and additionally filters out ‘empty’ children by the definition of
-	 * {@link Children.isEmpty}. Only works if all children are ‘resolved’
-	 * (not Promises); you probably want {@link Children.demptyToAwaitedArray}
-	 * instead, which works with a nested array-promise structure.
-	 *
-	 * @param children The nested array structure to be flattened and filtered.
-	 * @returns A single-depth array of non-empty children.
-	 */
-	demptyToArray:        Lux.demptyChildrenToArray,
-	/**
 	 * Converts a nested array-promise structure of children to a single
 	 * promise of a single-depth array.
 	 *
