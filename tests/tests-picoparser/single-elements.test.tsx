@@ -221,6 +221,25 @@ describe("Picoparser", () => {
 				{ "code": "picoparserParseError" },
 			);
 		});
+		await t.test("unfinished ending tag", async () => {
+			await assertAllFailToRender(
+				[
+					<Picoparsed from={{ i }}>{'<i>closed?</'}</Picoparsed>,
+					<Picoparsed from={{ i }}>{'<i>no?</i'}</Picoparsed>,
+					<Picoparsed from={{ i }}>{'<i>bad</i '}</Picoparsed>,
+				],
+				{ "code": "picoparserParseError" },
+			);
+		});
+		await t.test("unfinished void tag", async () => {
+			await assertAllFailToRender(
+				[
+					<Picoparsed from={{ br }}>{'<br/'}</Picoparsed>,
+					<Picoparsed from={{ br }}>{'<br/ '}</Picoparsed>,
+				],
+				{ "code": "picoparserParseError" },
+			);
+		});
 		await t.test("unmatched tags", async () => {
 			await assertAllFailToRender(
 				[

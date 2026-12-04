@@ -58,6 +58,23 @@ export class FakeTocTraverser extends Lux.Traverser<string[]> {
 }
 
 
+export class HtmlModeTraverser extends Lux.Traverser<string[]> {
+	constructor() {
+		super([], "normal");
+	}
+
+	run: Lux.TraverserCallback = ({ at, when }) => {
+		if (
+			at !== "start" &&
+			at !== "end"   &&
+			(when == null || when === "before")
+		) {
+			this.state = [...this.state, this.htmlMode];
+		}
+	};
+}
+
+
 export class LoggerTraverser extends Lux.Traverser<string[]> {
 	constructor() {
 		super([], "normal");
@@ -65,6 +82,29 @@ export class LoggerTraverser extends Lux.Traverser<string[]> {
 
 	run: Lux.TraverserCallback = ({ at, when }) => {
 		this.state = [...this.state, `event fired ${when ?? "at"} ${at}`];
+	};
+}
+
+
+export class NodeNamerTraverser extends Lux.Traverser<string[]> {
+	constructor() {
+		super([], "normal");
+	}
+
+	run: Lux.TraverserCallback = ({ at, when }) => {
+		if (
+			at !== "start" &&
+			at !== "end"   &&
+			(when == null || when === "before")
+		) {
+			const currentNode = this.currentNode;
+			if (currentNode != null && currentNode.type === at) {
+				this.state = [
+					...this.state,
+					`${currentNode.type} ${Node.tagName(currentNode)}`,
+				];
+			}
+		}
 	};
 }
 

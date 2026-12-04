@@ -1,11 +1,12 @@
-import { describe, it }      from "node:test";
-import Lux                   from "luxscript";
+import { describe, it }       from "node:test";
+import Lux                    from "luxscript";
 import { AnotherComponent,
          NestedComponent,
          TestBlockComponent,
          TestComponent,
-         TestPeekComponent } from "../components/components.tsx";
-import { assertRenders }     from "../helpers/asserts.ts";
+         TestPeekComponent }  from "../components/components.tsx";
+import { assertFailsToRender,
+         assertRenders }      from "../helpers/asserts.ts";
 
 
 
@@ -186,5 +187,39 @@ describe("luxscript component execution", () => {
 				'<div>TestPeekComponent</div>\n',
 			);
 		});
+	});
+
+	it("rejects components that return (promised) undefined", async t => {
+		await t.test("bare undefined", async () => {
+			const BadComponent = () => undefined;
+			await assertFailsToRender(
+				// @ts-expect-error
+				<BadComponent/>,
+				{ "code": "componentReturnedUndefined" },
+			);
+		});
+		await t.test("Promise<undefined>", async () => {
+			const BadComponent = async () => undefined;
+			await assertFailsToRender(
+				// @ts-expect-error
+				<BadComponent/>,
+				{ "code": "componentReturnedUndefined" },
+			);
+		});
+		await t.test("implicit undefined", async () => {
+			const BadComponent = () => {};
+			await assertFailsToRender(
+				// @ts-expect-error
+				<BadComponent/>,
+				{ "code": "componentReturnedUndefined" },
+			);
+		});
+	});
+
+	it("early rejects functions as things-to-render", async () => {
+		await assertFailsToRender(
+			TestComponent,
+			{ "code": "renderGotFunction" },
+		);
 	});
 });

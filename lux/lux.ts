@@ -2005,11 +2005,14 @@ class LuxActiveContext<
 
 	pop(id: symbol): void {
 		const stack = this.#context.getStack(id);
+		/* node:coverage disable */
 		if (stack.length === 0) {
 			panic(LuxParadox.asymmetricContexts());
-		} else {
-			const [, stackTail] = stack;
-			this.#context.setStack(id, stackTail);
+		}
+		/* node:coverage enable */
+		else {
+			const [, tail] = stack;
+			this.#context.setStack(id, tail);
 		}
 	}
 }
@@ -3115,9 +3118,11 @@ export abstract class LuxTraverser<T> {
 			await this.#asyncDoNode(node);
 		}
 		await this.#asyncDoRunCallback(AtEnd);
+		/* node:coverage disable */
 		if (this.#parentList.length !== 0) {
 			panic(LuxParadox.asymmetricParentChain());
 		}
+		/* node:coverage enable */
 	}
 
 
@@ -3952,9 +3957,12 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	#setIndentationToLower(): void {
+		/* node:coverage disable */
 		if (this.#indentation <= 0) {
 			panic(LuxParadox.asymmetricIndentation());
-		} else {
+		}
+		/* node:coverage enable */
+		else {
 			this.#indentation--;
 		}
 	}
@@ -4260,9 +4268,11 @@ function drawNodeShallowly(node: LuxNodeInterface): string {
 			const tag = getTagName(node);
 			return `<${tag}>...</${tag}>`;
 		}
+		/* node:coverage disable */
 		default: {
 			return unreachable(node);
 		}
+		/* node:coverage enable */
 	}
 }
 
@@ -4563,9 +4573,11 @@ function luxErrorOf(message: string): (
 function luxParadoxOf(message: string): (
 	details?: AnyObject | void,
 ) => LuxParadox {
+	/* node:coverage disable */
 	return function self(details) {
 		return new LuxParadox(self, message, details);
 	};
+	/* node:coverage enable */
 }
 
 

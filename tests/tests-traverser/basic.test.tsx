@@ -10,9 +10,12 @@ import Lux,
 import { NestedComponent,
          TestComponent }      from "../components/components.tsx";
 import { Traversed }          from "../components/traverser.tsx";
-import { assertRenders }      from "../helpers/asserts.ts";
+import { assertAllRender,
+         assertRenders }      from "../helpers/asserts.ts";
 import { TestContextLayer }   from "../helpers/contexts.ts";
-import { LoggerTraverser,
+import { HtmlModeTraverser,
+         LoggerTraverser,
+         NodeNamerTraverser,
          SpyTraverser }       from "../helpers/traversers.ts";
 
 
@@ -395,6 +398,106 @@ describe("Traverser", () => {
 			);
 			assert.deepEqual(result, expectedResult);
 			mock.reset();
+		});
+	});
+
+	it("can read the `currentNode` property", async t => {
+		await t.test("for one atomic node", async () => {
+			await assertRenders(
+				<Traversed _="|" with={new NodeNamerTraverser()}>
+					<a></a>
+				</Traversed>,
+				'atomic a\n',
+			);
+		});
+		await t.test("for one function component with child", async () => {
+			await assertRenders(
+				<Traversed _="|" with={new NodeNamerTraverser()}>
+					<TestComponent>text here</TestComponent>
+				</Traversed>,
+				'virtual TestComponent\n' +
+				'atomic div\n',
+			);
+		});
+		await t.test("nodes without tag names are invisible", async () => {
+			await assertAllRender(
+				[
+					<Traversed _="|" with={new NodeNamerTraverser()}>
+						<></>
+					</Traversed>,
+					<Traversed _="|" with={new NodeNamerTraverser()}>
+						<Fragment/>
+					</Traversed>,
+				],
+				'\n',
+			);
+		});
+	});
+
+	it("can read the `htmlMode` property", async t => {
+		await t.test("as 'normal'", async () => {
+			await assertRenders(
+				<Traversed _="|" with={new HtmlModeTraverser()}>
+					<a></a>
+				</Traversed>,
+				'normal\n',
+			);
+		});
+		await t.test("as 'void'", async () => {
+			await assertAllRender(
+				[
+					<Traversed _="|" with={new HtmlModeTraverser()}>
+						<br/>
+					</Traversed>,
+					<Traversed _="|" with={new HtmlModeTraverser()}>
+						<img/>
+					</Traversed>,
+				],
+				'void\n',
+			);
+		});
+		await t.test("as 'rawText'", async () => {
+			await assertAllRender(
+				[
+					<Traversed _="|" with={new HtmlModeTraverser()}>
+						<script></script>
+					</Traversed>,
+					<Traversed _="|" with={new HtmlModeTraverser()}>
+						<style></style>
+					</Traversed>,
+				],
+				'rawText\n',
+			);
+		});
+		await t.test("as 'escapableRawText'", async () => {
+			await assertAllRender(
+				[
+					<Traversed _="|" with={new HtmlModeTraverser()}>
+						<textarea></textarea>
+					</Traversed>,
+					<Traversed _="|" with={new HtmlModeTraverser()}>
+						<title></title>
+					</Traversed>,
+				],
+				'escapableRawText\n',
+			);
+		});
+		await t.test("as 'comment'", async () => {
+			await assertRenders(
+				<Traversed _="|" with={new HtmlModeTraverser()}>
+					<Comment/>
+				</Traversed>,
+				'normal\n' +
+				'comment\n',
+			);
+		});
+		await t.test("as 'foreign'", async () => {
+			await assertRenders(
+				<Traversed _="|" with={new HtmlModeTraverser()}>
+					<svg></svg>
+				</Traversed>,
+				'foreign\n',
+			);
 		});
 	});
 });
