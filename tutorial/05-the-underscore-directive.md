@@ -303,6 +303,70 @@ export default Multiline;
 	(or just write inline JSX if you can)
 </p>
 ```
+<p>
+	luxscript also splits <em>attribute values</em> on newlines, and in this case, they <em>are</em> the usual way of pretty-printing them across multiple lines, e.g. for multiline <a href="https://hyperscript.org">hyperscript</a> code or the <code>d</code> attribute in inline SVG. this is because attribute values don't support non-primitives, nor are there layout sigils per-attribute.
+</p>
+
+```tsx
+// ../examples/svg-path.tsx
+
+import Lux from "luxscript";
+
+const Path: Lux.Component = () => {
+	return (
+		<svg
+			_="^"
+			xmlns="http://www.w3.org/2000/svg"
+			width={1}
+			height={1}
+			viewBox="-0.5 -0.5 2 2"
+		>
+			<path
+				_="^"
+				fill="transparent"
+				stroke="black"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				stroke-width="0.125"
+				d="
+					M 0    0.5
+					L 0.5  0
+					L 1    0.5
+					L 0.5  1
+					L 0.25 0.75
+					L 0.5  0.5
+				"
+			/>
+		</svg>
+	);
+};
+
+export default Path;
+```
+```html
+<svg
+	width="1"
+	height="1"
+	viewBox="-0.5 -0.5 2 2"
+	xmlns="http://www.w3.org/2000/svg"
+>
+	<path
+		d="
+			M 0    0.5
+			L 0.5  0
+			L 1    0.5
+			L 0.5  1
+			L 0.25 0.75
+			L 0.5  0.5
+		"
+		fill="transparent"
+		stroke="black"
+		stroke-linecap="round"
+		stroke-linejoin="round"
+		stroke-width="0.125"
+	/>
+</svg>
+```
 <h2>placeholders for IDs and classes</h2>
 <p>
 	placeholders for IDs and classes (<code>&amp;</code>, <code>*</code>, <code>&amp;+</code>, <code>*+</code>, etc.) are replaced with the tag name of either the current element (if no pluses are given) or one of its ancestors (walking “up” the node tree as many times as there are pluses). the difference between <code>&amp;</code> and <code>*</code> is that <code>&amp;</code> ignores native HTML elements when going up the tree, while <code>*</code> does not. in either case, the name found is converted to kebab case. this is useful for generating class names for methodologies such as <a href="https://bem.info/en/methodology/naming-convention/">BEM</a>, especially when combined with the shorthand of using an empty segment to mean <code>&amp;</code>, or even setting the whole <code>_</code> directive as a boolean attribute to mean <code>.&amp;</code>.

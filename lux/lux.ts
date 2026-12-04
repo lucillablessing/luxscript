@@ -3391,7 +3391,9 @@ type LuxChunkKind = (
 	| "nonVoidTagEnd"
 	| "voidTagEnd"
 	| "booleanProp"
-	| "fullProp"
+	| "fullPropStart"
+	| "fullPropValue"
+	| "fullPropEnd"
 );
 
 type LuxChunkInterface<
@@ -3405,6 +3407,7 @@ type LuxChunkInterface<
 	"commentEnd":      {};
 	"nonVoidTagEnd":   {};
 	"voidTagEnd":      {};
+	"fullPropEnd":     {};
 	"indentation":     { level: number };
 	"text":            { text: string };
 	"rawText":         { text: string };
@@ -3412,7 +3415,8 @@ type LuxChunkInterface<
 	"openingTagStart": { tag: string };
 	"closingTagStart": { tag: string };
 	"booleanProp":     { propName: string };
-	"fullProp":        { propName: string, propValue: string };
+	"fullPropStart":   { propName: string };
+	"fullPropValue":   { propValue: string };
 }>[K];
 
 const WhenToIndentChildren = {
@@ -3536,33 +3540,55 @@ async function booleanPropChunk(parameters: {
 }
 
 
-async function fullPropChunk({
+async function fullPropChunks({
 	name,
 	tag,
 	value,
+	indentation,
 }: {
-	"name":  string;
-	"tag":   string;
-	"value": string;
-}): Promise<LuxChunkInterface> {
-	return new LuxFullPropChunk(
-		await checkPropName({ "name": name, "tag": tag }),
-		value,
-	);
+	"name":        string;
+	"tag":         string;
+	"value":       string;
+	"indentation": number;
+}): Promise<LuxChunkInterface[]> {
+	return [
+		new LuxFullPropStartChunk(await checkPropName({
+			"name": name,
+			"tag":  tag,
+		})),
+		...(
+			value.includes("\n") ?
+			[
+				...value
+				.split("\n")
+				.map(it => it.trim())
+				.filter(it => it !== "")
+				.flatMap(it => [
+					...indentedNewlineChunks(indentation + 1),
+					new LuxFullPropValueChunk(it),
+				]),
+				...indentedNewlineChunks(indentation),
+			] :
+			[new LuxFullPropValueChunk(value)]
+		),
+		new LuxFullPropEndChunk(),
+	];
 }
 
 
-async function propChunk({
+async function propChunks({
 	name,
 	tag,
 	value,
+	indentation,
 }: {
-	"name":  string;
-	"tag":   string;
-	"value": unknown;
-}): Promise<LuxChunkInterface> {
+	"name":        string;
+	"tag":         string;
+	"value":       unknown;
+	"indentation": number;
+}): Promise<LuxChunkInterface[]> {
 	if (name === $children) {
-		return new LuxEmptyChunk();
+		return [];
 	} else {
 		const {
 			"type":  propType,
@@ -3574,34 +3600,42 @@ async function propChunk({
 		});
 		return (
 			propType === "omit" ?
-			new LuxEmptyChunk() :
+			[] :
 			propType === "boolean" ?
-			booleanPropChunk({ "name": name, "tag": tag }) :
-			fullPropChunk({ "name": name, "tag": tag, "value": propValue })
+			[await booleanPropChunk({ "name": name, "tag": tag })] :
+			fullPropChunks({
+				"name":        name,
+				"tag":         tag,
+				"value":       propValue,
+				"indentation": indentation,
+			})
 		);
 	}
 }
 
 
-async function propChunks({
+async function propsChunks({
 	tag,
 	props,
+	indentation,
 }: {
-	"tag":    string;
-	"props"?: Nullish<Props>;
-}): Promise<LuxChunkInterface[]> {
+	"tag":         string;
+	"props"?:      Nullish<Props>;
+	"indentation": number;
+}): Promise<LuxChunkInterface[][]> {
 	if (props == null || Record.isEmpty(props)) {
 		return [];
 	} else {
 		const drawnProps = await Promise.all(
 			sortProps(props)
-			.map(([key, value]) => propChunk({
-				"name":  directiveEscape(key),
-				"tag":   tag,
-				"value": value,
+			.map(([key, value]) => propChunks({
+				"name":        directiveEscape(key),
+				"tag":         tag,
+				"value":       value,
+				"indentation": indentation,
 			}))
 		);
-		return drawnProps.filter(it => it.type !== "empty");
+		return drawnProps.map(them => them.filter(it => it.type !== "empty"));
 	}
 }
 
@@ -3673,27 +3707,30 @@ async function openingTagChunks({
 	if (!Html.isValidTagName(tag)) {
 		return Fail(LuxError.invalidTagName({ "tag": tag }));
 	} else {
-		const drawnProps = await propChunks({
-			"tag":   tag,
-			"props": props,
+		const drawnProps = await propsChunks({
+			"tag":         tag,
+			"props":       props,
+			"indentation": spacedAttributes ? indentation + 1 : indentation,
 		});
-		const propsExist = drawnProps?.length !== 0;
+		const propsExist = drawnProps?.flat()?.length !== 0;
 		const { trailingSlash } = settings;
 		return [
 			new LuxOpeningTagStartChunk(tag),
 			...(
 				!propsExist ?
 				[] :
-				drawnProps.flatMap(chunk => (
-					spacedAttributes ?
-					[
-						...indentedNewlineChunks(indentation + 1),
-						chunk,
-					] :
-					[
-						new LuxSpaceChunk(),
-						chunk,
-					]
+				drawnProps.flatMap(chunks => (
+					chunks.length > 0 ? (
+						spacedAttributes ?
+						[
+							...indentedNewlineChunks(indentation + 1),
+							...chunks,
+						] :
+						[
+							new LuxSpaceChunk(),
+							...chunks,
+						]
+					) : []
 				))
 			),
 			...(
@@ -3848,6 +3885,11 @@ class LuxVoidTagEndChunk implements LuxChunkInterface<"voidTagEnd"> {
 }
 
 
+class LuxFullPropEndChunk implements LuxChunkInterface<"fullPropEnd"> {
+	readonly type = "fullPropEnd";
+}
+
+
 class LuxIndentationChunk implements LuxChunkInterface<"indentation"> {
 	readonly type = "indentation";
 	readonly level: number;
@@ -3918,13 +3960,21 @@ class LuxBooleanPropChunk implements LuxChunkInterface<"booleanProp"> {
 }
 
 
-class LuxFullPropChunk implements LuxChunkInterface<"fullProp"> {
-	readonly type     = "fullProp";
+class LuxFullPropStartChunk implements LuxChunkInterface<"fullPropStart"> {
+	readonly type     = "fullPropStart";
 	readonly propName:  string;
+
+	constructor(propName: string) {
+		this.propName = propName;
+	}
+}
+
+
+class LuxFullPropValueChunk implements LuxChunkInterface<"fullPropValue"> {
+	readonly type     = "fullPropValue";
 	readonly propValue: string;
 
-	constructor(propName: string, propValue: string) {
-		this.propName  = propName;
+	constructor(propValue: string) {
 		this.propValue = propValue;
 	}
 }
@@ -4499,10 +4549,18 @@ class LuxRenderer {
 	}
 
 
-	drawFullProp(chunk: LuxChunkInterface<"fullProp">): string {
-		const name  = chunk.propName;
-		const value = escapeHtml(chunk.propValue, this.#escapeInProps);
-		return `${name}="${value}"`;
+	drawFullPropStart(chunk: LuxChunkInterface<"fullPropStart">): string {
+		return `${chunk.propName}="`;
+	}
+
+
+	drawFullPropValue(chunk: LuxChunkInterface<"fullPropValue">): string {
+		return escapeHtml(chunk.propValue, this.#escapeInProps);
+	}
+
+
+	drawFullPropEnd(): string {
+		return "\"";
 	}
 
 
@@ -4517,7 +4575,9 @@ class LuxRenderer {
 			case "closingTagStart": return this.drawClosingTagStart(chunk);
 			case "nonVoidTagEnd":   return this.drawNonVoidTagEnd();
 			case "voidTagEnd":      return this.drawVoidTagEnd();
-			case "fullProp":        return this.drawFullProp(chunk);
+			case "fullPropStart":   return this.drawFullPropStart(chunk);
+			case "fullPropValue":   return this.drawFullPropValue(chunk);
+			case "fullPropEnd":     return this.drawFullPropEnd();
 			case "booleanProp":     return this.drawBooleanProp(chunk);
 			case "commentStart":    return this.drawCommentStart();
 			case "commentEnd":      return this.drawCommentEnd();

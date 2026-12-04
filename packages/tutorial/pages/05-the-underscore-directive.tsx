@@ -134,6 +134,14 @@ const Chapter05: Lux.Page = () => {
 			</p>
 			<Blank/>
 			<DualCodeBlock file="../examples/multiline.tsx" first="tsx" then="html" showPath />
+			<p _="=">
+				luxscript also splits <em>attribute values</em> on newlines, and in this case, they <em>are</em> the
+				usual way of pretty-printing them across multiple lines, e.g. for multiline
+				<Cf _="<" at="hyperscript">hyperscript</Cf> code or the <code>d</code> attribute in inline SVG. this
+				is because attribute values don't support non-primitives, nor are there layout sigils per-attribute.
+			</p>
+			<Blank/>
+			<DualCodeBlock file="../examples/svg-path.tsx" first="tsx" then="html" showPath />
 			<h2>placeholders for IDs and classes</h2>
 			<p _="=">
 				placeholders for IDs and classes (<code>&amp;</code>, <code>*</code>, <code>&amp;+</code>,

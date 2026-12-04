@@ -320,4 +320,66 @@ describe("luxscript rendering", () => {
 			);
 		});
 	});
+
+	it("splits attributes on newlines", async t => {
+		await t.test("one line", async () => {
+			await assertRenders(
+				<textarea placeholder={"splayed!\n"}></textarea>,
+				'<textarea placeholder="\n' +
+				'	splayed!\n' +
+				'"></textarea>\n',
+			);
+		});
+		await t.test("two lines", async () => {
+			await assertRenders(
+				<textarea placeholder={"two\nlines"}></textarea>,
+				'<textarea placeholder="\n' +
+				'	two\n' +
+				'	lines\n' +
+				'"></textarea>\n',
+			);
+		});
+		await t.test("four lines, including empty ones", async () => {
+			await assertRenders(
+				<textarea placeholder={
+					"four\n" +
+					"dëmpty\n" +
+					"lines,\n" +
+					"\n" +
+					"    \t\n" +
+					"\r\n" +
+					"plus some empty ones\n"
+				}></textarea>,
+				'<textarea placeholder="\n' +
+				'	four\n' +
+				'	dëmpty\n' +
+				'	lines,\n' +
+				'	plus some empty ones\n' +
+				'"></textarea>\n',
+			);
+		});
+		await t.test("in combination with ^", async () => {
+			await assertRenders(
+				<textarea _="^" placeholder={"two\nlines"}></textarea>,
+				'<textarea\n' +
+				'	placeholder="\n' +
+				'		two\n' +
+				'		lines\n' +
+				'	"\n' +
+				'></textarea>\n',
+			);
+		});
+		await t.test("doesn't split on carriage returns", async () => {
+			await assertRenders(
+				<textarea placeholder={"two\rlines"}></textarea>,
+				'<textarea placeholder="two\rlines"></textarea>\n',
+			);
+		});
+		await t.test("doesn't trim unsplit attributes", async () => {
+			await assertRenders(
+				<textarea placeholder={"   not trimmed\r\t"}></textarea>,
+				'<textarea placeholder="   not trimmed\r\t"></textarea>\n',
+			);
+		});
+	});
 });
