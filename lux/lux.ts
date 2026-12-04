@@ -3484,12 +3484,16 @@ function getPropType({
 	"value": unknown;
 }): Promise<LuxAttribute> {
 	return (
-		value == null                      ||
-		value === false                     ? Ok({ "type": "omit" }) :
-		value === true || value === "\x00"  ? Ok({ "type": "boolean" }) :
-		typeof value === "string"          ||
-		typeof value === "number"          ||
-		typeof value === "bigint"           ? Ok({
+		// single-character string consisting of a null byte
+		// gets rendered as a boolean attribute! this is so that we can
+		// support boolean attributes in the Picoparser without requiring
+		// po its components can take Record<string, string | true> or w/e
+		value == null                       ||
+		value === false                      ? Ok({ "type": "omit" }) :
+		value === true  || value === "\x00"  ? Ok({ "type": "boolean" }) :
+		typeof value === "string"           ||
+		typeof value === "number"           ||
+		typeof value === "bigint"            ? Ok({
 			"type":  "string",
 			"value": String(value),
 		}) :
