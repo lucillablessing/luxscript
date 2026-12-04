@@ -223,8 +223,8 @@ type LuxComponentIntrinsicIn<
  * {@link LuxComponent|Lux.Component} type alone.
  */
 export type LuxComponentOut = Exclude<
-	LuxRenderable | Promise<LuxRenderable>,
-	undefined | Promise<undefined>
+	LuxRenderable | Promise<Exclude<LuxRenderable, undefined>>,
+	undefined
 >;
 
 /**
