@@ -41,6 +41,7 @@ tasks:
     label:    "Running tests..."
     cmds:
     - "node \
+      {{.CLI_ARGS}} \
       --no-strip-types \
       --test-randomize \
       --test \"./tests/**/*.test.js\" \"./packages/tutorial/**/*.test.js\""
@@ -53,6 +54,7 @@ tasks:
     label:    "Running tests with coverage report..."
     cmds:
     - "node \
+      {{.CLI_ARGS}} \
       --no-strip-types \
       --test-randomize \
       --experimental-test-coverage \
@@ -67,6 +69,7 @@ tasks:
     label:    "Running unit tests..."
     cmds:
     - "node \
+      {{.CLI_ARGS}} \
       --no-strip-types \
       --test-randomize \
       --test \"./tests/**/*.test.js\""
@@ -79,6 +82,7 @@ tasks:
     label:    "Regenerating snapshots..."
     cmds:
     - "node \
+      {{.CLI_ARGS}} \
       --no-strip-types \
       --test-update-snapshots \
       --test \"./packages/tutorial/**/*.test.js\""
@@ -90,7 +94,7 @@ tasks:
     failfast: true
     label:    "Rebuilding tutorial..."
     cmds:
-    - "node packages/tutorial/main.js"
+    - "node {{.CLI_ARGS}} packages/tutorial/main.js"
 
   "whatwg":
     desc: "fetch HTML data from WHATWG and check if it's up to date"
@@ -99,7 +103,7 @@ tasks:
     failfast: true
     label:    "Checking HTML data from WHATWG..."
     cmds:
-    - "node packages/whatwg/main.js"
+    - "node {{.CLI_ARGS}} packages/whatwg/main.js"
 
   "whatwg-update":
     desc: "fetch HTML data from WHATWG and update ours if out of date"
@@ -108,4 +112,4 @@ tasks:
     failfast: true
     label:    "Updating HTML data from WHATWG..."
     cmds:
-    - "node packages/whatwg/main-write.js"
+    - "node {{.CLI_ARGS}} packages/whatwg/main-write.js"
