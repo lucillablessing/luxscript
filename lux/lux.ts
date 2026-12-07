@@ -3134,6 +3134,7 @@ export abstract class LuxTraverser<T> {
 	 * @param frame.at String identifying the current node type.
 	 * @param frame.when String identifying the node event type, if applicable.
 	 * @param frame.it Payload for the current node.
+	 * @abstract
 	 * @see {@link tutorial/15-the-traverser-class.md}
 	 */
 	protected abstract readonly run: LuxTraverserCallback;
