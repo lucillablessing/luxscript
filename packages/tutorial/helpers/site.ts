@@ -1,3 +1,4 @@
+import url                    from "node:url";
 import Lux                    from "luxscript";
 import { chapters }           from "../data/all.ts";
 import places                 from "../helpers/places.ts";
@@ -23,7 +24,7 @@ export async function site(): Promise<Record<string, Lux.Component>> {
 					default: component,
 				}: {
 					default: Lux.Component;
-				} = await import(sourcePath);
+				} = await import(url.pathToFileURL(sourcePath).href);
 				return [targetPath, component] as const;
 			}),
 		),

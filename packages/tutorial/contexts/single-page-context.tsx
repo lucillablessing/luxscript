@@ -1,4 +1,4 @@
-import path                    from "node:path/posix";
+import path                    from "node:path";
 import Lux, { createContext }  from "luxscript";
 import PagesContext,
        { usePagesContext }     from "../contexts/pages-context.tsx";

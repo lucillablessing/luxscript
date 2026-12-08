@@ -1,4 +1,4 @@
-import path                from "node:path/posix";
+import path                from "node:path";
 import { Chapter, Places } from "../helpers/types.ts";
 
 
@@ -56,4 +56,9 @@ export function chapterSourcePath({
 		places["tutorialPages"],
 		`${chapter["filename"]}.js`,
 	);
+}
+
+
+export function toPosix(thePath: string): string {
+	return path.normalize(thePath).replaceAll(path.sep, path.posix.sep);
 }

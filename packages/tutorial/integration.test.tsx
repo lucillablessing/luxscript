@@ -1,4 +1,4 @@
-import path              from "node:path/posix";
+import path              from "node:path";
 import { describe, it }  from "node:test";
 import Lux, { Renderer } from "luxscript";
 import { site }          from "./helpers/site.ts";

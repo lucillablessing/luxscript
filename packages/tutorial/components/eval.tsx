@@ -1,4 +1,5 @@
-import path                     from "node:path/posix";
+import path                     from "node:path";
+import url                      from "node:url";
 import Lux                      from "luxscript";
 import StringContents           from "../components/string-contents.tsx";
 import { useSinglePageContext } from "../contexts/single-page-context.tsx";
@@ -23,12 +24,13 @@ const Eval: Lux.Component<Eval.Props> = async ({
 		"base": undefined,
 		"ext":  ".js",
 	});
+	const modifiedUrl = url.pathToFileURL(modifiedPath).href;
 	if (raw) {
 		const {
 			default: children,
 		}: {
 			default: string;
-		} = await import(modifiedPath);
+		} = await import(modifiedUrl);
 		return (
 			<StringContents>
 				{children}
@@ -39,7 +41,7 @@ const Eval: Lux.Component<Eval.Props> = async ({
 			default: Component,
 		}: {
 			default: Lux.Component;
-		} = await import(modifiedPath);
+		} = await import(modifiedUrl);
 		return (
 			<Component/>
 		);

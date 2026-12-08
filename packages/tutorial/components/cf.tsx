@@ -1,7 +1,8 @@
 import Lux, { If }              from "luxscript";
 import { usePagesContext }      from "../contexts/pages-context.tsx";
 import { useSinglePageContext } from "../contexts/single-page-context.tsx";
-import { chapterRelativePath }  from "../helpers/path.ts";
+import { chapterRelativePath,
+         toPosix }              from "../helpers/path.ts";
 import { Chapter,
          ChapterKey,
          ExternalLinkKey }      from "../helpers/types.ts";
@@ -31,22 +32,22 @@ const Cf: Lux.Component<Cf.Props> = async ({
 		at != null ?
 		externalLinks[at] :
 		chapter != null ?
-		chapterRelativePath({
+		toPosix(chapterRelativePath({
 			"places":   places,
 			"basePath": outDirectory,
 			"chapter":  chapters[chapter],
-		}) :
+		})) :
 		rawChapter != null ?
-		chapterRelativePath({
+		toPosix(chapterRelativePath({
 			"places":   places,
 			"basePath": outDirectory,
 			"chapter":  rawChapter,
-		}) :
+		})) :
 		undefined
 	);
 	return (
 		<If true={href != null}>
-			<a href={href} {...lux.directives}>
+			<a {...lux.directives} href={href}>
 				{lux.children}
 			</a>
 		</If>

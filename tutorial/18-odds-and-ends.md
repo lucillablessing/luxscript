@@ -41,7 +41,8 @@
 </p>
 <ol start="0">
 	<li>run <code>npm --prefix ./tests install</code> to install the dependencies for the tests. (you only need to do this once.)</li>
-	<li>run <code>task test</code> or <code>npm run test</code>.</li>
+	<li>run <code>npm --prefix ./packages/tutorial install</code> to install the dependencies for the tutorial, which also doubles up as the integration test. (you only need to do this once.)</li>
+	<li>run <code>task test</code> or <code>npm run test</code>. alternatively, you can run <code>task test-fast</code> or <code>npm run test-fast</code> to run only the unit tests, skipping the integration test; this is handy when writing new unit tests, as the integration test is quite a bit slower.</li>
 </ol>
 <h3>how to build the tutorial from source</h3>
 <p>
@@ -86,7 +87,6 @@
 	<li>a public API for the intermediate step between traversing and rendering; currently the intermediate representation as an array of tokens is internal.</li>
 	<li>a way to register well-typed custom node types. this would be way easier than manually “peeking” into the tag name and props of virtual nodes similar to how the <a href="15-the-traverser-class.md">footnote-ordering example from chapter 15</a> did, while also not requiring a completely custom traverser that copies most of the logic of the built-in one. it would make several potential use-cases a lot easier to implement, but the feature idea came a bit late in development for me to add it now, and I haven't figured out any details either.</li>
 	<li>better and prettier error messages! currently the error messages are alright, but a lot of the call stack is clobbered by luxscript itself, so it can be hard to figure out where an error exactly happened.</li>
-	<li>some solution for allowing multiline strings in attributes with “clean” indentation (one that follows the indentation hierarchy of the whole rendering process); useful for instance for inline multilined hyperscript code or SVG path code. I haven't been able to decide on a good solution for this, either, so the feature doesn't exist yet.</li>
 	<li>some way to set up named slots, like in web components.</li>
 	<li>getting some kind of linter going.</li>
 	<li>luxscript itself as a literate program?</li>
@@ -116,7 +116,7 @@
 	<li>the next step depends on whether or not you use <a href="https://docs.jj-vcs.dev/latest">Jujutsu</a>, an alternative version control system to Git. if you do, good news: luxscript is actually a Jujutsu repository! download it as one and make your changes, and push them back to GitHub under a new bookmark name distinct from <code>main</code>; then you can <a href="https://docs.github.com/en/pull-requests/how-tos/create-pull-requests/creating-a-pull-request">make a pull request</a>. if you don't use Jujutsu, also good news: Jujutsu is fully compatible with Git, so you can just treat luxscript as if it were a Git repository. make the changes on a custom branch, and then make a pull request from there.</li>
 </ol>
 <p>
-	luxscript is a tiny project, and we don't even have a linter or formatter, so code style is sort of an informal thing; don't fret about it too much. just stick to what you know is good practice. if you make a new feature, add tests for it, and update the documentation to mention it. if you fix a bug, add tests that confirm the bug is fixed.
+	luxscript is a tiny project, and we don't even have a linter or formatter, so code style is sort of an informal thing; don't fret about it too much. just stick to what you know is good practice. if you make a new feature, add tests for it, and update the documentation to mention it. if you fix a bug, add tests that confirm the bug is fixed. if you make changes to the tutorial, make sure to rebuild the Markdown files by running <code>task tutorial</code> and the integration test snapshot by running <code>task test-snapshot</code>.
 </p>
 <hr/>
 <a href="17-recipes.md">❮ previous: recipes</a> · <a href="../readme.md">home</a>

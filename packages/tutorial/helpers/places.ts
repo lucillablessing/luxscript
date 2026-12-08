@@ -1,4 +1,4 @@
-import path from "node:path/posix";
+import path from "node:path";
 
 const Dirname       = import.meta.dirname;
 const Root          = path.resolve(Dirname, "..", "..", "..");

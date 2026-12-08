@@ -98,7 +98,16 @@ const Chapter18: Lux.Page = () => {
 					run <code>npm --prefix ./tests install</code> to install the dependencies for the tests.
 					(you only need to do this once.)
 				</li>
-				<li _="~">run <code>task test</code> or <code>npm run test</code>.</li>
+				<li _="~">
+					run <code>npm --prefix ./packages/tutorial install</code> to install the dependencies for the
+					tutorial, which also doubles up as the integration test. (you only need to do this once.)
+				</li>
+				<li _="~">
+					run <code>task test</code> or <code>npm run test</code>. alternatively, you can run
+					<code _="<">task test-fast</code> or <code>npm run test-fast</code> to run only the unit tests,
+					skipping the integration test; this is handy when writing new unit tests, as the integration test
+					is quite a bit slower.
+				</li>
 			</ol>
 			<h3>how to build the tutorial from source</h3>
 			<p _="=">
@@ -194,12 +203,6 @@ const Chapter18: Lux.Page = () => {
 					exactly happened.
 				</li>
 				<li _="~">
-					some solution for allowing multiline strings in attributes with “clean” indentation (one that
-					follows the indentation hierarchy of the whole rendering process); useful for instance for inline
-					multilined hyperscript code or SVG path code. I haven't been able to decide on a good solution for
-					this, either, so the feature doesn't exist yet.
-				</li>
-				<li _="~">
 					some way to set up named slots, like in web components.
 				</li>
 				<li _="~">
@@ -257,7 +260,9 @@ const Chapter18: Lux.Page = () => {
 				luxscript is a tiny project, and we don't even have a linter or formatter, so code style is sort of an
 				informal thing; don't fret about it too much. just stick to what you know is good practice. if you
 				make a new feature, add tests for it, and update the documentation to mention it. if you fix a bug,
-				add tests that confirm the bug is fixed.
+				add tests that confirm the bug is fixed. if you make changes to the tutorial, make sure to rebuild the
+				Markdown files by running <code>task tutorial</code> and the integration test snapshot by running
+				<code _="<">task test-snapshot</code>.
 			</p>
 		</ChapterLayout>
 	);

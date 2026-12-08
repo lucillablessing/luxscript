@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import files  from "node:fs";
-import path   from "node:path/posix";
+import path   from "node:path";
 
 
 
-const DIRNAME   = import.meta.dirname;
-const ROOT      = path.resolve(DIRNAME, "..", "..");
-const GENERATED = path.resolve(ROOT, "lux", "generated");
+const Dirname   = import.meta.dirname;
+const Root      = path.resolve(Dirname, "..", "..");
+const Generated = path.resolve(Root, "lux", "generated");
 
 const HtmlListsToUpdate = {
 	"Void elements":               "void.json",
@@ -85,7 +85,7 @@ function writeUpdatedElementsList(
 		console.log(`Nothing to update for ${filePath}`);
 	} catch {
 		files.writeFileSync(
-			path.join(GENERATED, filePath),
+			path.join(Generated, filePath),
 			JSON.stringify(fetched, undefined, "\t") + "\n",
 		);
 		console.info(`Updated ${filePath}`);
@@ -104,7 +104,7 @@ export default async function({
 	const data = await response.text();
 	for (const [header, filePath] of Object.entries(HtmlListsToUpdate)) {
 		const current: unknown = JSON.parse(files.readFileSync(
-			path.join(GENERATED, filePath),
+			path.join(Generated, filePath),
 			"utf-8",
 		));
 		assert(

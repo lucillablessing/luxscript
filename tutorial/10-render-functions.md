@@ -52,7 +52,7 @@ export default JSON.stringify(await Renderer.renderSite({
 // ../examples/build/my-build-script.ts
 
 import files        from "node:fs/promises";
-import path         from "node:path/posix";
+import path         from "node:path";
 import { Renderer } from "luxscript";
 import Hello        from "../hello.tsx";
 
