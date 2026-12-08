@@ -87,6 +87,19 @@ tasks:
       --test-update-snapshots \
       --test \"./packages/tutorial/**/*.test.js\""
 
+  "test-tutorial":
+    desc: "run the integration test"
+    deps:
+    - "build-tutorial"
+    failfast: true
+    label:    "Running integration test..."
+    cmds:
+    - "node \
+      {{.CLI_ARGS}} \
+      --no-strip-types \
+      --test-randomize \
+      --test \"./packages/tutorial/**/*.test.js\""
+
   "tutorial":
     desc: "rebuild the tutorial from source"
     deps:
