@@ -1,6 +1,6 @@
 import { voidElements,
          rawTextElements,
-         escapableRawTextElements } from "../generated/exports.ts";
+         escapableRawTextElements } from "../generated/all.ts";
 
 
 
