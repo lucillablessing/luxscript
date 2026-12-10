@@ -72,7 +72,7 @@
 		an ANSI style processor. imagine components like <code>&lt;Blue/&gt;</code> that just surround a string with the correct ANSI escape codes, maybe even surrounded by an all-encompassing <code>&lt;Ansi/&gt;</code> component that goes over them one more time and collapses sequences of escape codes to their shortest possible form. I find it perplexing that in the era of cascading styles, styling things in the terminal is still so low-level and toggle-based rather than stack-based.
 	</li>
 	<li>
-		a domain-specific language for HTML modifications in browser code. as I mention in passing at the end of <a href="10-render-functions.md">chapter 10</a>, with a custom traverser that 	assembles real <code>HTMLElement</code> nodes from a luxscript node tree, you can write browser code for updating HTML by specifying the desired HTML declaratively, rather than with manual <code>document.createElement()</code>, <code>.append()</code>, and <code>.setAttribute()</code> calls that <a href="https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#description">don't even compose very well as methods</a>. “porting” luxscript to browsers wouldn't be a trivial undertaking, though.
+		a domain-specific language for HTML modifications in browser code. as I mention in passing at the end of <a href="10-render-functions.md">chapter 10</a>, with a custom traverser that assembles real <code>HTMLElement</code> nodes from a luxscript node tree, you can write browser code for updating HTML by specifying the desired HTML declaratively, rather than with manual <code>document.createElement()</code>, <code>.append()</code>, and <code>.setAttribute()</code> calls that <a href="https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#description">don't even compose very well as methods</a>. “porting” luxscript to browsers wouldn't be a trivial undertaking, though; but it could be a sensible alternative to a full-blown web framework!
 	</li>
 	<li>
 		a literate programming tool. when writing <a href="15-the-traverser-class.md">chapter 15</a> of this documentation, I noticed that the last sequence of code snippets one after another was kind of empty and hard to follow without any explanations in between, so I added some, only to realize that I'd just written literate code. feel free to peek around the source code of that chapter, and get inspired!
@@ -103,7 +103,7 @@
 </p>
 <h2>contributing, license</h2>
 <p>
-	luxscript is <a href="https://unlicense.org">Unlicensed</a>, meaning its code is in the public domain. do keep that in mind if you'd like to contribute and this kind of extreme freedom deters you.
+	luxscript is <a href="https://unlicense.org">Unlicensed</a>, meaning its code is in the public domain. do keep that in mind if you'd like to contribute and this kind of extreme freedom deters you. for now, luxscript is written entirely by one human, but that's open to change.
 </p>
 <p>
 	about that! if you'd like to contribute, you are most welcome! submitting an issue or a bug report is highly appreciated even if you don't know how to implement the feature or fix the bug yourself.

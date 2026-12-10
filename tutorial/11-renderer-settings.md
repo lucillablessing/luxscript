@@ -310,8 +310,8 @@ const NewlineString: Lux.Component = () => {
 			{ newlineString: "" },
 		]}>
 			<_ _="|">
-				<p>char</p>
-				<p>table</p>
+				<>char</>
+				<>table</>
 			</_>
 		</SettingDiff>
 	);
@@ -320,13 +320,13 @@ const NewlineString: Lux.Component = () => {
 export default NewlineString;
 ```
 ```
-╭─────────────────────────╮
-│ <p>char</p>             │
-│ <p>table</p>            │
-│                         │
-├─────────────────────────┤
-│ <p>char</p><p>table</p> │
-╰─────────────────────────╯
+╭───────────╮
+│ char      │
+│ table     │
+│           │
+├───────────┤
+│ chartable │
+╰───────────╯
 ```
 <h2><code>trailingSlash</code></h2>
 <ul>

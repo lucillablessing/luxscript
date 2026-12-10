@@ -65,7 +65,7 @@
 				attribute values must be enclosed in double quotes, and may consist of any character other than <code>"</code>. they only recognize the character references <code>&amp;quot;</code> and <code>&amp;amp;</code>.
 			</li>
 			<li>
-				boolean attributes become empty-string-valued attributes in the host component. full attributes, of course, become string-valued. since directive resolution happens when luxscript “runs” components, it's possible to set (string values of) directives in Picoparser input.
+				boolean attributes become boolean attributes in the host component. full attributes, of course, become string-valued. since directive resolution happens when luxscript “runs” components, it's possible to set (string values of) directives in Picoparser input.
 			</li>
 		</ul>
 	</li>
@@ -134,7 +134,8 @@ export default Example;
 
 import Lux, { $, Directives, Fragment, Picoparser, forward } from "luxscript";
 
-
+// this is the only component *both* used as an example in the tutorial
+// *and* to make the tutorial itself ;)
 
 namespace Picoparsed {
 	export type Children = string;

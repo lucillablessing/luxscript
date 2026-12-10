@@ -65,7 +65,7 @@ const Chapter05: Lux.Page = () => {
 				<code _="<">&lt;Fragment _=&lbrace;…&rbrace;&gt;…&lt;/Fragment&gt;</code>), which is what
 				<code _="<">&lt;&gt;</code>…<code>&lt;/&gt;</code> really does under the hood.
 				<code _="<">Fragment</code> is also known as <code>_</code>, to be a bit less intrusive, in which case
-				the invocation looks a little funny: <code _="<">&lt;_ _=&lbrace;…&rbrace;&gt;…&lt;/_&gt;</code>.
+				the invocation looks a little funny: <code>&lt;_ _=&lbrace;…&rbrace;&gt;…&lt;/_&gt;</code>.
 				two underscores with wildly different meanings!
 			</p>
 			<Blank/>

@@ -47,9 +47,10 @@ const Chapter03: Lux.Page = () => {
 			</p>
 			<p _="=">
 				another important type is <code>Lux.Renderable</code>, an internal type from which many of the other
-				types in this section are derived. it includes primitives (where the string-likes are converted to
-				strings and the others are ignored), <code>Lux.NodeType</code>, and functions. any other type will
-				make luxscript error.
+				types in this section are derived, and which broadly represents “stuff that can appear in a JSX
+				tree”. it includes primitives (where the string-likes are converted to strings and the others are
+				ignored), <code>Lux.NodeType</code>, and functions. any other type will make luxscript error if
+				encountered somewhere within a JSX tree.
 			</p>
 			<p _="=">
 				functions are a bit weird here. why functions? they can't be children of HTML elements (luxscript will

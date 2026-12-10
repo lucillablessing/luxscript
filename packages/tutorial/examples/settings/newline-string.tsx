@@ -8,8 +8,8 @@ const NewlineString: Lux.Component = () => {
 			{ newlineString: "" },
 		]}>
 			<_ _="|">
-				<p>char</p>
-				<p>table</p>
+				<>char</>
+				<>table</>
 			</_>
 		</SettingDiff>
 	);

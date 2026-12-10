@@ -59,6 +59,9 @@ export default Example;
 <p>
 	<code>&lt;If/&gt;</code> has one disadvantage over the “normal” ways of writing conditions in JSX (that is, <code>if</code> statements or ternaries), namely that TypeScript won't do type narrowing. in a way, that makes sense, since the entire node tree visible in the definition of a component is evaluated at the time that component is being rendered, and it's only the <em>invocation</em> of function components that's delayed, so <code>&lt;If/&gt;</code> isn't lazy in the same way that operators like the ternary are. still, sometimes it sucks, and very occasionally there's no way around it. in that case, you might need to resort to classic methods of conditional rendering.
 </p>
+<p>
+	also, keep in mind that <code>&lt;If/&gt;</code> only reacts to <code>&lt;Each/&gt;</code> nodes that are its <em>direct</em> children. any <code>&lt;Each/&gt;</code> node whose direct parent isn't an <code>&lt;If/&gt;</code> node simply behaves like a <code>&lt;Fragment/&gt;</code>.
+</p>
 <h2><code>&lt;Each/&gt;</code></h2>
 <p>
 	similarly to <code>&lt;If/&gt;</code>, <code>&lt;Each/&gt;</code> exists to make prettier JSX. the idiomatic way to loop through an array of items and render some JSX for each one in React is <a href="https://react.dev/learn/rendering-lists">to open a curly brace expression and use <code>Array.prototype.map</code></a>, which again is quite ugly. (<code>for</code>-<code>of</code> loops don't even work here as an alternative unless you're willing to <code>.push</code> to an array… yuck!)

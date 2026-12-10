@@ -130,10 +130,10 @@ const Chapter08: Lux.Page = () => {
 							<code _="<">{"&amp;quot;"}</code> and <code>{"&amp;amp;"}</code>.
 						</li>
 						<li _="=">
-							boolean attributes become empty-string-valued attributes in the host component. full
-							attributes, of course, become string-valued. since directive resolution happens when
-							luxscript “runs” components, it's possible to set (string values of) directives in
-							Picoparser input.
+							boolean attributes become boolean attributes in the host component. full attributes,
+							of course, become string-valued. since directive resolution happens when luxscript
+							“runs” components, it's possible to set (string values of) directives in Picoparser
+							input.
 						</li>
 					</ul>
 				</li>

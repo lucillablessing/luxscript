@@ -127,8 +127,8 @@ const Chapter12: Lux.Page = () => {
 			<ol start={0}>
 				<li _="=">
 					the first is the type of the props object (except it must always be a subtype of
-					<code _="<">&lbrace;&rbrace;</code>, so this type is <code _="<">&lbrace;&rbrace;</code> even if
-					the real props argument to <code>$</code> is <code>null</code>; trust me, it works out);
+					<code _="<">&lbrace;&rbrace;</code>, so this type is <code>&lbrace;&rbrace;</code> even if the
+					real props argument to <code>$</code> is <code>null</code>; trust me, it works out);
 				</li>
 				<li _="=">
 					the second is the type of the children.

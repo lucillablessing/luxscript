@@ -1,6 +1,7 @@
 import Lux, { $, Directives, Fragment, Picoparser, forward } from "luxscript";
 
-
+// this is the only component *both* used as an example in the tutorial
+// *and* to make the tutorial itself ;)
 
 namespace Picoparsed {
 	export type Children = string;

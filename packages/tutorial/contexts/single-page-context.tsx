@@ -16,7 +16,6 @@ type SinglePageContextPayload = Chapter & {
 
 namespace SinglePageContext {
 	export type Payload = SinglePageContextPayload;
-
 	export type Props = {
 		"chapter": keyof PagesContext.Payload["chapters"];
 		"here":    string;

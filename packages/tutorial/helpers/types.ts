@@ -6,10 +6,10 @@ import type places        from "./places.ts";
 
 
 
-export type Chapters      = typeof chapters;
-export type ExternalLinks = typeof externalLinks;
-export type PathPatterns  = typeof pathPatterns;
-export type Places        = typeof places;
+export type Chapters        = typeof chapters;
+export type ExternalLinks   = typeof externalLinks;
+export type PathPatterns    = typeof pathPatterns;
+export type Places          = typeof places;
 
 export type ChapterKey      = keyof Chapters;
 export type Chapter         = Lux.Types.Values<Chapters>;

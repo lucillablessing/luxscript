@@ -64,6 +64,11 @@ const Chapter14: Lux.Page = () => {
 				operators like the ternary are. still, sometimes it sucks, and very occasionally there's no way around
 				it. in that case, you might need to resort to classic methods of conditional rendering.
 			</p>
+			<p _="=">
+				also, keep in mind that <code>&lt;If/&gt;</code> only reacts to <code>&lt;Each/&gt;</code> nodes that
+				are its <em>direct</em> children. any <code>&lt;Each/&gt;</code> node whose direct parent isn't an
+				<code _="<">&lt;If/&gt;</code> node simply behaves like a <code>&lt;Fragment/&gt;</code>.
+			</p>
 			<h2 _="~"><code>&lt;Each/&gt;</code></h2>
 			<p _="=">
 				similarly to <code>&lt;If/&gt;</code>, <code>&lt;Each/&gt;</code> exists to make prettier JSX. the

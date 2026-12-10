@@ -158,13 +158,14 @@ const Chapter18: Lux.Page = () => {
 				</li>
 				<li _="=">
 					a domain-specific language for HTML modifications in browser code. as I mention in passing at the
-					end of <Cf chapter="10">chapter 10</Cf>, with a custom traverser that 	assembles real
+					end of <Cf chapter="10">chapter 10</Cf>, with a custom traverser that assembles real
 					<code _="<">HTMLElement</code> nodes from a luxscript node tree, you can write browser code for
 					updating HTML by specifying the desired HTML declaratively, rather than with manual
 					<code _="<">document.createElement()</code>, <code>.append()</code>, and
 					<code _="<">.setAttribute()</code> calls that
 					<Cf _="<" at="appendChildNotFluent">don't even compose very well as methods</Cf>. “porting”
-					luxscript to browsers wouldn't be a trivial undertaking, though.
+					luxscript to browsers wouldn't be a trivial undertaking, though; but it could be a sensible
+					alternative to a full-blown web framework!
 				</li>
 				<li _="=">
 					a literate programming tool. when writing <Cf chapter="15">chapter 15</Cf> of this
@@ -233,7 +234,8 @@ const Chapter18: Lux.Page = () => {
 			<h2>contributing, license</h2>
 			<p _="=">
 				luxscript is <Cf at="unlicense">Unlicensed</Cf>, meaning its code is in the public domain. do keep
-				that in mind if you'd like to contribute and this kind of extreme freedom deters you.
+				that in mind if you'd like to contribute and this kind of extreme freedom deters you. for now,
+				luxscript is written entirely by one human, but that's open to change.
 			</p>
 			<p _="=">
 				about that! if you'd like to contribute, you are most welcome! submitting an issue or a bug report is

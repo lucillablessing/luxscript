@@ -10,7 +10,7 @@ namespace SimpleEach {
 export const SimpleEach: <T>(
 	...inputs: Lux.ComponentIn<SimpleEach.Props<T>, SimpleEach.Children<T>>
 ) => Lux.ComponentOut = ({ "in": them }, lux) => {
-	const children = lux.children;
+	const children       = lux.children;
 	const mappedChildren = children.map(template => them.map(template));
 	return (
 		<>{mappedChildren}</>

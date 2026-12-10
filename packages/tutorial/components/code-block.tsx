@@ -16,7 +16,6 @@ namespace CodeBlock {
 		"evaluateRawly"?: boolean;
 		"showPath"?:      boolean;
 	}>;
-
 	export type Children = string | undefined;
 }
 

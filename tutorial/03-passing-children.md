@@ -58,7 +58,7 @@ export default Example;
 	the first relevant type here is <code>Lux.NodeType</code>, which is the type of an <em>awaited</em> JSX expression – something like <code>&lt;p/&gt;</code>, <code>&lt;&gt;&lt;/&gt;</code>, or <code>&lt;ul&gt;&lt;li&gt;item&lt;/li&gt;&lt;/ul&gt;</code>. (the type of JSX expressions <em>themselves</em> is <code>Promise&lt;Lux.NodeType&gt;</code>, though you'll rarely need to <code>await</code> them yourself; consumer functions mostly already do so for you.)
 </p>
 <p>
-	another important type is <code>Lux.Renderable</code>, an internal type from which many of the other types in this section are derived. it includes primitives (where the string-likes are converted to strings and the others are ignored), <code>Lux.NodeType</code>, and functions. any other type will make luxscript error.
+	another important type is <code>Lux.Renderable</code>, an internal type from which many of the other types in this section are derived, and which broadly represents “stuff that can appear in a JSX tree”. it includes primitives (where the string-likes are converted to strings and the others are ignored), <code>Lux.NodeType</code>, and functions. any other type will make luxscript error if encountered somewhere within a JSX tree.
 </p>
 <p>
 	functions are a bit weird here. why functions? they can't be children of HTML elements (luxscript will error if you do it – what is it supposed to do with them?), but they <em>are</em> allowed as children of <em>custom</em> components, following the <a href="https://www.patterns.dev/react/render-props-pattern/#the-children-as-a-function-variant">render pattern</a>.
@@ -189,7 +189,7 @@ namespace SimpleEach {
 export const SimpleEach: <T>(
 	...inputs: Lux.ComponentIn<SimpleEach.Props<T>, SimpleEach.Children<T>>
 ) => Lux.ComponentOut = ({ "in": them }, lux) => {
-	const children = lux.children;
+	const children       = lux.children;
 	const mappedChildren = children.map(template => them.map(template));
 	return (
 		<>{mappedChildren}</>
