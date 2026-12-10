@@ -238,7 +238,6 @@ export type LuxComponentOut = Exclude<
  *
  * @alias Lux.Layout
  * @alias Lux.Page
- *
  * @see {@link tutorial/01-the-basics.md}
  */
 export type LuxComponent<
@@ -596,11 +595,15 @@ async function createVirtualElement<
 		| LuxFactoryVirtualInputsNullProps<C>
 		| LuxFactoryVirtualInputsOpaqueProps<P, C>
 	) = inputs;
-	const [ , props, ...childrenren] = inputs;
-	const [tag, alsoProps]           = alsoInputs;
+	const [, props, ...childrenren] = inputs;
+	const [tag, alsoProps]          = alsoInputs;
 	const directives = isolateDirectives(props);
 	const children   = await demptyChildrenToAwaitedArray(childrenren);
 	return (
+		// these comparisons have to be done this way so that
+		// TypeScript can properly infer types.
+		// props and alsoProps are referentially equal, so one is null
+		// iff the other is, but TypeScript doesn't know that.
 		props == null && alsoProps == null ? (
 			new LuxVirtualNode({
 				tag:        tag,
@@ -610,7 +613,9 @@ async function createVirtualElement<
 			})
 		) :
 		props == null || alsoProps == null ? (
+			/* node:coverage disable */
 			panic(LuxParadox.createElementNullProps())
+			/* node:coverage enable */
 		) : (
 			new LuxVirtualNode({
 				tag:        tag,
@@ -759,7 +764,6 @@ function rawHtml(string: string): LuxRawHtmlNode {
  * inner anonymous function returned.
  *
  * @param block The anonymous function within which you can use raw HTML.
- *
  * @see {@link tutorial/09-injecting-raw-html.md}
  */
 export function unsafe<T>(block: (html: typeof rawHtml) => T): T {
@@ -1188,6 +1192,21 @@ function directiveEscape(key: string): string {
 }
 
 
+function mergeStyles(
+	first:  LuxStyleSetLike,
+	second: LuxStyleSetLike,
+): LuxStyleSetLike {
+	const firstIsObject  = typeof first  === "object" && first  !== null;
+	const secondIsObject = typeof second === "object" && second !== null;
+	return (
+		firstIsObject && secondIsObject ? { ...first, ...second } :
+		firstIsObject                   ? first :
+		secondIsObject                  ? second :
+		undefined
+	);
+}
+
+
 export function withAnnotation(
 	directives:    LuxDirectivesLike,
 	newAnnotation: LuxAnnotationLike,
@@ -1311,21 +1330,6 @@ function classesToString(
 		trimmedClasses.length === 0 ?
 		undefined :
 		Iterable.nub(trimmedClasses).toSorted().join(" ")
-	);
-}
-
-
-function mergeStyles(
-	first:  LuxStyleSetLike,
-	second: LuxStyleSetLike,
-): LuxStyleSetLike {
-	const firstIsObject  = typeof first  === "object" && first  !== null;
-	const secondIsObject = typeof second === "object" && second !== null;
-	return (
-		firstIsObject && secondIsObject ? { ...first, ...second } :
-		firstIsObject                   ? first :
-		secondIsObject                  ? second :
-		undefined
 	);
 }
 
@@ -1456,9 +1460,9 @@ async function unpackDirectives({
 		],
 	});
 	return {
-		"id":       annotation.id,
+		"id":       annotation["id"],
 		"classes":  classes,
-		"metadata": annotation.metadata,
+		"metadata": annotation["metadata"],
 		"styles":   rawStyles,
 	};
 }
@@ -2251,17 +2255,17 @@ export function picoparserFrom(
 export class LuxPicoparser {
 	readonly #characters: string[];
 	readonly #string:     string;
-	#attributeName:       string                             = "";
-	#attributeValue:      string                             = "";
-	#attributes:          List.List<[string, string]>        = List.empty();
-	#currentCharacter:    string                             = "";
-	#currentIndex:        number                             = 0;
-	#depth:               number                             = 0;
-	#error:               LuxPicoparserError | undefined     = undefined;
-	#state:               LuxPicoparserState                 = "default";
-	#tag:                 string                             = "";
-	#text:                string                             = "";
-	#tokens:              List.List<LuxPicoparserToken>      = List.empty();
+	#attributeName:       string                         = "";
+	#attributeValue:      string                         = "";
+	#attributes:          List.List<[string, string]>    = List.empty();
+	#currentCharacter:    string                         = "";
+	#currentIndex:        number                         = 0;
+	#depth:               number                         = 0;
+	#error:               LuxPicoparserError | undefined = undefined;
+	#state:               LuxPicoparserState             = "default";
+	#tag:                 string                         = "";
+	#text:                string                         = "";
+	#tokens:              List.List<LuxPicoparserToken>  = List.empty();
 
 	constructor(stringToParse: string) {
 		this.#string     = stringToParse;
@@ -2593,10 +2597,7 @@ export class LuxPicoparser {
 		this.#currentCharacter = "";
 		this.#currentIndex     = this.#characters.length;
 		if (this.#error == null && this.#state !== "default") {
-			// this is guaranteed to set this.#error
-			// since the character is now the empty string,
-			// which never correctly matches in any state
-			this.#doParseByState();
+			this.#error = this.#parseError();
 		} else if (this.#error == null && this.#depth !== 0) {
 			this.#error = this.#depthError();
 		} else if (this.#error == null) {
@@ -2876,7 +2877,9 @@ export abstract class LuxTraverser<T> {
 			if (modeToPop != null) {
 				const [modeListHead, modeListTail] = this.#htmlModeList;
 				if (modeListHead !== modeToPop || modeListTail == null) {
+					/* node:coverage disable */
 					panic(LuxParadox.asymmetricHtmlModeList());
+					/* node:coverage enable */
 				} else {
 					this.#htmlModeList = modeListTail;
 				}
@@ -2896,7 +2899,9 @@ export abstract class LuxTraverser<T> {
 		if (getTagName(node) !== "") {
 			const [parentListHead, parentListTail] = this.#parentList;
 			if (parentListHead !== node || parentListTail == null) {
+				/* node:coverage disable */
 				panic(LuxParadox.asymmetricParentChain());
+				/* node:coverage enable */
 			} else {
 				this.#parentList = parentListTail;
 			}
@@ -2905,12 +2910,14 @@ export abstract class LuxTraverser<T> {
 
 
 	#doContextPush(node: LuxNodeInterface<"context">): void {
-		node.inner.context.push(this.#id);
+		const context = node.inner.context;
+		context.push(this.#id);
 	}
 
 
 	#doContextPop(node: LuxNodeInterface<"context">): void {
-		node.inner.context.pop(this.#id);
+		const context = node.inner.context;
+		context.pop(this.#id);
 	}
 
 
@@ -3455,7 +3462,7 @@ const DefaultMetadata = {
 
 
 function initialHtmlMode(settings: LuxSettingsInterface): LuxHtmlMode {
-	const documentMode    = settings.documentMode;
+	const documentMode = settings.documentMode;
 	return (
 		documentMode === "html" ? "normal" :
 		documentMode === "text" ? "text" :
@@ -4031,11 +4038,11 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 	#setStateToPushChunks(newChunks: LuxChunkInterface[]): void {
-		if (
-			newChunks.length > 0 &&
-			newChunks.some(it => it.type !== "empty")
-		) {
-			this.state = [...this.state, ...newChunks];
+		const filteredChunks = newChunks.filter(it => (
+			it.type !== "empty"
+		));
+		if (filteredChunks.length > 0) {
+			this.state = [...this.state, ...filteredChunks];
 		}
 	}
 
@@ -4114,7 +4121,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 		);
 		this.#setStateToPushChunks(
 			stringText
-			.split(/\n|\r|\r\n/)
+			.split(/\r\n|\n|\r/)
 			.map(it => textChunk({
 				"text":    it,
 				"escaped": escaped,
@@ -4686,7 +4693,8 @@ class LuxError extends LuxErrorOrParadox {
 	}> = luxErrorOf(
 		"children were found in a doctype node, " +
 		"which may not contain children.\n" +
-		"the following children would have been rendered:\n" +
+		"the following child (and possibly others) " +
+		"would have been rendered:\n" +
 		"<>\n" +
 		"{{shallowChild|S}}\n" +
 		"</>"
@@ -4712,7 +4720,7 @@ class LuxError extends LuxErrorOrParadox {
 		"type":  string;
 		"value": unknown;
 	}> = luxErrorOf(
-		"a 'style:set' directive on element <{{tag}}/> was set to " +
+		"a 'class:list' directive on element <{{tag}}/> was set to " +
 		"something other than undefined, null, a boolean, a string, " +
 		"a plain JavaScript object, or an iterable of the above; " +
 		"found type: {{type|d}}. the exact value was: {{value|d}}",
@@ -4775,7 +4783,10 @@ class LuxError extends LuxErrorOrParadox {
 		"source code of the function:\n" +
 		"```\n" +
 		"{{fn|S}}\n" +
-		"```",
+		"```\n" +
+		"hint: if this function is a component, make sure you are " +
+		"embedding it into the JSX tree as a JSX element " +
+		"(`<Component/>`, not `Component`)",
 	);
 
 
@@ -4794,10 +4805,12 @@ class LuxError extends LuxErrorOrParadox {
 		"contents": string;
 	}> = luxErrorOf(
 		"found invalid comment contents, containing forbidden substrings " +
-		"that look like comment node delimiters: \n" +
+		"that look like comment node delimiters:\n" +
 		"```\n" +
 		"{{contents|S}}\n" +
-		"```",
+		"```\n" +
+		"hint: HTML5 disallows comments from starting with `>` or `->`, " +
+		"ending with `<!-`, or containing `<!--`, `-->`, or `--!>`",
 	);
 
 
@@ -4828,7 +4841,7 @@ class LuxError extends LuxErrorOrParadox {
 	}> = luxErrorOf(
 		"found invalid contents of an HTML raw text or escapable raw text " +
 		"element <{{tag}}>, containing a forbidden substring " +
-		"that look like an end tag for the element: \n" +
+		"that looks like an end tag for the element:\n" +
 		"```\n" +
 		"{{contents|S}}\n" +
 		"```",
@@ -4872,8 +4885,9 @@ class LuxError extends LuxErrorOrParadox {
 		"shallowChild": string;
 	}> = luxErrorOf(
 		"a non-empty, non-primitive element was found among the children " +
-		"of a comment node. comment nodes may only contain primitives or " +
-		"empty children (undefined, null, booleans) as children.\n" +
+		"of a comment node. currently, comment nodes may only contain " +
+		"primitives or empty children (undefined, null, booleans) " +
+		"as children.\n" +
 		"the following child (and possibly others) " +
 		"would have been rendered:\n" +
 		"<>\n" +
@@ -5028,7 +5042,7 @@ class LuxError extends LuxErrorOrParadox {
 		"value": unknown;
 	}> = luxErrorOf(
 		"a 'style:set' directive on element <{{tag}}/> was set to " +
-		"something other than undefined, null, a boolean, a string, " +
+		"something other than undefined, null, a boolean, " +
 		"or a plain JavaScript object; found type: {{type|d}}. " +
 		"the exact value was: {{value|d}}",
 	);
