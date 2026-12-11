@@ -42,8 +42,6 @@ tasks:
     cmds:
     - "node \
       {{.CLI_ARGS}} \
-      --no-strip-types \
-      --test-randomize \
       --test \"./tests/**/*.test.js\" \"./packages/tutorial/**/*.test.js\""
 
   "test-coverage":
@@ -55,8 +53,6 @@ tasks:
     cmds:
     - "node \
       {{.CLI_ARGS}} \
-      --no-strip-types \
-      --test-randomize \
       --experimental-test-coverage \
       --test \"./tests/**/*.test.js\""
 
@@ -70,8 +66,6 @@ tasks:
     cmds:
     - "node \
       {{.CLI_ARGS}} \
-      --no-strip-types \
-      --test-randomize \
       --test \"./tests/**/*.test.js\""
 
   "test-snapshot":
@@ -83,7 +77,6 @@ tasks:
     cmds:
     - "node \
       {{.CLI_ARGS}} \
-      --no-strip-types \
       --test-update-snapshots \
       --test \"./packages/tutorial/**/*.test.js\""
 
@@ -96,8 +89,6 @@ tasks:
     cmds:
     - "node \
       {{.CLI_ARGS}} \
-      --no-strip-types \
-      --test-randomize \
       --test \"./packages/tutorial/**/*.test.js\""
 
   "tutorial":
