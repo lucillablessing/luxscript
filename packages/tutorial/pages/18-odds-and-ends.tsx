@@ -157,6 +157,12 @@ const Chapter18: Lux.Page = () => {
 					than stack-based.
 				</li>
 				<li _="=">
+					an extension to SVG, much like what <Cf at="sass">Sass</Cf> is for CSS. imagine a quasi-superset
+					of SVG in which you can define mathematical constants via expressions like
+					<code _="<">Math.cos(2 * Math.PI / 5)</code> instead of having to precalculate them and write
+					them in your code as decimals.
+				</li>
+				<li _="=">
 					a domain-specific language for HTML modifications in browser code. as I mention in passing at the
 					end of <Cf chapter="10">chapter 10</Cf>, with a custom traverser that assembles real
 					<code _="<">HTMLElement</code> nodes from a luxscript node tree, you can write browser code for

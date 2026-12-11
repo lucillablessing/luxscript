@@ -72,6 +72,9 @@
 		an ANSI style processor. imagine components like <code>&lt;Blue/&gt;</code> that just surround a string with the correct ANSI escape codes, maybe even surrounded by an all-encompassing <code>&lt;Ansi/&gt;</code> component that goes over them one more time and collapses sequences of escape codes to their shortest possible form. I find it perplexing that in the era of cascading styles, styling things in the terminal is still so low-level and toggle-based rather than stack-based.
 	</li>
 	<li>
+		an extension to SVG, much like what <a href="https://sass-lang.com">Sass</a> is for CSS. imagine a quasi-superset of SVG in which you can define mathematical constants via expressions like <code>Math.cos(2 * Math.PI / 5)</code> instead of having to precalculate them and write them in your code as decimals.
+	</li>
+	<li>
 		a domain-specific language for HTML modifications in browser code. as I mention in passing at the end of <a href="10-render-functions.md">chapter 10</a>, with a custom traverser that assembles real <code>HTMLElement</code> nodes from a luxscript node tree, you can write browser code for updating HTML by specifying the desired HTML declaratively, rather than with manual <code>document.createElement()</code>, <code>.append()</code>, and <code>.setAttribute()</code> calls that <a href="https://developer.mozilla.org/en-US/docs/Web/API/Node/appendChild#description">don't even compose very well as methods</a>. “porting” luxscript to browsers wouldn't be a trivial undertaking, though; but it could be a sensible alternative to a full-blown web framework!
 	</li>
 	<li>
