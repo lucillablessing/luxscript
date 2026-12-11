@@ -42,9 +42,7 @@ describe("Renderer.renderSite()", () => {
 				"another": AnotherComponent,
 			}),
 			{
-				"test":    (
-					'<div></div>\n'
-				),
+				"test":    '<div></div>\n',
 				"another": (
 					'<p>\n' +
 					'	<kbd></kbd>\n' +

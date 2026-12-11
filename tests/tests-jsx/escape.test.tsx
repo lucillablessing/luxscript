@@ -29,7 +29,7 @@ describe("luxscript rendering", () => {
 			await assertRenders(
 				<p>{'"foo" .. "bar" = "foobar"'}</p>,
 				'<p>"foo" .. "bar" = "foobar"</p>\n',
-			)
+			);
 		});
 	});
 

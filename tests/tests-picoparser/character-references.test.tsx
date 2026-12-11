@@ -61,7 +61,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input placeholder="e.g. &quot;hi&quot;" />'}
 				</Picoparsed>,
-				'<input placeholder="e.g. &quot;hi&quot;" />\n'
+				'<input placeholder="e.g. &quot;hi&quot;" />\n',
 			);
 		});
 		await t.test("recognizes &amp;", async () => {
@@ -69,7 +69,7 @@ describe("Picoparser", () => {
 				<Picoparsed from={{ input }}>
 					{'<input placeholder="e.g. a &amp; b" />'}
 				</Picoparsed>,
-				'<input placeholder="e.g. a &amp; b" />\n'
+				'<input placeholder="e.g. a &amp; b" />\n',
 			);
 		});
 	});

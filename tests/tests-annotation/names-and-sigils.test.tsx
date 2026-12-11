@@ -267,9 +267,7 @@ describe("the `_` directive", () => {
 				<main _=".class0~.class1" />,
 				<main _="#id~.class" />,
 			],
-			{
-				"code": "invalidResolvedName",
-			},
+			{ "code": "invalidResolvedName" },
 		);
 	});
 });

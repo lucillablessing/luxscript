@@ -6,11 +6,10 @@ import { AlignableH2 } from "../components/traverser.tsx";
 export class FakeHeadingAlignerTraverser extends Lux.Traverser<(
 	Map<string, "left" | "right">
 )> {
-	currentPosition: "left" | "right";
+	currentPosition: "left" | "right" = "left";
 
 	constructor() {
 		super(new Map(), "normal");
-		this.currentPosition = "left";
 	}
 
 	run: Lux.TraverserCallback = ({ at, when, it }) => {
@@ -129,6 +128,8 @@ export class SpyTraverser extends Lux.Traverser<void> {
 	run: Lux.TraverserCallback = ({ at, when, it }) => {
 		if (it !== undefined && (when === "before" || when === undefined)) {
 			switch (at) {
+				// can't do this without the switch statement,
+				// TypeScript isn't strong enough to handle it then :(
 				case "text":     this.callbacks[at]?.(it); break;
 				case "html":     this.callbacks[at]?.(it); break;
 				case "doctype":  this.callbacks[at]?.(it); break;
@@ -137,6 +138,7 @@ export class SpyTraverser extends Lux.Traverser<void> {
 				case "context":  this.callbacks[at]?.(it); break;
 				case "atomic":   this.callbacks[at]?.(it); break;
 				case "virtual":  this.callbacks[at]?.(it); break;
+				//               return unreachable(at);
 				default:         return ((_: never) => {})(at);
 			}
 		}

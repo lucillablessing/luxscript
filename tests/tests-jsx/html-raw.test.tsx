@@ -172,7 +172,7 @@ describe("luxscript rendering", () => {
 						<script _="|">{unsafeContents}</script>,
 					],
 					{ "code": "invalidRawText" },
-				)
+				);
 			});
 		}
 		await t.test("accepts `</script` followed by apostrophe", async () => {
@@ -207,7 +207,7 @@ describe("luxscript rendering", () => {
 						<style _="|">{unsafeContents}</style>,
 					],
 					{ "code": "invalidRawText" },
-				)
+				);
 			});
 		}
 		await t.test("accepts `</style` followed by quote mark", async () => {
