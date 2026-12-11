@@ -116,7 +116,7 @@ tasks:
     failfast: true
     label:    "Checking HTML data from WHATWG..."
     cmds:
-    - "node {{.CLI_ARGS}} packages/whatwg/main.js"
+    - "node {{.CLI_ARGS}} packages/whatwg/main-read.js"
 
   "whatwg-update":
     desc: "fetch HTML data from WHATWG and update ours if out of date"

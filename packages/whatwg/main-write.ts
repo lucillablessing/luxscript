@@ -1,5 +1,7 @@
-import whatwg from "./whatwg.ts";
+import { whatwgWrite } from "./core.ts";
+
+
 
 await async function(): Promise<void> {
-	await whatwg({ "write": true });
+	await whatwgWrite();
 }();

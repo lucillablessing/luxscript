@@ -4,18 +4,18 @@ import path   from "node:path";
 
 
 
-const Dirname   = import.meta.dirname;
-const Root      = path.resolve(Dirname, "..", "..");
-const Generated = path.resolve(Root, "lux", "generated");
+export const Dirname   = import.meta.dirname;
+export const Root      = path.resolve(Dirname, "..", "..");
+export const Generated = path.resolve(Root, "lux", "generated");
 
-const HtmlListsToUpdate = {
+export const HtmlListsToUpdate = {
 	"Void elements":               "void.json",
 	"Raw text elements":           "raw-text.json",
 	"Escapable raw text elements": "escapable-raw-text.json",
 } as const;
 
 
-function extractDdAfterHeader(
+export function extractDdAfterHeader(
 	data:   string,
 	header: string,
 ): string {
@@ -47,7 +47,7 @@ function extractDdAfterHeader(
 }
 
 
-function extractElementsList(
+export function extractElementsList(
 	data:   string,
 	header: string,
 ): string[] {
@@ -67,7 +67,7 @@ function extractElementsList(
 }
 
 
-function checkUpdateInElementsList(
+export function checkUpdateInElementsList(
 	current: object,
 	fetched: object,
 ): void {
@@ -75,7 +75,7 @@ function checkUpdateInElementsList(
 }
 
 
-function writeUpdatedElementsList(
+export function writeUpdatedElementsList(
 	filePath: string,
 	current:  object,
 	fetched:  object,
@@ -89,44 +89,5 @@ function writeUpdatedElementsList(
 			JSON.stringify(fetched, undefined, "\t") + "\n",
 		);
 		console.info(`Updated ${filePath}`);
-	}
-}
-
-
-export default async function({
-	write,
-}: {
-	"write": boolean;
-}): Promise<void> {
-	const response = await fetch(
-		"https://raw.githubusercontent.com/whatwg/html/refs/heads/main/source",
-	);
-	const data = await response.text();
-	for (const [header, filePath] of Object.entries(HtmlListsToUpdate)) {
-		const current: unknown = JSON.parse(files.readFileSync(
-			path.join(Generated, filePath),
-			"utf-8",
-		));
-		assert(
-			typeof current === "object" && current !== null,
-			`non-object found encoded at ${filePath}`,
-		);
-		const fetched = Object.fromEntries(
-			extractElementsList(data, header).map(it => [it, true] as const)
-		);
-		if (write) {
-			writeUpdatedElementsList(filePath, current, fetched);
-		} else {
-			try {
-				checkUpdateInElementsList(current, fetched);
-				console.log(`${filePath} is up to date`);
-			}
-			catch (error: unknown) {
-				console.error(`${filePath} is not up to date:`);
-				if (error instanceof assert.AssertionError) {
-					console.log(error.message);
-				}
-			}
-		}
 	}
 }
