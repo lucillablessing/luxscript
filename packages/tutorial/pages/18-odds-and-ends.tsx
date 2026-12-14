@@ -36,7 +36,7 @@ const Chapter18: Lux.Page = () => {
 					luxscript is designed to be used in projects with JSX, luxscript <em>itself</em> is written in
 					JSX-less TypeScript (in fact, <Cf _="~" at="erasable"><i>erasable</i></Cf> TypeScript).
 				</li>
-				<li _="~">
+				<li _="=">
 					<code>packages</code> contains related code that isn't directly part of luxscript:
 					<Blank/>
 					<ul>

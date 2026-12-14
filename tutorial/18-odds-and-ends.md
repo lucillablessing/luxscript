@@ -11,11 +11,13 @@
 <h2>repository structure</h2>
 <ul>
 	<li><code>lux</code> contains the luxscript source code. most of it is inside a single file, <code>lux/lux.ts</code>, for circular import reasons. <code>lux/index.ts</code> is the public API, the stuff you actually get when you import <code>from "luxscript"</code>. while luxscript is designed to be used in projects with JSX, luxscript <em>itself</em> is written in JSX-less TypeScript (in fact, <a href="https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly"><i>erasable</i></a> TypeScript).</li>
-	<li><code>packages</code> contains related code that isn't directly part of luxscript:
-	<ul>
-		<li><code>packages/tutorial</code> is the source code of this tutorial.</li>
-		<li><code>packages/whatwg</code> is the source code that generates the files in <code>lux/generated</code>, which are pieces of HTML lore needed for luxscript to work properly, extracted from the WHATWG website's source code.</li>
-	</ul></li>
+	<li>
+		<code>packages</code> contains related code that isn't directly part of luxscript:
+		<ul>
+			<li><code>packages/tutorial</code> is the source code of this tutorial.</li>
+			<li><code>packages/whatwg</code> is the source code that generates the files in <code>lux/generated</code>, which are pieces of HTML lore needed for luxscript to work properly, extracted from the WHATWG website's source code.</li>
+		</ul>
+	</li>
 	<li><code>tests</code> contains the unit tests.</li>
 	<li><code>tutorial</code> contains the Markdown files that comprise the tutorial you're reading right now, minus <code>readme.md</code>, which lives in the root directory.</li>
 </ul>
