@@ -24,6 +24,7 @@
 	],
 	"exports": "./lux/index.js",
 	"main": "./lux/index.js",
+	"types": "./lux/index.d.ts",
 	"repository": "github:lucillablessing/luxscript",
 	"scripts": {
 		"build": "tsc",
