@@ -19,6 +19,7 @@
 	"author": "Lucilla Blessing",
 	"files": [
 		"UNLICENSE",
+		"lux.svg",
 		"lux/**/*.js",
 		"lux/**/*.d.ts"
 	],
