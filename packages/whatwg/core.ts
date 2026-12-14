@@ -19,10 +19,21 @@ async function whatwg({
 	);
 	const data = await response.text();
 	for (const [header, filePath] of Object.entries(HtmlListsToUpdate)) {
-		const current: unknown = JSON.parse(files.readFileSync(
+		const fileContents = files.readFileSync(
 			path.join(Generated, filePath),
 			"utf-8",
-		));
+		);
+		assert(
+			fileContents.startsWith("export default ") &&
+			fileContents.endsWith(" as const;\n"),
+			`unexpected pseudo-JSON format at ${filePath}`,
+		);
+		const current: unknown = JSON.parse(
+			fileContents.slice(
+				"export default ".length,
+				-" as const;\n".length,
+			),
+		);
 		assert(
 			typeof current === "object" && current !== null,
 			`non-object found encoded at ${filePath}`,

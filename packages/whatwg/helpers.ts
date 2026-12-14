@@ -9,9 +9,9 @@ export const Root      = path.resolve(Dirname, "..", "..");
 export const Generated = path.resolve(Root, "lux", "generated");
 
 export const HtmlListsToUpdate = {
-	"Void elements":               "void.json",
-	"Raw text elements":           "raw-text.json",
-	"Escapable raw text elements": "escapable-raw-text.json",
+	"Void elements":               "void.ts",
+	"Raw text elements":           "raw-text.ts",
+	"Escapable raw text elements": "escapable-raw-text.ts",
 } as const;
 
 
@@ -84,9 +84,10 @@ export function writeUpdatedElementsList(
 		checkUpdateInElementsList(current, fetched);
 		console.log(`Nothing to update for ${filePath}`);
 	} catch {
+		const jsonString = JSON.stringify(fetched, undefined, "\t");
 		files.writeFileSync(
 			path.join(Generated, filePath),
-			JSON.stringify(fetched, undefined, "\t") + "\n",
+			`export default ${jsonString} as const;\n`,
 		);
 		console.info(`Updated ${filePath}`);
 	}

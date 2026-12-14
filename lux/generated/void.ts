@@ -1,4 +1,4 @@
-{
+export default {
 	"area": true,
 	"base": true,
 	"br": true,
@@ -12,4 +12,4 @@
 	"source": true,
 	"track": true,
 	"wbr": true
-}
+} as const;
