@@ -66,17 +66,6 @@ export type {
 };
 
 
-export const {
-	createElement: $,
-	LuxTraverser:  Traverser,
-	anonymous:     anonymous,
-	createContext: createContext,
-	createElement: createElement,
-	forward:       forward,
-	unsafe:        unsafe,
-} = Lux;
-
-
 /**
  * Functions for working with luxscript child nodes.
  *
@@ -374,4 +363,13 @@ export const Renderer = {
 } as const;
 
 
-export * as default from "./exports.ts";
+export {
+	createElement as $,
+	LuxTraverser  as Traverser,
+	anonymous     as anonymous,
+	createContext as createContext,
+	createElement as createElement,
+	forward       as forward,
+	unsafe        as unsafe,
+}                                   from "./lux.ts";
+export *          as default        from "./exports.ts";
