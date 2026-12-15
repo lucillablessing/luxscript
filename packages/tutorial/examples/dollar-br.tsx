@@ -1,4 +1,4 @@
-import Lux, { $, Directives, forward } from "luxscript";
+import Lux, { $, Directives, forward } from "@lux/luxscript";
 
 export const brPipe: Lux.ForwardPipe = function(props, directives, children) {
 	return [props, Directives.withAnnotationPlus(directives, "$"), children];

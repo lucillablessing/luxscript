@@ -1,4 +1,4 @@
-import Lux             from "luxscript";
+import Lux             from "@lux/luxscript";
 import Blank           from "../components/blank.tsx";
 import Cf              from "../components/cf.tsx";
 import CodeBlock       from "../components/code-block.tsx";
@@ -154,7 +154,8 @@ const Chapter08: Lux.Page = () => {
 			<p _="=">
 				where <code>$</code> is the element factory (<Cf chapter="12">more on it below</Cf>), imported by
 				name from the luxscript module, that is, via
-				<code _="<">import &lbrace; $ &rbrace; from "luxscript"</code>. the above basically means the same as
+				<code _="<">import &lbrace; $ &rbrace; from "@lux/luxscript"</code>. the above basically means
+				the same as
 			</p>
 			<Blank/>
 			<CodeBlock language="tsx">

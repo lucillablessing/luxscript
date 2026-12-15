@@ -1,5 +1,5 @@
 import url                    from "node:url";
-import Lux                    from "luxscript";
+import Lux                    from "@lux/luxscript";
 import { chapters }           from "../data/all.ts";
 import places                 from "../helpers/places.ts";
 import { chapterAbsolutePath,

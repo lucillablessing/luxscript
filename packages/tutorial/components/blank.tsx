@@ -1,4 +1,4 @@
-import Lux, { _, Each } from "luxscript";
+import Lux, { _, Each } from "@lux/luxscript";
 
 
 

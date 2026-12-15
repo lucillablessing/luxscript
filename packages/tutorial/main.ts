@@ -1,5 +1,5 @@
 import files        from "node:fs/promises";
-import { Renderer } from "luxscript";
+import { Renderer } from "@lux/luxscript";
 import { site }     from "./helpers/site.ts";
 
 

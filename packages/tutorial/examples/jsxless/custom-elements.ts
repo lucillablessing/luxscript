@@ -1,4 +1,4 @@
-import Lux, { $ } from "luxscript";
+import Lux, { $ } from "@lux/luxscript";
 
 const CustomElementExampleJsxless: Lux.Component = () => {
 	return $("", null,

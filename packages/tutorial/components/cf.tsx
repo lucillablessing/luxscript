@@ -1,4 +1,4 @@
-import Lux, { If }              from "luxscript";
+import Lux, { If }              from "@lux/luxscript";
 import { usePagesContext }      from "../contexts/pages-context.tsx";
 import { useSinglePageContext } from "../contexts/single-page-context.tsx";
 import { chapterRelativePath,

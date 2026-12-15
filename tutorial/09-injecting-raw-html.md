@@ -21,7 +21,7 @@
 ```tsx
 // ../examples/ugly-html.tsx
 
-import Lux, { unsafe } from "luxscript";
+import Lux, { unsafe } from "@lux/luxscript";
 
 const UglyHtml: Lux.Component = () => {
 	return unsafe(html => (

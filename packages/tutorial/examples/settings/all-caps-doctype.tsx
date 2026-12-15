@@ -1,4 +1,4 @@
-import Lux, { Doctype } from "luxscript";
+import Lux, { Doctype } from "@lux/luxscript";
 import SettingDiff      from "../../components/setting-diff.tsx";
 
 const AllCapsDoctype: Lux.Component = () => {

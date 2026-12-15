@@ -1,4 +1,4 @@
-import { createContext } from "luxscript";
+import { createContext } from "@lux/luxscript";
 
 type FormIdContext = {
 	"id": string;

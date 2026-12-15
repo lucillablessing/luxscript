@@ -49,7 +49,7 @@ import * as Text                           from "./helpers/text.ts";
  * {@link LuxDeclareIntrinsicElements|Lux.DeclareIntrinsicElements}, and
  * declare that this interface `extends` that, as follows:
  * ```ts
- * declare module "luxscript" {
+ * declare module "@lux/luxscript" {
  *   interface IntrinsicElements extends Lux.DeclareIntrinsicElements<YourInterfaceHere> {}
  * }
  * ```

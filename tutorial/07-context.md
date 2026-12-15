@@ -11,7 +11,7 @@
 ```ts
 // ../examples/context/form-id-context.ts
 
-import { createContext } from "luxscript";
+import { createContext } from "@lux/luxscript";
 
 type FormIdContext = {
 	"id": string;
@@ -37,7 +37,7 @@ export default FormIdContextLayer;
 ```tsx
 // ../examples/form-id.tsx
 
-import Lux                  from "luxscript";
+import Lux                  from "@lux/luxscript";
 import FormIdContextLayer,
        { useFormIdContext } from "./context/form-id-context.ts";
 
@@ -102,7 +102,7 @@ export default Example;
 ```ts
 // ../examples/context/heading-level-context.ts
 
-import { createContext } from "luxscript";
+import { createContext } from "@lux/luxscript";
 
 type Level = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -134,7 +134,7 @@ export default HeadingLevelContextLayer;
 ```tsx
 // ../examples/heading-level.tsx
 
-import Lux                        from "luxscript";
+import Lux                        from "@lux/luxscript";
 import HeadingLevelContextLayer,
        { next,
          useHeadingLevelContext } from "./context/heading-level-context.ts";

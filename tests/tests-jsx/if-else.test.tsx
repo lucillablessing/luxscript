@@ -1,5 +1,5 @@
 import { describe, it }   from "node:test";
-import Lux, { Else, If }  from "luxscript";
+import Lux, { Else, If }  from "@lux/luxscript";
 import { assertAllRender,
          assertRenders }  from "../helpers/asserts.ts";
 

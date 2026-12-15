@@ -9,7 +9,7 @@
 </p>
 
 ```tsx
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 export default () => <a href="/">Back to home</a>;
 ```
 <p>
@@ -17,7 +17,7 @@ export default () => <a href="/">Back to home</a>;
 </p>
 
 ```js
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 export default () => Lux.createElement("a", { href: "/" }, "Back to home");
 ```
 <p>
@@ -81,7 +81,7 @@ export default () => Lux.createElement("a", { href: "/" }, "Back to home");
 ```ts
 // ../examples/jsxless/basic-layout.ts
 
-import Lux, { $, Doctype } from "luxscript";
+import Lux, { $, Doctype } from "@lux/luxscript";
 
 export const BasicLayoutJsxless: Lux.Component = (_, lux) => {
 	return $("", null,
@@ -131,7 +131,7 @@ export default Example;
 ```ts
 // ../examples/jsxless/dollar-br.ts
 
-import Lux, { $, Directives, forward } from "luxscript";
+import Lux, { $, Directives, forward } from "@lux/luxscript";
 
 const brPipe: Lux.ForwardPipe = function(props, directives, children) {
 	return [props, Directives.withAnnotationPlus(directives, "$"), children];

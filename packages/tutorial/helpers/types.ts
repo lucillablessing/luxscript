@@ -1,4 +1,4 @@
-import Lux                from "luxscript";
+import Lux                from "@lux/luxscript";
 import type chapters      from "../data/chapters.json";
 import type externalLinks from "../data/external-links.json";
 import type pathPatterns  from "../data/path-patterns.json";

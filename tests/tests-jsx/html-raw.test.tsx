@@ -1,5 +1,5 @@
 import { describe, it }         from "node:test";
-import Lux, { unsafe }          from "luxscript";
+import Lux, { unsafe }          from "@lux/luxscript";
 import { TestComponent }        from "../components/components.tsx";
 import { assertAllFailToRender,
          assertAllRender,

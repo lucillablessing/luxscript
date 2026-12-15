@@ -1,4 +1,4 @@
-import Lux, { Directives }       from "luxscript";
+import Lux, { Directives }       from "@lux/luxscript";
 import { AnotherContextLayer,
          FakeStylesContextLayer,
          TestContextLayer,

@@ -1,4 +1,4 @@
-import Lux                      from "luxscript";
+import Lux                      from "@lux/luxscript";
 import ChapterNavigation        from "../components/chapter-navigation.tsx";
 import Picoparsed               from "../components/picoparsed.tsx";
 import PagesContext             from "../contexts/pages-context.ts";

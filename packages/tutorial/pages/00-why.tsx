@@ -1,4 +1,4 @@
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
 import ChapterLayout from "../layouts/chapter-layout.tsx";
@@ -63,8 +63,8 @@ const Chapter00: Lux.Page = () => {
 				</li>
 				<li _="=">
 					its top-level module is available as both an aggregate import
-					(<code>import * as Lux from "luxscript"</code>) and a default import
-					(<code>import Lux from "luxscript"</code>).
+					(<code>import * as Lux from "@lux/luxscript"</code>) and a default import
+					(<code>import Lux from "@lux/luxscript"</code>).
 				</li>
 				<li _="=">
 					it tries its best to output valid HTML, while knowing only those details of the HTML spec that it

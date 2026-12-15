@@ -3,7 +3,7 @@ import Lux,
        { _,
          Comment,
          Doctype,
-         unsafe }               from "luxscript";
+         unsafe }               from "@lux/luxscript";
 import { AnotherTextComponent,
          TextComponent }        from "../components/components.tsx";
 import { assertAllRender,

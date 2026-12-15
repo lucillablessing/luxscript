@@ -1,4 +1,4 @@
-import Lux, { _ } from "luxscript";
+import Lux, { _ } from "@lux/luxscript";
 
 const UnderscoreFragment: Lux.Component = () => {
 	return (

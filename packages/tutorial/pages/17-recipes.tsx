@@ -1,4 +1,4 @@
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
 import CodeBlock     from "../components/code-block.tsx";
@@ -21,8 +21,8 @@ const Chapter17: Lux.Page = () => {
 			<Blank/>
 			<CodeBlock file="../files/example-tsconfig.json" language="json" />
 			<p _="=">
-				and then <code>import Lux</code> (or <code>* as Lux</code>) <code>from "luxscript"</code> in every
-				file containing JSX. (TypeScript will warn you if you forget, so don't worry.)
+				and then <code>import Lux</code> (or <code>* as Lux</code>) <code>from "@lux/luxscript"</code> in
+				every file containing JSX. (TypeScript will warn you if you forget, so don't worry.)
 			</p>
 			<p _="=">
 				<Cf _="~" at="tsconfigJsx">the <code>jsx</code> option</Cf> tells TypeScript how to handle JSX, and it
@@ -53,7 +53,7 @@ const Chapter17: Lux.Page = () => {
 			<p _="=">
 				beware that <code>jsxFactory</code> <strong>must</strong> be set to a namespaced accessor of the
 				factory function, such as <code>Lux.$</code> – it won't work to set it to <code>$</code> and then
-				always <code>import &lbrace; $ &rbrace; from "luxscript"</code> – because for TypeScript,
+				always <code>import &lbrace; $ &rbrace; from "@lux/luxscript"</code> – because for TypeScript,
 				<Cf _="<~" at="typescriptJsxNamespace">
 					<code>jsxFactory</code> doubles as the pointer to where the JSX typings are located
 				</Cf>,

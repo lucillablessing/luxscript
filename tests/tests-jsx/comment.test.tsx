@@ -1,5 +1,5 @@
 import { describe, it }         from "node:test";
-import Lux, { Comment, unsafe } from "luxscript";
+import Lux, { Comment, unsafe } from "@lux/luxscript";
 import { assertAllFailToRender,
          assertAllRender,
          assertFailsToRender,

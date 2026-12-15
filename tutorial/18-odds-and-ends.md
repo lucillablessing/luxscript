@@ -10,7 +10,7 @@
 </p>
 <h2>repository structure</h2>
 <ul>
-	<li><code>lux</code> contains the luxscript source code. most of it is inside a single file, <code>lux/lux.ts</code>, for circular import reasons. <code>lux/index.ts</code> is the public API, the stuff you actually get when you import <code>from "luxscript"</code>. while luxscript is designed to be used in projects with JSX, luxscript <em>itself</em> is written in JSX-less TypeScript (in fact, <a href="https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly"><i>erasable</i></a> TypeScript).</li>
+	<li><code>lux</code> contains the luxscript source code. most of it is inside a single file, <code>lux/lux.ts</code>, for circular import reasons. <code>lux/index.ts</code> is the public API, the stuff you actually get when you import <code>from "@lux/luxscript"</code>. while luxscript is designed to be used in projects with JSX, luxscript <em>itself</em> is written in JSX-less TypeScript (in fact, <a href="https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly"><i>erasable</i></a> TypeScript).</li>
 	<li>
 		<code>packages</code> contains related code that isn't directly part of luxscript:
 		<ul>

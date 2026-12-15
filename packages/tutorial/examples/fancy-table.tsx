@@ -1,4 +1,4 @@
-import Lux, { If, Else, Each } from "luxscript";
+import Lux, { If, Else, Each } from "@lux/luxscript";
 
 export const FancyTable: Lux.Component<{
 	"caption": string;

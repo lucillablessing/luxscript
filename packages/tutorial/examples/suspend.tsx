@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const Suspend: Lux.Component<{}, () => Lux.ComponentOut> = (_, lux) => {
 	const children = lux.children;

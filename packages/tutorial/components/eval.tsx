@@ -1,6 +1,6 @@
 import path                     from "node:path";
 import url                      from "node:url";
-import Lux                      from "luxscript";
+import Lux                      from "@lux/luxscript";
 import StringContents           from "../components/string-contents.tsx";
 import { useSinglePageContext } from "../contexts/single-page-context.tsx";
 

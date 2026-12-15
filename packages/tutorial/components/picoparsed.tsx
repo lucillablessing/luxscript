@@ -1,4 +1,9 @@
-import Lux, { $, Directives, Fragment, Picoparser, forward } from "luxscript";
+import Lux,
+       { $,
+         Directives,
+         Fragment,
+         Picoparser,
+         forward }   from "@lux/luxscript";
 
 // this is the only component *both* used as an example in the tutorial
 // *and* to make the tutorial itself ;)

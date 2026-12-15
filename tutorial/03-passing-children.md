@@ -14,7 +14,7 @@
 ```tsx
 // ../examples/basic-layout.tsx
 
-import Lux, { Doctype } from "luxscript";
+import Lux, { Doctype } from "@lux/luxscript";
 
 export const BasicLayout: Lux.Component = (_, lux) => {
 	return (
@@ -79,7 +79,7 @@ export default Example;
 ```tsx
 // ../examples/only-primitives.tsx
 
-import Lux, { Children } from "luxscript";
+import Lux, { Children } from "@lux/luxscript";
 
 export const OnlyPrimitives: Lux.Component = (_, lux) => {
 	const children = lux.children;
@@ -114,7 +114,7 @@ I will be included
 ```tsx
 // ../examples/suspend.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const Suspend: Lux.Component<{}, () => Lux.ComponentOut> = (_, lux) => {
 	const children = lux.children;
@@ -177,7 +177,7 @@ export default Example;
 ```tsx
 // ../examples/simple-each.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 namespace SimpleEach {
 	export type Props<T> = {

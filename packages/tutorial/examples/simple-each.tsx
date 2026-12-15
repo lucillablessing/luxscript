@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 namespace SimpleEach {
 	export type Props<T> = {

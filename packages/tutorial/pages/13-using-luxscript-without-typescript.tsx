@@ -1,4 +1,4 @@
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
 import ChapterLayout from "../layouts/chapter-layout.tsx";

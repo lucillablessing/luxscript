@@ -1,4 +1,4 @@
-import Lux, { _, Directives } from "luxscript";
+import Lux, { _, Directives } from "@lux/luxscript";
 import CodeBlock              from "../components/code-block.tsx";
 
 

@@ -1,4 +1,4 @@
-import Lux, { Each, Fragment }           from "luxscript";
+import Lux, { Each, Fragment }           from "@lux/luxscript";
 import { FakeHeadingAlignerContextLayer,
          FakeTocContextLayer,
          useFakeHeadingAlignerContext,

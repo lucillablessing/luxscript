@@ -1,4 +1,4 @@
-import Lux                       from "luxscript";
+import Lux                       from "@lux/luxscript";
 import FootnoteOrderContextLayer from "./context/footnote-order-context.ts";
 import FootnoteTraverser         from "./traverser/footnote-traverser.ts";
 import BlogPost                  from "./blog-post.tsx";

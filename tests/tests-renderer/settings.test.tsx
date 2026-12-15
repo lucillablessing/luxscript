@@ -1,5 +1,5 @@
 import { describe, it }  from "node:test";
-import Lux, { Doctype }  from "luxscript";
+import Lux, { Doctype }  from "@lux/luxscript";
 import { assertRenders } from "../helpers/asserts.ts";
 
 

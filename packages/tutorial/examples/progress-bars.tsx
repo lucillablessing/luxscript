@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const ProgressBarReact: Lux.Component<{
 	"progress": "none" | "half" | "done";

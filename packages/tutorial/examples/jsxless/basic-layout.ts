@@ -1,4 +1,4 @@
-import Lux, { $, Doctype } from "luxscript";
+import Lux, { $, Doctype } from "@lux/luxscript";
 
 export const BasicLayoutJsxless: Lux.Component = (_, lux) => {
 	return $("", null,

@@ -1,5 +1,5 @@
 import Lux,
-       { createContext } from "luxscript";
+       { createContext } from "@lux/luxscript";
 import { chapters,
          externalLinks,
          pathPatterns }  from "../data/all.ts";

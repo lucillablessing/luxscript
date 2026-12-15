@@ -6,7 +6,7 @@ import Lux,
          Doctype,
          Fragment,
          Node,
-         unsafe }             from "luxscript";
+         unsafe }             from "@lux/luxscript";
 import { NestedComponent,
          TestComponent }      from "../components/components.tsx";
 import { Traversed }          from "../components/traverser.tsx";

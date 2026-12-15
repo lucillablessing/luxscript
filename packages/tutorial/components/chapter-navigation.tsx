@@ -1,4 +1,4 @@
-import Lux, { _, If }      from "luxscript";
+import Lux, { _, If }      from "@lux/luxscript";
 import Cf                  from "../components/cf.tsx";
 import Picoparsed          from "../components/picoparsed.tsx";
 import { usePagesContext } from "../contexts/pages-context.ts";

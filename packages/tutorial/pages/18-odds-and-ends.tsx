@@ -1,4 +1,4 @@
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import Blank         from "../components/blank.tsx";
 import Cf            from "../components/cf.tsx";
 import ChapterLayout from "../layouts/chapter-layout.tsx";
@@ -32,7 +32,7 @@ const Chapter18: Lux.Page = () => {
 				<li _="~">
 					<code>lux</code> contains the luxscript source code. most of it is inside a single file,
 					<code _="<">lux/lux.ts</code>, for circular import reasons. <code>lux/index.ts</code> is the
-					public API, the stuff you actually get when you import <code>from "luxscript"</code>. while
+					public API, the stuff you actually get when you import <code>from "@lux/luxscript"</code>. while
 					luxscript is designed to be used in projects with JSX, luxscript <em>itself</em> is written in
 					JSX-less TypeScript (in fact, <Cf _="~" at="erasable"><i>erasable</i></Cf> TypeScript).
 				</li>

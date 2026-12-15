@@ -2,7 +2,7 @@
 	"type": "module",
 	"private": true,
 	"devDependencies": {
-		"@types/node": "^26",
-		"luxscript":   "file:.."
+		"@lux/luxscript": "file:..",
+		"@types/node":    "^26"
 	}
 }

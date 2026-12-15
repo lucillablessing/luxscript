@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const FancyQuote: Lux.Component<{
 	"bold"?:   boolean;

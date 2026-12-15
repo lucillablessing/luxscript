@@ -1,4 +1,4 @@
-import Lux, { _ }  from "luxscript";
+import Lux, { _ }  from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const DocumentMode: Lux.Component = () => {

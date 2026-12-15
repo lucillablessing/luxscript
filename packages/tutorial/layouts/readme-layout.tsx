@@ -1,4 +1,4 @@
-import Lux                      from "luxscript";
+import Lux                      from "@lux/luxscript";
 import PagesContext             from "../contexts/pages-context.ts";
 import SinglePageContext,
        { useSinglePageContext } from "../contexts/single-page-context.ts";

@@ -35,10 +35,10 @@ export type IntrinsicAttributes = {
 </p>
 
 ```ts
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import * as DOMTypes from "dom-types/native";
 
-declare module "luxscript" {
+declare module "@lux/luxscript" {
 	interface IntrinsicElements extends Lux.DeclareIntrinsicElements<DOMTypes.DOMAttributesBy> {}
 }
 ```
@@ -52,7 +52,7 @@ declare module "luxscript" {
 ```tsx
 // ../examples/html-types.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const HtmlTypes: Lux.Component = () => {
 	return (
@@ -86,7 +86,7 @@ export default HtmlTypes;
 ```ts
 // ../examples/jsxless/html-types.ts
 
-import Lux, { $ } from "luxscript";
+import Lux, { $ } from "@lux/luxscript";
 
 const HtmlTypesJsxless: Lux.Component = () => {
 	return $("", null,
@@ -130,14 +130,14 @@ export default HtmlTypesJsxless;
 </p>
 
 ```ts
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import * as DOMTypes from "dom-types/native";
 
 type CustomAttributes = {
 	"__"?: string;
 };
 
-declare module "luxscript" {
+declare module "@lux/luxscript" {
 	interface IntrinsicElements extends Lux.DeclareIntrinsicElements<DOMTypes.DOMAttributesBy, CustomAttributes> {
 		"custom-element": CustomAttributes & {
 			"shadow"?: boolean;
@@ -152,7 +152,7 @@ declare module "luxscript" {
 ```tsx
 // ../examples/custom-elements.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const CustomElementExample: Lux.Component = () => {
 	return (
@@ -187,7 +187,7 @@ export default CustomElementExample;
 ```ts
 // ../examples/jsxless/custom-elements.ts
 
-import Lux, { $ } from "luxscript";
+import Lux, { $ } from "@lux/luxscript";
 
 const CustomElementExampleJsxless: Lux.Component = () => {
 	return $("", null,
@@ -228,7 +228,7 @@ export default CustomElementExampleJsxless;
 ```tsx
 // ../examples/custom-attributes.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const CustomAttributeExample: Lux.Component = () => {
 	return (
@@ -271,7 +271,7 @@ export default CustomAttributeExample;
 ```ts
 // ../examples/jsxless/custom-attributes.ts
 
-import Lux, { $ } from "luxscript";
+import Lux, { $ } from "@lux/luxscript";
 
 const CustomAttributeExampleJsxless: Lux.Component = () => {
 	return $("", null,

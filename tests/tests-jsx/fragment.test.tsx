@@ -3,7 +3,7 @@ import Lux,
        { $,
          _,
          Each,
-         Fragment }       from "luxscript";
+         Fragment }       from "@lux/luxscript";
 import { assertAllRender,
          assertRenders }  from "../helpers/asserts.ts";
 

@@ -1,4 +1,4 @@
-import Lux             from "luxscript";
+import Lux             from "@lux/luxscript";
 import { BasicLayout } from "./basic-layout.tsx";
 import Footnote        from "./footnote.tsx";
 import Footnotes       from "./footnotes.tsx";

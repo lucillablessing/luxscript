@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const Visua11yHidden: Lux.Component = (_, lux) => {
 	// https://css-tricks.com/inclusively-hidden

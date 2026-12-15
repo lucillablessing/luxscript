@@ -1,4 +1,4 @@
-import Lux, { $, forward } from "luxscript";
+import Lux, { $, forward } from "@lux/luxscript";
 
 
 

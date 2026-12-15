@@ -1,4 +1,4 @@
-import { $ }          from "luxscript";
+import { $ }          from "@lux/luxscript";
 import IndexTraverser from "../traverser/index-traverser.ts";
 import BasicLayout    from "../basic-layout.tsx";
 

@@ -1,4 +1,4 @@
-import Lux, { Doctype } from "luxscript";
+import Lux, { Doctype } from "@lux/luxscript";
 
 export const BasicLayout: Lux.Component = (_, lux) => {
 	return (

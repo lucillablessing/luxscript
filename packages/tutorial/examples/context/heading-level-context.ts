@@ -1,4 +1,4 @@
-import { createContext } from "luxscript";
+import { createContext } from "@lux/luxscript";
 
 type Level = 1 | 2 | 3 | 4 | 5 | 6;
 

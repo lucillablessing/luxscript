@@ -20,7 +20,7 @@
 ```tsx
 // ../examples/paragraph-with-display-none.tsx
 
-import Lux, { Directives } from "luxscript";
+import Lux, { Directives } from "@lux/luxscript";
 
 export const ParagraphWithDisplayNone: Lux.Component = (_, lux) => {
 	const directives = Directives.withStylesPlus(

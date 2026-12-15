@@ -1,4 +1,4 @@
-import Lux, { If, Else } from "luxscript";
+import Lux, { If, Else } from "@lux/luxscript";
 
 export const EvenOrOdd: Lux.Component<{ "it": number }> = ({ it }) => {
 	return (

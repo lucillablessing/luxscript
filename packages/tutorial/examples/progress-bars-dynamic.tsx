@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const ProgressBarDynamic: Lux.Component<{
 	"progress": number;

@@ -1,5 +1,5 @@
 import { describe, it }          from "node:test";
-import Lux                       from "luxscript";
+import Lux                       from "@lux/luxscript";
 import { FakeLocalizedCheckbox } from "../components/context.tsx";
 import { assertRenders }         from "../helpers/asserts.ts";
 import { FakeL10nContextLayer }  from "../helpers/contexts.ts";

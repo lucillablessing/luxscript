@@ -1,4 +1,4 @@
-import Lux, { Directives, Fragment } from "luxscript";
+import Lux, { Directives, Fragment } from "@lux/luxscript";
 
 
 

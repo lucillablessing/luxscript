@@ -1,4 +1,4 @@
-import Lux, { Types as T } from "luxscript";
+import Lux, { Types as T } from "@lux/luxscript";
 
 export type Lux$TraverserCallbackFrame = (
 	// at the beginning and end of traversal, respectively

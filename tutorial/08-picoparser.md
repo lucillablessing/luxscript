@@ -79,7 +79,7 @@
 const a: Lux.Component = (_, lux) => $("a", ...forward(lux));
 ```
 <p>
-	where <code>$</code> is the element factory (<a href="12-using-luxscript-without-jsx.md">more on it below</a>), imported by name from the luxscript module, that is, via <code>import &lbrace; $ &rbrace; from "luxscript"</code>. the above basically means the same as
+	where <code>$</code> is the element factory (<a href="12-using-luxscript-without-jsx.md">more on it below</a>), imported by name from the luxscript module, that is, via <code>import &lbrace; $ &rbrace; from "@lux/luxscript"</code>. the above basically means the same as
 </p>
 
 ```tsx
@@ -95,7 +95,7 @@ const a: Lux.Component = (_, lux) => <a {...lux.props} {...lux.directives}>{lux.
 ```tsx
 // ../examples/dollar-br.tsx
 
-import Lux, { $, Directives, forward } from "luxscript";
+import Lux, { $, Directives, forward } from "@lux/luxscript";
 
 export const brPipe: Lux.ForwardPipe = function(props, directives, children) {
 	return [props, Directives.withAnnotationPlus(directives, "$"), children];
@@ -132,7 +132,12 @@ export default Example;
 ```tsx
 // ../components/picoparsed.tsx
 
-import Lux, { $, Directives, Fragment, Picoparser, forward } from "luxscript";
+import Lux,
+       { $,
+         Directives,
+         Fragment,
+         Picoparser,
+         forward }   from "@lux/luxscript";
 
 // this is the only component *both* used as an example in the tutorial
 // *and* to make the tutorial itself ;)
@@ -171,7 +176,7 @@ export default Picoparsed;
 ```tsx
 // ../examples/projects-page.tsx
 
-import Lux, { Each } from "luxscript";
+import Lux, { Each } from "@lux/luxscript";
 import Picoparsed    from "../components/picoparsed.tsx";
 
 type Project = { "title": string, "blurb": string };

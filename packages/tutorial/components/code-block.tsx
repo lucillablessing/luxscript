@@ -2,7 +2,7 @@ import Lux,
        { _,
          Directives,
          Else,
-         If }         from "luxscript";
+         If }         from "@lux/luxscript";
 import CodeBlockPath  from "../components/code-block-path.tsx";
 import Eval           from "../components/eval.tsx";
 import FileContents   from "../components/file-contents.tsx";

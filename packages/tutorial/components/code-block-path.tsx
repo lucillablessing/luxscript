@@ -1,4 +1,4 @@
-import Lux                 from "luxscript";
+import Lux                 from "@lux/luxscript";
 import Blank               from "../components/blank.tsx";
 import { usePagesContext } from "../contexts/pages-context.tsx";
 import { PathPatternKey }  from "../helpers/types.ts";

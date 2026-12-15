@@ -1,6 +1,6 @@
 import assert                    from "node:assert/strict";
 import { describe, it, mock }    from "node:test";
-import Lux, { Renderer }         from "luxscript";
+import Lux, { Renderer }         from "@lux/luxscript";
 import { AnotherComponent,
          TestComponent,
          TestErrorComponent,

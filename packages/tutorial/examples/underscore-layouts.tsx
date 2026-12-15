@@ -1,4 +1,4 @@
-import Lux, { Comment } from "luxscript";
+import Lux, { Comment } from "@lux/luxscript";
 
 const items: Lux.ComponentOut[] = [
 	<li>nought</li>,

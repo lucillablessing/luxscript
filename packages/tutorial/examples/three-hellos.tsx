@@ -1,4 +1,4 @@
-import Lux   from "luxscript";
+import Lux   from "@lux/luxscript";
 import Hello from "./hello.tsx";
 
 const ThreeHellos: Lux.Component = () => {

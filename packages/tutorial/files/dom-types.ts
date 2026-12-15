@@ -1,6 +1,6 @@
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import * as DOMTypes from "dom-types/native";
 
-declare module "luxscript" {
+declare module "@lux/luxscript" {
 	interface IntrinsicElements extends Lux.DeclareIntrinsicElements<DOMTypes.DOMAttributesBy> {}
 }

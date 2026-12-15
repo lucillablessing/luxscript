@@ -1,5 +1,5 @@
 import { describe, it }          from "node:test";
-import Lux, { _ }                from "luxscript";
+import Lux, { _ }                from "@lux/luxscript";
 import { TestComponent,
          TestErrorComponent,
          TestThrowingComponent } from "../components/components.tsx";

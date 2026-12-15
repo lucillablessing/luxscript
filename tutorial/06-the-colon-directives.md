@@ -9,7 +9,7 @@
 ```tsx
 // ../examples/fancy-quote.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const FancyQuote: Lux.Component<{
 	"bold"?:   boolean;
@@ -86,7 +86,7 @@ export default Example;
 ```tsx
 // ../examples/visua11y-hidden.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const Visua11yHidden: Lux.Component = (_, lux) => {
 	// https://css-tricks.com/inclusively-hidden

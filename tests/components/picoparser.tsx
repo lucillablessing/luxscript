@@ -1,4 +1,4 @@
-import Lux, { Directives, Fragment, Picoparser } from "luxscript";
+import Lux, { Directives, Fragment, Picoparser } from "@lux/luxscript";
 
 
 

@@ -15,7 +15,7 @@
 ```tsx
 // ../examples/even-or-odd.tsx
 
-import Lux, { If, Else } from "luxscript";
+import Lux, { If, Else } from "@lux/luxscript";
 
 export const EvenOrOdd: Lux.Component<{ "it": number }> = ({ it }) => {
 	return (
@@ -83,7 +83,7 @@ export default Example;
 ```tsx
 // ../examples/fancy-table.tsx
 
-import Lux, { If, Else, Each } from "luxscript";
+import Lux, { If, Else, Each } from "@lux/luxscript";
 
 export const FancyTable: Lux.Component<{
 	"caption": string;

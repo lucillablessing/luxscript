@@ -46,7 +46,7 @@
 		it doesn't use any global variables: all state is stored internally in <code>Renderer</code> class instances, letting you run as many of them as you want in parallel.
 	</li>
 	<li>
-		its top-level module is available as both an aggregate import (<code>import * as Lux from "luxscript"</code>) and a default import (<code>import Lux from "luxscript"</code>).
+		its top-level module is available as both an aggregate import (<code>import * as Lux from "@lux/luxscript"</code>) and a default import (<code>import Lux from "@lux/luxscript"</code>).
 	</li>
 	<li>
 		it tries its best to output valid HTML, while knowing only those details of the HTML spec that it needs, that aren't big, and that are unlikely to change often (mostly only the section “<a href="https://html.spec.whatwg.org/multipage/syntax.html#writing">Writing HTML documents</a>” from the WHATWG spec). for instance, luxscript knows the complete list of void elements or raw text elements, but not the complete list of HTML elements, HTML attributes, foreign elements, or named character references. this means luxscript may sometimes be unable to warn you about something being invalid HTML, but it shouldn't happen that you <em>get</em> invalid HTML from valid-looking source.

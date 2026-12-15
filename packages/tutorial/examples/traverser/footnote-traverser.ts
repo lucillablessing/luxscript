@@ -1,4 +1,4 @@
-import Lux, { Node } from "luxscript";
+import Lux, { Node } from "@lux/luxscript";
 import Footnote      from "../footnote.tsx";
 
 export default class FootnoteTraverser extends Lux.Traverser<string[]> {

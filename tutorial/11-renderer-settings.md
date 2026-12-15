@@ -22,7 +22,7 @@
 ```tsx
 // ../examples/settings/additional-escapes.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const AdditionalEscapes: Lux.Component = () => {
@@ -61,7 +61,7 @@ export default AdditionalEscapes;
 ```tsx
 // ../examples/settings/all-caps-doctype.tsx
 
-import Lux, { Doctype } from "luxscript";
+import Lux, { Doctype } from "@lux/luxscript";
 import SettingDiff      from "../../components/setting-diff.tsx";
 
 const AllCapsDoctype: Lux.Component = () => {
@@ -98,7 +98,7 @@ export default AllCapsDoctype;
 ```tsx
 // ../examples/settings/document-mode.tsx
 
-import Lux, { _ }  from "luxscript";
+import Lux, { _ }  from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const DocumentMode: Lux.Component = () => {
@@ -135,7 +135,7 @@ export default DocumentMode;
 ```tsx
 // ../examples/settings/final-newline.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const FinalNewline: Lux.Component = () => {
@@ -171,7 +171,7 @@ export default FinalNewline;
 ```tsx
 // ../examples/settings/html-void-trailing-slash.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const HtmlVoidTrailingSlash: Lux.Component = () => {
@@ -208,7 +208,7 @@ export default HtmlVoidTrailingSlash;
 ```tsx
 // ../examples/settings/indentation-string.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const IndentationString: Lux.Component = () => {
@@ -251,7 +251,7 @@ export default IndentationString;
 ```tsx
 // ../examples/settings/indent-html-tag.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const IndentHtmlTag: Lux.Component = () => {
@@ -300,7 +300,7 @@ export default IndentHtmlTag;
 ```tsx
 // ../examples/settings/newline-string.tsx
 
-import Lux, { _ }  from "luxscript";
+import Lux, { _ }  from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const NewlineString: Lux.Component = () => {
@@ -348,7 +348,7 @@ export default NewlineString;
 ```tsx
 // ../examples/settings/trailing-slash.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const TrailingSlash: Lux.Component = () => {
@@ -395,7 +395,7 @@ export default TrailingSlash;
 ```tsx
 // ../examples/settings/xml-empty-elements-void.tsx
 
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const XmlEmptyElementsVoid: Lux.Component = () => {

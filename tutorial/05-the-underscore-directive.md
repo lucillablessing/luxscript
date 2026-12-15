@@ -8,7 +8,7 @@
 ```tsx
 // ../examples/underscore-demo.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Text: Lux.Component = (_, lux) => {
 	return <p {...lux.directives}>{lux.children}</p>;
@@ -86,7 +86,7 @@ export default UnderscoreDemo;
 ```tsx
 // ../examples/underscore-fragment.tsx
 
-import Lux, { _ } from "luxscript";
+import Lux, { _ } from "@lux/luxscript";
 
 const UnderscoreFragment: Lux.Component = () => {
 	return (
@@ -124,7 +124,7 @@ export default UnderscoreFragment;
 ```tsx
 // ../examples/underscore-layouts.tsx
 
-import Lux, { Comment } from "luxscript";
+import Lux, { Comment } from "@lux/luxscript";
 
 const items: Lux.ComponentOut[] = [
 	<li>nought</li>,
@@ -240,7 +240,7 @@ $ forces a newline after an element:
 ```tsx
 // ../examples/dollar-fragment.tsx
 
-import Lux, { _ } from "luxscript";
+import Lux, { _ } from "@lux/luxscript";
 
 const DollarFragment: Lux.Component = () => {
 	return (
@@ -273,7 +273,7 @@ export default DollarFragment;
 ```tsx
 // ../examples/multiline.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Multiline: Lux.Component = () => {
 	const badParagraphContents = `
@@ -310,7 +310,7 @@ export default Multiline;
 ```tsx
 // ../examples/svg-path.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Path: Lux.Component = () => {
 	return (
@@ -378,7 +378,7 @@ export default Path;
 ```tsx
 // ../examples/placeholder-demo.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Text: Lux.Component = (_, lux) => {
 	return <p {...lux.directives}>{lux.children}</p>;

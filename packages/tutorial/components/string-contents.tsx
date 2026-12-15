@@ -1,4 +1,4 @@
-import Lux, { unsafe } from "luxscript";
+import Lux, { unsafe } from "@lux/luxscript";
 import Blank           from "../components/blank.tsx";
 
 

@@ -1,6 +1,6 @@
 import assert                 from "node:assert/strict";
 import { describe, it, mock } from "node:test";
-import Lux, { Each }          from "luxscript";
+import Lux, { Each }          from "@lux/luxscript";
 import { assertAllRender,
          assertRenders }      from "../helpers/asserts.ts";
 

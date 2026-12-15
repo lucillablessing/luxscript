@@ -11,7 +11,7 @@
 ```tsx
 // ../examples/hello.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Hello: Lux.Component = () => {
 	return <samp>Hello World!</samp>;
@@ -29,7 +29,7 @@ export default Hello;
 ```tsx
 // ../examples/three-hellos.tsx
 
-import Lux   from "luxscript";
+import Lux   from "@lux/luxscript";
 import Hello from "./hello.tsx";
 
 const ThreeHellos: Lux.Component = () => {
@@ -70,7 +70,7 @@ export default ThreeHellos;
 ```tsx
 // ../examples/disabled-button.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const DisabledButton: Lux.Component = () => {
 	return (
@@ -99,7 +99,7 @@ export default DisabledButton;
 ```tsx
 // ../examples/html-escaping.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const HtmlEscaping: Lux.Component = () => {
 	return (
@@ -128,7 +128,7 @@ export default HtmlEscaping;
 ```tsx
 // ../examples/picture-with-script.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Picture: Lux.Component = () => {
 	return (
@@ -165,7 +165,7 @@ export default Picture;
 ```tsx
 // ../examples/element-types.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const ElementTypes: Lux.Component = () => {
 	return (

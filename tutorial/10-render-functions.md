@@ -11,7 +11,7 @@
 ```ts
 // ../examples/build/render-single.ts
 
-import { $, Renderer } from "luxscript";
+import { $, Renderer } from "@lux/luxscript";
 import Hello           from "../hello.tsx";
 
 export default await Renderer.render($(Hello, null));
@@ -29,7 +29,7 @@ export default await Renderer.render($(Hello, null));
 ```ts
 // ../examples/build/render-multiple.ts
 
-import { Renderer } from "luxscript";
+import { Renderer } from "@lux/luxscript";
 import Hello        from "../hello.tsx";
 import ThreeHellos  from "../three-hellos.tsx";
 
@@ -53,7 +53,7 @@ export default JSON.stringify(await Renderer.renderSite({
 
 import files        from "node:fs/promises";
 import path         from "node:path";
-import { Renderer } from "luxscript";
+import { Renderer } from "@lux/luxscript";
 import Hello        from "../hello.tsx";
 
 await Renderer.runSite(

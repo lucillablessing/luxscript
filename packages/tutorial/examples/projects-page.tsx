@@ -1,4 +1,4 @@
-import Lux, { Each } from "luxscript";
+import Lux, { Each } from "@lux/luxscript";
 import Picoparsed    from "../components/picoparsed.tsx";
 
 type Project = { "title": string, "blurb": string };

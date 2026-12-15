@@ -1,5 +1,5 @@
 import path                    from "node:path";
-import Lux, { createContext }  from "luxscript";
+import Lux, { createContext }  from "@lux/luxscript";
 import PagesContext,
        { usePagesContext }     from "../contexts/pages-context.tsx";
 import { chapterAbsolutePath } from "../helpers/path.ts";

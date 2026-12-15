@@ -56,7 +56,7 @@
 </p>
 
 ```ts
-import Lux, { Types as T } from "luxscript";
+import Lux, { Types as T } from "@lux/luxscript";
 
 export type Lux$TraverserCallbackFrame = (
 	// at the beginning and end of traversal, respectively
@@ -168,7 +168,7 @@ export type _ = T.Ignore<
 ```ts
 // ../examples/traverser/index-traverser.ts
 
-import Lux, { Node } from "luxscript";
+import Lux, { Node } from "@lux/luxscript";
 
 export default class IndexTraverser extends Lux.Traverser<string> {
 	#indexStack: number[] = [0];
@@ -233,7 +233,7 @@ export default class IndexTraverser extends Lux.Traverser<string> {
 ```tsx
 // ../examples/basic-layout.tsx
 
-import Lux, { Doctype } from "luxscript";
+import Lux, { Doctype } from "@lux/luxscript";
 
 export const BasicLayout: Lux.Component = (_, lux) => {
 	return (
@@ -262,7 +262,7 @@ export default Example;
 </p>
 
 ```ts
-import { $ }          from "luxscript";
+import { $ }          from "@lux/luxscript";
 import IndexTraverser from "../traverser/index-traverser.ts";
 import BasicLayout    from "../basic-layout.tsx";
 
@@ -294,7 +294,7 @@ export default traverser.state;
 ```ts
 // ../examples/context/footnote-order-context.ts
 
-import { createContext } from "luxscript";
+import { createContext } from "@lux/luxscript";
 
 type FootnoteOrderContext = {
 	"order": string[];
@@ -314,7 +314,7 @@ export default FootnoteOrderContextLayer;
 ```tsx
 // ../examples/footnote.tsx
 
-import Lux                         from "luxscript";
+import Lux                         from "@lux/luxscript";
 import { useFootnoteOrderContext } from "./context/footnote-order-context.ts";
 
 namespace Footnote {
@@ -354,7 +354,7 @@ export default Footnote;
 ```tsx
 // ../examples/footnotes.tsx
 
-import Lux, { Each }               from "luxscript";
+import Lux, { Each }               from "@lux/luxscript";
 import { useFootnoteOrderContext } from "./context/footnote-order-context.ts";
 
 namespace Footnotes {
@@ -402,7 +402,7 @@ export default Footnotes;
 ```tsx
 // ../examples/blog-post.tsx
 
-import Lux             from "luxscript";
+import Lux             from "@lux/luxscript";
 import { BasicLayout } from "./basic-layout.tsx";
 import Footnote        from "./footnote.tsx";
 import Footnotes       from "./footnotes.tsx";
@@ -450,7 +450,7 @@ export default BlogPost;
 ```ts
 // ../examples/traverser/footnote-traverser.ts
 
-import Lux, { Node } from "luxscript";
+import Lux, { Node } from "@lux/luxscript";
 import Footnote      from "../footnote.tsx";
 
 export default class FootnoteTraverser extends Lux.Traverser<string[]> {
@@ -487,7 +487,7 @@ export default class FootnoteTraverser extends Lux.Traverser<string[]> {
 ```tsx
 // ../examples/render-blog-post.tsx
 
-import Lux                       from "luxscript";
+import Lux                       from "@lux/luxscript";
 import FootnoteOrderContextLayer from "./context/footnote-order-context.ts";
 import FootnoteTraverser         from "./traverser/footnote-traverser.ts";
 import BlogPost                  from "./blog-post.tsx";

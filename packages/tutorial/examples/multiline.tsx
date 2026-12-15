@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Multiline: Lux.Component = () => {
 	const badParagraphContents = `

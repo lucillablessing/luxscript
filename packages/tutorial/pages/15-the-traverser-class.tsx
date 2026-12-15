@@ -1,4 +1,4 @@
-import Lux           from "luxscript";
+import Lux           from "@lux/luxscript";
 import Blank         from "../components/blank.tsx";
 import CodeBlock     from "../components/code-block.tsx";
 import DualCodeBlock from "../components/dual-code-block.tsx";

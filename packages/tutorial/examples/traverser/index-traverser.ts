@@ -1,4 +1,4 @@
-import Lux, { Node } from "luxscript";
+import Lux, { Node } from "@lux/luxscript";
 
 export default class IndexTraverser extends Lux.Traverser<string> {
 	#indexStack: number[] = [0];

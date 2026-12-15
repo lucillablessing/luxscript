@@ -1,5 +1,5 @@
 import { describe, it }         from "node:test";
-import Lux, { Doctype }         from "luxscript";
+import Lux, { Doctype }         from "@lux/luxscript";
 import { assertAllFailToRender,
          assertAllRender,
          assertFailsToRender,

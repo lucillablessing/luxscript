@@ -1,4 +1,4 @@
-import Lux, { _, Directives, Renderer, unsafe } from "luxscript";
+import Lux, { _, Directives, Renderer, unsafe } from "@lux/luxscript";
 
 
 

@@ -1,6 +1,6 @@
 import assert                 from "node:assert/strict";
 import { describe, it }       from "node:test";
-import Lux, { $, forward }    from "luxscript";
+import Lux, { $, forward }    from "@lux/luxscript";
 import { assertFailsToRender,
          assertRenders }      from "../helpers/asserts.ts";
 

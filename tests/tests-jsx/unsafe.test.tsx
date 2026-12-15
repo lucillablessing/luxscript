@@ -1,5 +1,5 @@
 import { describe, it }          from "node:test";
-import Lux, { unsafe }           from "luxscript";
+import Lux, { unsafe }           from "@lux/luxscript";
 import { assertAllRender,
          assertRenders,
          assertUnsafeRerenders } from "../helpers/asserts.ts";

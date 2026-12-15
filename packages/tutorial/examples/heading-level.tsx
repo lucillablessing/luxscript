@@ -1,4 +1,4 @@
-import Lux                        from "luxscript";
+import Lux                        from "@lux/luxscript";
 import HeadingLevelContextLayer,
        { next,
          useHeadingLevelContext } from "./context/heading-level-context.ts";

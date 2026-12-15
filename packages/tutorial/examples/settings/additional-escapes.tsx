@@ -1,4 +1,4 @@
-import Lux         from "luxscript";
+import Lux         from "@lux/luxscript";
 import SettingDiff from "../../components/setting-diff.tsx";
 
 const AdditionalEscapes: Lux.Component = () => {

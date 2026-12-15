@@ -1,6 +1,6 @@
 import files                    from "node:fs/promises";
 import path                     from "node:path";
-import Lux                      from "luxscript";
+import Lux                      from "@lux/luxscript";
 import StringContents           from "../components/string-contents.tsx";
 import { useSinglePageContext } from "../contexts/single-page-context.tsx";
 

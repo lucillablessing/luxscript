@@ -1,4 +1,4 @@
-import Lux, { _ } from "luxscript";
+import Lux, { _ } from "@lux/luxscript";
 
 const DollarFragment: Lux.Component = () => {
 	return (

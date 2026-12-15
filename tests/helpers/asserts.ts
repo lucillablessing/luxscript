@@ -1,5 +1,5 @@
 import assert                    from "node:assert/strict";
-import Lux, { Renderer, unsafe } from "luxscript";
+import Lux, { Renderer, unsafe } from "@lux/luxscript";
 
 
 

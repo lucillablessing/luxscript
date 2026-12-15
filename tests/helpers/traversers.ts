@@ -1,4 +1,4 @@
-import Lux, { Node }   from "luxscript";
+import Lux, { Node }   from "@lux/luxscript";
 import { AlignableH2 } from "../components/traverser.tsx";
 
 

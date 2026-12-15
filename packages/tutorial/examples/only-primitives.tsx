@@ -1,4 +1,4 @@
-import Lux, { Children } from "luxscript";
+import Lux, { Children } from "@lux/luxscript";
 
 export const OnlyPrimitives: Lux.Component = (_, lux) => {
 	const children = lux.children;

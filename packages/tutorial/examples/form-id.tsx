@@ -1,4 +1,4 @@
-import Lux                  from "luxscript";
+import Lux                  from "@lux/luxscript";
 import FormIdContextLayer,
        { useFormIdContext } from "./context/form-id-context.ts";
 

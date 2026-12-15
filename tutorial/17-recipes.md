@@ -19,7 +19,7 @@
 }
 ```
 <p>
-	and then <code>import Lux</code> (or <code>* as Lux</code>) <code>from "luxscript"</code> in every file containing JSX. (TypeScript will warn you if you forget, so don't worry.)
+	and then <code>import Lux</code> (or <code>* as Lux</code>) <code>from "@lux/luxscript"</code> in every file containing JSX. (TypeScript will warn you if you forget, so don't worry.)
 </p>
 <p>
 	<a href="https://www.typescriptlang.org/tsconfig/#jsx">the <code>jsx</code> option</a> tells TypeScript how to handle JSX, and it <em>must</em> be set to the value <code>"react"</code> for luxscript to work properly. <code>"jsx": "react"</code> instructs TypeScript to transpile JSX into the function calls that luxscript expects: a call to a factory function, where the tag is the first argument, the props are the second, and the children are variadic arguments after that. <strong>luxscript doesn't work with the <code>"react-jsx"</code> or <code>"react-jsxdev"</code> options</strong>, which compile JSX tags to calls to two different functions depending on the presence or absence of children.
@@ -28,7 +28,7 @@
 	the other two options you need to set are <a href="https://www.typescriptlang.org/tsconfig/#jsxFactory"><code>jsxFactory</code> (the factory function)</a> and <a href="https://www.typescriptlang.org/tsconfig/#jsxFragmentFactory"><code>jsxFragmentFactory</code> (the component to call for a JSX fragment)</a>, which you can alternatively set to their short names <code>Lux.$</code> and <code>Lux._</code> if you prefer. (the top-level module exported by luxscript is conventionally imported as <code>Lux</code>, but you can really call it anything as long as the name in your <code>compilerOptions</code> matches the name you assign to the default or aggregate import from the luxscript module.)
 </p>
 <p>
-	beware that <code>jsxFactory</code> <strong>must</strong> be set to a namespaced accessor of the factory function, such as <code>Lux.$</code> – it won't work to set it to <code>$</code> and then always <code>import &lbrace; $ &rbrace; from "luxscript"</code> – because for TypeScript, <a href="https://www.typescriptlang.org/docs/handbook/jsx.html#the-jsx-namespace"><code>jsxFactory</code> doubles as the pointer to where the JSX typings are located</a>, which would be wrong otherwise.
+	beware that <code>jsxFactory</code> <strong>must</strong> be set to a namespaced accessor of the factory function, such as <code>Lux.$</code> – it won't work to set it to <code>$</code> and then always <code>import &lbrace; $ &rbrace; from "@lux/luxscript"</code> – because for TypeScript, <a href="https://www.typescriptlang.org/docs/handbook/jsx.html#the-jsx-namespace"><code>jsxFactory</code> doubles as the pointer to where the JSX typings are located</a>, which would be wrong otherwise.
 </p>
 <p>
 	you don't need the <a href="https://www.typescriptlang.org/tsconfig/#jsxImportSource"><code>jsxImportSource</code> option</a> nor the <a href="https://www.typescriptlang.org/tsconfig/#reactNamespace"><code>reactNamespace</code> option</a>. don't set them.

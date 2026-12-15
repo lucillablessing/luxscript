@@ -31,7 +31,7 @@
 ```tsx
 // ../examples/hello.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Hello: Lux.Component = () => {
 	return <samp>Hello World!</samp>;
@@ -59,7 +59,7 @@ export default Hello;
 
 import files        from "node:fs/promises";
 import path         from "node:path";
-import { Renderer } from "luxscript";
+import { Renderer } from "@lux/luxscript";
 import Hello        from "../hello.tsx";
 
 await Renderer.runSite(

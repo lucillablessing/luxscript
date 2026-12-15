@@ -34,7 +34,7 @@
 ```tsx
 // ../examples/progress-bars.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const ProgressBarReact: Lux.Component<{
 	"progress": "none" | "half" | "done";
@@ -97,7 +97,7 @@ export default Example;
 ```tsx
 // ../examples/progress-bars-dynamic.tsx
 
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 export const ProgressBarDynamic: Lux.Component<{
 	"progress": number;

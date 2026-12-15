@@ -1,4 +1,4 @@
-import Lux from "luxscript";
+import Lux from "@lux/luxscript";
 
 const Text: Lux.Component = (_, lux) => {
 	return <p {...lux.directives}>{lux.children}</p>;

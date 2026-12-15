@@ -1,5 +1,5 @@
 {
-	"name": "luxscript",
+	"name": "@lux/luxscript",
 	"type": "module",
 	"version": "1.0.0",
 	"description": "possibly the most minimal SSG out there.",

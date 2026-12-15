@@ -1,4 +1,4 @@
-import { Renderer } from "luxscript";
+import { Renderer } from "@lux/luxscript";
 import Hello        from "../hello.tsx";
 import ThreeHellos  from "../three-hellos.tsx";
 

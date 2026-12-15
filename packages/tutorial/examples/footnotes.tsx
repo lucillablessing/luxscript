@@ -1,4 +1,4 @@
-import Lux, { Each }               from "luxscript";
+import Lux, { Each }               from "@lux/luxscript";
 import { useFootnoteOrderContext } from "./context/footnote-order-context.ts";
 
 namespace Footnotes {
