@@ -129,6 +129,7 @@ export type UnionDiscriminatedBy<
 };
 
 export type FunctionOf<T extends unknown[], U> = (...inputs: T) => U;
+export type AnyFunction = FunctionOf<never[], unknown>;
 
 export type Head<T extends unknown[]> = (
 	T extends [infer U, ...unknown[]] ?

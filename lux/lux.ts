@@ -1,5 +1,6 @@
 import { type AllKeysFrom,
          type AllKeysOf,
+         type AnyFunction,
          type AnyObject,
          type AssertExtends,
          type ExtractWhereKeyIs,
@@ -356,7 +357,7 @@ export type LuxRenderable = (
 	| string
 	| number
 	| bigint
-	| Function
+	| AnyFunction
 	| LuxNodeInterface
 );
 
@@ -373,7 +374,7 @@ export namespace JSX {
 	 * considered to be the props object. luxscript doesn't support
 	 * class components, only function components.
 	 */
-	export type ElementAttributesProperty   = {};
+	export type ElementAttributesProperty   = never;
 	/**
 	 * The name and type of the special prop that contains children.
 	 * The preferred method of accessing the children in luxscript is via the
@@ -496,8 +497,8 @@ type LuxFactoryInputs<
 	P extends Props,
 	C extends LuxRenderable,
 > = (
-	| LuxFactoryInputsFrom<"", LuxNullishDirectivesAnd<{}>, C>
-	| LuxFactoryInputsFrom<LuxSpecialKey, LuxNullishDirectivesAnd<{}>, C>
+	| LuxFactoryInputsFrom<"", LuxNullishDirectivesAnd<object>, C>
+	| LuxFactoryInputsFrom<LuxSpecialKey, LuxNullishDirectivesAnd<object>, C>
 	| LuxFactoryAtomicInputsUniversal<C>
 	| LuxFactoryVirtualInputs<P, C>
 	| LuxFactoryVirtualInputsNullProps<C>
@@ -588,7 +589,7 @@ async function createVirtualElement<
 	C extends LuxRenderable,
 >(...inputs: ExtractWhereKeyIs<
 	0,
-	Function,
+	AnyFunction,
 	LuxFactoryInputs<P, C>
 >): Promise<LuxNodeInterface> {
 	const alsoInputs: (
@@ -685,10 +686,10 @@ export function createElement<
 
 
 
-export function getTag(node: LuxNodeInterface): string | Function {
+export function getTag(node: LuxNodeInterface): string | AnyFunction {
 	return (
 		node.type === "atomic"  ? node.inner.tag :
-		node.type === "virtual" ? node.inner<Function>(it => it.tag) :
+		node.type === "virtual" ? node.inner<AnyFunction>(it => it.tag) :
 		""
 	);
 }
@@ -745,7 +746,7 @@ export function getChildren(
  * @param fn Function to prevent from becoming named.
  * @returns The same function.
  */
-export function anonymous<F extends Function>(fn: F): F {
+export function anonymous<F extends AnyFunction>(fn: F): F {
 	return fn;
 }
 
@@ -1406,9 +1407,9 @@ function cleanseDirectives<P extends Props>(
 	props: LuxDirectivesAnd<P>,
 ): LuxPureProps<P> {
 	const {
-		[$annotation]: annotation,
-		[$classList]:  classList,
-		[$styleSet]:   styleSet,
+		[$annotation]: _annotation,
+		[$classList]:  _classList,
+		[$styleSet]:   _styleSet,
 		...rest
 	} = props;
 	return rest;
@@ -1809,7 +1810,7 @@ export type LuxForwardPipeIn<
 export type LuxForwardPipeOut<
 	T extends TagName       = TagName,
 	C extends LuxRenderable = LuxRenderable,
-> = LuxForwardPipeIn<T, {}, C>;
+> = LuxForwardPipeIn<T, AnyObject, C>;
 
 /**
  * The type of a ‘transformation pipe’: a function that can be optionally
@@ -3407,15 +3408,15 @@ type LuxChunkKind = (
 type LuxChunkInterface<
 	K extends LuxChunkKind = LuxChunkKind,
 > = UnionDiscriminatedBy<"type", {
-	"empty":           {};
-	"space":           {};
-	"newline":         {};
-	"trueNewline":     {};
-	"commentStart":    {};
-	"commentEnd":      {};
-	"nonVoidTagEnd":   {};
-	"voidTagEnd":      {};
-	"fullPropEnd":     {};
+	"empty":           object;
+	"space":           object;
+	"newline":         object;
+	"trueNewline":     object;
+	"commentStart":    object;
+	"commentEnd":      object;
+	"nonVoidTagEnd":   object;
+	"voidTagEnd":      object;
+	"fullPropEnd":     object;
 	"indentation":     { level: number };
 	"text":            { text: string };
 	"rawText":         { text: string };
@@ -4061,7 +4062,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 	}
 
 
-	async #checkCommentContents(): Promise<void> {
+	#checkCommentContents(): Promise<void> {
 		const chunks = this.state;
 		const chunksToCheck = chunks.slice(
 			chunks.findLastIndex(it => it.type === "commentStart") + 1,
@@ -4075,7 +4076,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 	}
 
 
-	async #checkRawTextElementContents(tag: string): Promise<void> {
+	#checkRawTextElementContents(tag: string): Promise<void> {
 		const chunks = this.state;
 		const openingTagStartIndex = chunks.findLastIndex(it => (
 			it.type === "openingTagStart" && it.tag === tag
@@ -4278,7 +4279,7 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 			case "end":     this.#doAtEnd();                  break;
 			default:        unreachable(at);
 		}
-	}
+	};
 }
 
 
@@ -4295,7 +4296,8 @@ class LuxTreehugger extends LuxTraverser<LuxChunkInterface[]> {
 
 
 
-type LuxRendererPageRecord       = Record<string, LuxComponent<{}, undefined>>;
+type LuxRendererPageRecord = Record<string, LuxComponent<object, undefined>>;
+
 type LuxRendererCookedPageRecord = Record<string, string>;
 
 const AlwaysEscapeInProps = {
@@ -4443,7 +4445,7 @@ export async function renderSite(
 	const $ = createElement;
 	return Object.fromEntries<string>(
 		await Promise.all(
-			Object.entries<LuxComponent<{}, undefined>>(pages)
+			Object.entries<LuxComponent<AnyProps, undefined>>(pages)
 			.map<Promise<readonly [string, string]>>(
 				async ([fileName, page]) => {
 					const document     = $(page, null);
@@ -4621,13 +4623,13 @@ class LuxRenderer {
 type Details = Nullish<AnyObject> | void;
 
 type LuxErrorOf<T extends Details> = (
-	Nullish<{}> | void extends T ?
+	Nullish<object> | void extends T ?
 	(details?: T) => LuxError :
 	(details:  T) => LuxError
 );
 
 type LuxParadoxOf<T extends Details> = (
-	Nullish<{}> | void extends T ?
+	Nullish<object> | void extends T ?
 	(details?: T) => LuxParadox :
 	(details:  T) => LuxParadox
 );
@@ -4658,7 +4660,7 @@ class LuxErrorOrParadox extends Error {
 	readonly details: Details;
 
 	constructor(
-		fn:       Function,
+		fn:       AnyFunction,
 		message:  string,
 		details?: Details,
 	) {
@@ -4730,7 +4732,7 @@ class LuxError extends LuxErrorOrParadox {
 	static componentReturnedUndefined: LuxErrorOf<{
 		"tag": string;
 		"lux": LuxComponentKernelInterface;
-		"fn":  Function;
+		"fn":  AnyFunction;
 	}> = luxErrorOf(
 		"the custom component <{{tag}}/> returned `undefined`, " +
 		"which is disallowed by luxscript in order to prevent the common " +
@@ -4774,7 +4776,7 @@ class LuxError extends LuxErrorOrParadox {
 
 
 	static functionOutsideVirtualChildren: LuxErrorOf<{
-		"fn": Function;
+		"fn": AnyFunction;
 	}> = luxErrorOf(
 		"{{fn|d}} (a function) was found on the surface level of the " +
 		"node tree. functions are only allowed as children of " +
@@ -4990,7 +4992,7 @@ class LuxError extends LuxErrorOrParadox {
 
 
 	static renderGotFunction: LuxErrorOf<{
-		"fn":   Function;
+		"fn":   AnyFunction;
 		"name": string;
 	}> = luxErrorOf(
 		"attempt to pass a function called '{{name}}' " +

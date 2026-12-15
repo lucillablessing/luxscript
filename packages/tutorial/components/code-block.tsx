@@ -19,7 +19,7 @@ namespace CodeBlock {
 	export type Children = string | undefined;
 }
 
-const CodeBlock: Lux.Component<CodeBlock.Props, CodeBlock.Children> = async ({
+const CodeBlock: Lux.Component<CodeBlock.Props, CodeBlock.Children> = ({
 	evaluate = false,
 	evaluateRawly = false,
 	file,

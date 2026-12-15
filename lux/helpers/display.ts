@@ -4,7 +4,7 @@ function displayArray(items: unknown[] | readonly unknown[]): string {
 }
 
 
-function displayFunction(fn: Function): string {
+function displayFunction(fn: { "name": string, "length": number }): string {
 	const { name, length } = fn;
 	const prefix = name !== "" ? `function ${name}` : "function";
 	const infix  = length === 0 ? "" : `...[${length}]`;

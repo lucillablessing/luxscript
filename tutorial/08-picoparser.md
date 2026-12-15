@@ -141,7 +141,7 @@ namespace Picoparsed {
 	export type Children = string;
 }
 
-const Picoparsed: Lux.Component<{}, Picoparsed.Children> = async (_, lux) => {
+const Picoparsed: Lux.Component<{}, Picoparsed.Children> = (_, lux) => {
 	const children = lux.children;
 	return (
 		<Fragment {...Directives.withAnnotationPlus(lux.directives, "~")}>

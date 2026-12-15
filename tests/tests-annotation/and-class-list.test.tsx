@@ -42,7 +42,7 @@ describe("the `_` and `class:list` directives", () => {
 	});
 
 	it("don't override each other, but merge", async () => {
-		assertRenders(
+		await assertRenders(
 			<h1 _=".class" class:list={{ "class": false }}></h1>,
 			'<h1 class="class"></h1>\n',
 		);
@@ -50,13 +50,13 @@ describe("the `_` and `class:list` directives", () => {
 
 	it("supports placeholders on both `_` and `class:list`", async t => {
 		await t.test("placeholders on `_`", async () => {
-			assertRenders(
+			await assertRenders(
 				<h1 _=".*"></h1>,
 				'<h1 class="h1"></h1>\n',
 			);
 		});
 		await t.test("placeholders on `class:list`", async () => {
-			assertRenders(
+			await assertRenders(
 				<h1 class:list="*"></h1>,
 				'<h1 class="h1"></h1>\n',
 			);
@@ -64,7 +64,7 @@ describe("the `_` and `class:list` directives", () => {
 	});
 
 	it("are both ignored when the `class` attribute is set", async () => {
-		assertRenders(
+		await assertRenders(
 			<h1 _=".class0" class:list="class1" class="class2"></h1>,
 			'<h1 class="class2"></h1>\n',
 		);

@@ -54,7 +54,7 @@ namespace Each {
  */
 const Each: <T>(
 	...inputs: Lux.ComponentIn<Each.Props<T>, Each.Children<T>>
-) => Lux.ComponentOut = async ({
+) => Lux.ComponentOut = ({
 	"in": them,
 }, lux) => {
 	const children       = lux.children;

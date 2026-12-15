@@ -3,7 +3,7 @@ import Blank           from "../components/blank.tsx";
 
 
 
-const StringContents: Lux.Component<{}, string> = async (_, lux) => {
+const StringContents: Lux.Component<{}, string> = (_, lux) => {
 	const children = lux.children;
 	const contents = (
 		children

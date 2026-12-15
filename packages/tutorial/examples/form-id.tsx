@@ -2,7 +2,7 @@ import Lux                  from "luxscript";
 import FormIdContextLayer,
        { useFormIdContext } from "./context/form-id-context.ts";
 
-export const FormWithId: Lux.Component<{ "id": string }> = async ({
+export const FormWithId: Lux.Component<{ "id": string }> = ({
 	id,
 }, lux) => {
 	return (
