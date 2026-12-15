@@ -6,8 +6,6 @@
 	"publish": {
 		"include": [
 			"UNLICENSE",
-			"readme.md",
-			"lux.svg",
 			"lux/**/*.ts"
 		],
 		"exclude": [

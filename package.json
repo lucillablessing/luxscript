@@ -17,15 +17,6 @@
 	"bugs": "https://github.com/lucillablessing/luxscript/issues",
 	"license": "Unlicense",
 	"author": "Lucilla Blessing",
-	"files": [
-		"UNLICENSE",
-		"lux.svg",
-		"lux/**/*.js",
-		"lux/**/*.d.ts"
-	],
-	"exports": "./lux/index.js",
-	"main": "./lux/index.js",
-	"types": "./lux/index.d.ts",
 	"repository": {
 		"url": "git+https://github.com/lucillablessing/luxscript.git"
 	},
