@@ -29,7 +29,7 @@ const Readme: Lux.Page = () => {
 				<Cf _="<" at="node">Node.js</Cf> installed.
 			</p>
 			<p _="=">
-				to start, add luxscript as a dev dependency: <code>npm install --save-dev luxscript</code>.
+				to start, add luxscript as a dev dependency: <code>npx jsr add --save-dev @lux/luxscript</code>.
 				then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
 			</p>
 			<Blank/>

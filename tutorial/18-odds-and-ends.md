@@ -101,7 +101,7 @@
 	the “lux” in “luxscript” can be stylized as LuX (like TeX) and pronounced either [ɫʌks] (if you're a normal person) or [luks] (if you're me).
 </p>
 <p>
-	luxscript can also be <em>called</em> lux (or LuX, etc.), though that probably makes it too non-unique to be useful. “luxscript” and “lux” were originally planned to refer to two different things (lux was going to be a whole custom <em>language</em> that compiles to HTML), but the schism never ended up happening, so now they both mean the same thing. the npm package is called luxscript because lux was taken, and that's probably for the better.
+	luxscript can also be <em>called</em> lux (or LuX, etc.), though that probably makes it too non-unique to be useful. “luxscript” and “lux” were originally planned to refer to two different things (lux was going to be a whole custom <em>language</em> that compiles to HTML), but the schism never ended up happening, so now they both mean the same thing.
 </p>
 <p>
 	LuX stands for <b>Lu</b>ci <b>X</b>ML or <b>Lu</b>ci JS<b>X</b>, whichever you prefer. (what <em>does</em> the X in JSX stand for? is it <b>X</b>ML or syntax e<b>X</b>tension? or is it just the mysterious kryptonite letter that says your JS developed alien superpowers? I haven't the faintest.)

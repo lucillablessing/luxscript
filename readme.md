@@ -12,7 +12,7 @@
 	below is a guide to quickly get started with luxscript in a new project. this guide assumes you'll be using JSX and TypeScript, and additionally assumes you have <a href="https://www.npmjs.com">npm</a> and <a href="https://nodejs.org">Node.js</a> installed.
 </p>
 <p>
-	to start, add luxscript as a dev dependency: <code>npm install --save-dev luxscript</code>. then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
+	to start, add luxscript as a dev dependency: <code>npx jsr add --save-dev @lux/luxscript</code>. then, set up TypeScript with a <code>tsconfig.json</code> that includes at least the following:
 </p>
 
 ```json

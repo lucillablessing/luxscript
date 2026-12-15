@@ -75,7 +75,7 @@ const Chapter17: Lux.Page = () => {
 			<p _="=">
 				as an alternative to TypeScript, you can also use Babel to compile JSX. in that case you'll need at
 				least the <code>@babel/core</code>, <code>@babel/cli</code>, and
-				<Cf _="<~" at="babelJsx"><code>@babel/plugin-transform-react-jsx</code></Cf> packages fron npm
+				<Cf _="<~" at="babelJsx"><code>@babel/plugin-transform-react-jsx</code></Cf> packages from npm
 				(install them with <code>--save-dev</code>), as well as a <code>babel.config.json</code> with at least
 				the following:
 			</p>

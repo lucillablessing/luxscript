@@ -39,7 +39,7 @@
 </p>
 <h2>basic setup for Babel with JSX</h2>
 <p>
-	as an alternative to TypeScript, you can also use Babel to compile JSX. in that case you'll need at least the <code>@babel/core</code>, <code>@babel/cli</code>, and <a href="https://babeljs.io/docs/babel-plugin-transform-react-jsx"><code>@babel/plugin-transform-react-jsx</code></a> packages fron npm (install them with <code>--save-dev</code>), as well as a <code>babel.config.json</code> with at least the following:
+	as an alternative to TypeScript, you can also use Babel to compile JSX. in that case you'll need at least the <code>@babel/core</code>, <code>@babel/cli</code>, and <a href="https://babeljs.io/docs/babel-plugin-transform-react-jsx"><code>@babel/plugin-transform-react-jsx</code></a> packages from npm (install them with <code>--save-dev</code>), as well as a <code>babel.config.json</code> with at least the following:
 </p>
 
 ```json

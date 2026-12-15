@@ -228,8 +228,7 @@ const Chapter18: Lux.Page = () => {
 				luxscript can also be <em>called</em> lux (or LuX, etc.), though that probably makes it too non-unique
 				to be useful. “luxscript” and “lux” were originally planned to refer to two different things (lux was
 				going to be a whole custom <em>language</em> that compiles to HTML), but the schism never ended up
-				happening, so now they both mean the same thing. the npm package is called luxscript because lux was
-				taken, and that's probably for the better.
+				happening, so now they both mean the same thing.
 			</p>
 			<p _="=">
 				LuX stands for <b>Lu</b>ci <b>X</b>ML or <b>Lu</b>ci JS<b>X</b>, whichever you prefer. (what
