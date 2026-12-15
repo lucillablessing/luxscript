@@ -1,0 +1,17 @@
+{
+	"name": "@lux/luxscript",
+	"version": "1.0.0",
+	"license": "Unlicense",
+	"exports": "./lux/index.ts",
+	"publish": {
+		"include": [
+			"UNLICENSE",
+			"readme.md",
+			"lux.svg",
+			"lux/**/*.ts"
+		],
+		"exclude": [
+			"lux/**/*.d.ts"
+		]
+	}
+}
