@@ -1,6 +1,6 @@
 {
 	"name": "@lux/luxscript",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"license": "Unlicense",
 	"exports": "./lux/index.ts",
 	"publish": {
