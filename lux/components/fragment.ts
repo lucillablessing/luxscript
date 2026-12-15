@@ -33,7 +33,7 @@ import Lux, { $, anonymous } from "../exports.ts";
  * import.
  *
  * @param ...children Content to display inside the fragment.
- * @see {@link tutorial/01-the-basics.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/01-the-basics.md|tutorial: the basics}
  */
 const Fragment: Lux.Component = anonymous((_, lux) => {
 	return $("", lux.directives, lux.children);

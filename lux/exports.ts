@@ -81,7 +81,7 @@ export const {
  * Functions for working with luxscript child nodes.
  *
  * @namespace
- * @see {@link tutorial/03-passing-children.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/03-passing-children.md|tutorial: passing children}
  */
 export const Children = {
 	/**
@@ -145,7 +145,7 @@ export const Children = {
  * Functions for working with luxscript directives.
  *
  * @namespace
- * @see {@link tutorial/04-directives.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/04-directives.md|tutorial: directives}
  */
 export const Directives = {
 	/**
@@ -218,7 +218,7 @@ export const Directives = {
  * Getters for the parts of a luxscript node.
  *
  * @namespace
- * @see {@link tutorial/15-the-traverser-class.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/15-the-traverser-class.md|tutorial: the Traverser class}
  */
 export const Node = {
 	/**
@@ -285,7 +285,7 @@ export const Node = {
  * Functions for working with the Picoparser.
  *
  * @namespace
- * @see {@link tutorial/08-picoparser.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/08-picoparser.md|tutorial: Picoparser}
  */
 export const Picoparser = {
 	/**
@@ -304,7 +304,7 @@ export const Picoparser = {
 	 * @param components The plain object of allowed tag names and matching
 	 * function components to render for them.
 	 * @returns The parser function.
-	 * @see {@link tutorial/08-picoparser.md}
+	 * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/08-picoparser.md|tutorial: Picoparser}
 	 */
 	from: Lux.picoparserFrom,
 } as const;
@@ -314,8 +314,8 @@ export const Picoparser = {
  * Functions for rendering luxscript node trees to HTML strings.
  *
  * @namespace
- * @see {@link tutorial/10-render-functions.md}
- * @see {@link tutorial/11-renderer-settings.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/10-render-functions.md|tutorial: render functions}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/11-renderer-settings.md|tutorial: renderer settings}
  */
 export const Renderer = {
 	/**

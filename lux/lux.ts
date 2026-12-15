@@ -63,7 +63,7 @@ import * as Text                           from "./helpers/text.ts";
  * When empty, this interface indicates that all tag names are valid and all
  * attributes are valid regardless of type.
  *
- * @see {@link tutorial/16-adding-html-element-typings.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/16-adding-html-element-typings.md|tutorial: adding HTML element typings}
  */
 export interface LuxIntrinsicElements {}
 
@@ -135,7 +135,7 @@ type LuxEnrichedProps<
  * relevant chapter in the tutorial.
  *
  * @see {@link LuxIntrinsicElements|Lux.IntrinsicElements}
- * @see {@link tutorial/16-adding-html-element-typings.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/16-adding-html-element-typings.md|tutorial: adding HTML element typings}
  */
 export type LuxDeclareIntrinsicElements<
 	E extends Record<string, AnyObject>,
@@ -239,7 +239,7 @@ export type LuxComponentOut = Exclude<
  *
  * @alias Lux.Layout
  * @alias Lux.Page
- * @see {@link tutorial/01-the-basics.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/01-the-basics.md|tutorial: the basics}
  */
 export type LuxComponent<
 	P extends Props         = Props,
@@ -639,7 +639,7 @@ async function createVirtualElement<
  * @param ...children Children of the node.
  * @returns A Promise that resolves to a JSX node.
  * @alias $
- * @see {@link tutorial/12-using-luxscript-without-jsx.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/12-using-luxscript-without-jsx.md|tutorial: using luxscript without JSX}
  */
 export function createElement<
 	P extends Props,
@@ -765,7 +765,7 @@ function rawHtml(string: string): LuxRawHtmlNode {
  * inner anonymous function returned.
  *
  * @param block The anonymous function within which you can use raw HTML.
- * @see {@link tutorial/09-injecting-raw-html.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/09-injecting-raw-html.md|tutorial: injecting raw HTML}
  */
 export function unsafe<T>(block: (html: typeof rawHtml) => T): T {
 	return block(rawHtml);
@@ -1847,7 +1847,7 @@ export type LuxForwardPipe<
  * @param [pipe] Optionally, a ‘transformation pipe’.
  * @returns An array of the correct format to be given as rest arguments to
  * {@link createElement} after its first argument.
- * @see {@link tutorial/08-picoparser.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/08-picoparser.md|tutorial: Picoparser}
  */
 export function forward<
 	T extends TagName,
@@ -1934,7 +1934,7 @@ type LuxContextProp<V extends ContextValue> = {
  *
  * @param [name] Name of the context.
  * @returns `{ use, layer }` object for consuming and providing the context.
- * @see {@link tutorial/07-context.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/07-context.md|tutorial: context}
  */
 export function createContext<V extends ContextValue>(name?: string): {
 	"use":   LuxContextAccessor<V>;
@@ -2815,7 +2815,7 @@ function getHtmlMode(node: LuxNodeInterface): LuxHtmlMode | undefined {
  * usually to use that information in a subsequent render.
  *
  * @property state The accumulated state.
- * @see {@link tutorial/15-the-traverser-class.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/15-the-traverser-class.md|tutorial: the Traverser class}
  */
 export abstract class LuxTraverser<T> {
 	readonly #id:  symbol                  = Symbol();
@@ -3143,7 +3143,7 @@ export abstract class LuxTraverser<T> {
 	 * @param frame.when String identifying the node event type, if applicable.
 	 * @param frame.it Payload for the current node.
 	 * @abstract
-	 * @see {@link tutorial/15-the-traverser-class.md}
+	 * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/15-the-traverser-class.md|tutorial: the Traverser class}
 	 */
 	protected abstract readonly run: LuxTraverserCallback;
 
@@ -3206,7 +3206,7 @@ type LuxSettingsInterface = {
  * Type of the settings object that can be passed to any of the Renderer
  * functions to control their output.
  *
- * @see {@link tutorial/11-renderer-settings.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/11-renderer-settings.md|tutorial: renderer settings}
  */
 export type LuxPartialSettingsInterface = Partial<LuxSettingsInterface>;
 

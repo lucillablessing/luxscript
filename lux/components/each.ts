@@ -50,7 +50,7 @@ namespace Each {
  * @param in The iterable to iterate through.
  * @param ...children Functions to map each item of the iterable through.
  * They provide the item under the key `it` of their only argument.
- * @see {@link tutorial/14-builtin-components.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/14-builtin-components.md|tutorial: built-in components}
  */
 const Each: <T>(
 	...inputs: Lux.ComponentIn<Each.Props<T>, Each.Children<T>>

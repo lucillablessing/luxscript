@@ -27,7 +27,7 @@ namespace Doctype {
  * ```
  * The case of the `DOCTYPE` part, in contrast, is controlled by the
  * `allCapsDoctype` renderer setting
- * (see {@link tutorial/11-renderer-settings.md}):
+ * (see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/11-renderer-settings.md|tutorial: renderer settings}):
  * ```tsx
  * await Renderer.render(<Doctype/>)
  * // renders:

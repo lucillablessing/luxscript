@@ -41,7 +41,7 @@ namespace If {
  * @param ...children The children to render, of which, if the condition comes
  * out to true, only those that aren't `<Else/>` nodes will be rendered,
  * otherwise only the `<Else/>` nodes will be rendered.
- * @see {@link tutorial/14-builtin-components.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/14-builtin-components.md|tutorial: built-in components}
  */
 const If: Lux.Component<If.Props> = (props, lux) => {
 	const checkPassed = Boolean(

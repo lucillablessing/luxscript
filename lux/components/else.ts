@@ -10,7 +10,7 @@ import Lux, { $ } from "../exports.ts";
  * See the documentation of the `<If/>` component for more information.
  *
  * @param ...children The children to render.
- * @see {@link tutorial/14-builtin-components.md}
+ * @see {@link https://github.com/lucillablessing/luxscript/blob/main/tutorial/14-builtin-components.md|tutorial: built-in components}
  */
 const Else: Lux.Component = (_, lux) => {
 	return $("", lux.directives, lux.children);
